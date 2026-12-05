@@ -30,7 +30,8 @@ p{margin:0 0 1em}
 button{font:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--coral);outline-offset:3px}
 /* nav */
-nav{position:fixed;inset:0 0 auto 0;z-index:40;display:flex;align-items:center;gap:20px;padding:14px max(5vw,16px);color:var(--white);mix-blend-mode:difference}
+nav{position:fixed;inset:0 0 auto 0;z-index:40;display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);color:var(--ink);background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.menuBtn{display:none;flex:none;margin-left:auto;min-height:44px;padding:0 18px;border-radius:99px;border:0;background:var(--blue);color:#fff;font-weight:700;font-size:15px}
 nav .logo{font:900 22px Archivo,sans-serif;text-decoration:none;font-variation-settings:"wdth" 120}
 nav .links{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap}
 nav .links a{text-decoration:none;font-weight:600;font-size:15px;padding:10px 0;position:relative}
@@ -213,17 +214,18 @@ footer{background:var(--blue);color:rgba(255,255,255,.75);font-size:14px;padding
 .card .x,.card .bars2,.card .hint{position:absolute}
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55;mix-blend-mode:luminosity}
 @media(max-width:900px){.heroGrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.heroTxt{grid-column:1/-1}.aboutGrid{grid-template-columns:minmax(0,1fr)}.swap{max-width:420px}.rgrid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:720px){.pgrid{grid-template-columns:minmax(0,1fr)}nav .links{gap:14px}nav .links a{font-size:14px}}
-@media(max-width:600px){.heroGrid{grid-template-columns:minmax(0,1fr)}.hshot{height:360px}.hero{padding-top:84px}nav{flex-wrap:wrap;gap:6px}nav .links{margin-left:0;width:100%}.chartHint{display:none}}
+@media(max-width:720px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.heroGrid{grid-template-columns:minmax(0,1fr)}.hshot{height:360px}.hero{padding-top:84px}.chartHint{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+@media(max-width:760px){.menuBtn{display:inline-flex;align-items:center}nav .links{display:none}nav.open .links{display:flex;position:fixed;inset:64px 0 0 0;flex-direction:column;gap:0;margin:0;padding:24px max(5vw,16px);background:var(--blue);overflow-y:auto}nav.open .links a{color:#fff;font:850 clamp(36px,11vw,56px)/1.15 Archivo,sans-serif;font-variation-settings:"wdth" 80;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.2)}nav.open .links a::after{display:none}}
 </style>
 </head>
 <body>
 <div class="prog" id="prog"></div>
 <div class="cur" id="cur"></div>
 <nav>
-  <a class="logo" href="#top" aria-label="Back to top">TD</a>
-  <div class="links"><a href="#about">About</a><a href="#resume">Resume</a><a href="#projects">Projects</a><a href="#off">Off the clock</a><a href="#stories">Stories</a><a href="#contact">Contact</a></div>
+  <a class="logo" href="#top" aria-label="Back to top">TD</a><button class="menuBtn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks">Menu</button>
+  <div class="links" id="navLinks"><a href="#about">About</a><a href="#resume">Resume</a><a href="#projects">Projects</a><a href="#off">Off the clock</a><a href="#stories">Stories</a><a href="#contact">Contact</a></div>
 </nav>
 
 <header class="hero" id="top">
@@ -234,7 +236,7 @@ footer{background:var(--blue);color:rgba(255,255,255,.75);font-size:14px;padding
       <p>Analyst by day, three-time national-level debater, and happiest on a bike with a nice watch on my wrist.</p>
       <div class="btns"><a class="btn fill mag" href="#projects">See my work</a><a class="btn mag" href="#stories">Watch stories</a></div>
     </div>
-    <figure class="hshot" id="hshot" style="margin:0"><img class="base" src="img/face.webp" alt="Tanmay, head and shoulders, in a navy blazer"><canvas id="revc" aria-hidden="true"></canvas><img class="rev" src="img/helmet-on.webp" alt="Tanmay wearing his black, white and red helmet with a toothy grin graphic"><figcaption>Hover to put the lid on</figcaption></figure>
+    <figure class="hshot" id="hshot" style="margin:0"><img class="base" src="img/face.webp" alt="Tanmay, head and shoulders, in a navy blazer"><canvas id="revc" aria-hidden="true"></canvas><img class="rev" src="img/helmet-on.webp" alt="Tanmay wearing his black, white and red helmet with a toothy grin graphic"><figcaption>Hover or drag to put the lid on</figcaption></figure>
     <div class="chart" id="chart" role="img" aria-label="Interactive particle chart that changes shape when clicked">
       <canvas id="cv"></canvas>
       <div class="chartBar"><b id="shapeName">Trend</b><span class="chartHint">Move to scatter, click to reshape</span></div>
@@ -709,6 +711,12 @@ function reveal(box,ox,oy){
     requestAnimationFrame(loop)})();
 }
 reveal($('#hshot'),.5,.22);reveal($('#swap'),.5,.5);
+/* mobile menu */
+const nav=$('nav'),mb=$('#menuBtn');
+const setMenu=o=>{nav.classList.toggle('open',o);mb.setAttribute('aria-expanded',o);mb.textContent=o?'Close':'Menu';document.body.style.overflow=o?'hidden':''};
+mb.addEventListener('click',()=>setMenu(!nav.classList.contains('open')));
+$('#navLinks').addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
 /* hover indexes: hover, focus or tap a name to swap the stage */
 function hoverIndex(list,stage){const bs=[...list.querySelectorAll('button')],ps=[...stage.children];
   const go=i=>{bs.forEach((b,j)=>{b.classList.toggle('on',i===j);b.setAttribute('aria-pressed',i===j)});ps.forEach((p,j)=>p.classList.toggle('on',i===j))};
