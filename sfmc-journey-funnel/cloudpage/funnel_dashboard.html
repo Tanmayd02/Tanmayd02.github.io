@@ -1,0 +1,113 @@
+<script runat="server">
+/*
+  Journey Funnel Dashboard — CloudPage
+  Paste into a CloudPage (Code View), publish, open:  <page URL>?k=YOUR_KEY
+  Shows aggregates only (no subscriber data). The key is light protection; keep the URL internal.
+*/
+Platform.Load("core", "1.1.1");
+var ACCESS_KEY = "CHANGE_ME";
+var ok = Request.GetQueryStringParameter("k") == ACCESS_KEY;
+var payload = "{}";
+if (ok) {
+  try {
+    var sel = Request.GetQueryStringParameter("v"); // VersionNumber|JourneyID
+    var summary = DataExtension.Init("Journey_Funnel_Summary").Rows.Retrieve();
+    var daily = [];
+    if (sel) {
+      var jid = String(sel).split("|")[1];
+      daily = DataExtension.Init("Journey_Funnel_Daily").Rows.Retrieve({ Property: "JourneyID", SimpleOperator: "equals", Value: jid });
+    }
+    payload = Stringify({ summary: summary, daily: daily, sel: sel || "" });
+  } catch (e) {
+    payload = Stringify({ error: String(e.message || e) });
+  }
+}
+Variable.SetValue("@ok", ok ? "1" : "0");
+Variable.SetValue("@payload", payload.replace(/</g, "\\u003c"));
+</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journey funnel</title>
+<style>
+:root{--ink:#111;--mute:#5d5d5d;--line:#e2e2e2;--v:#ff4a1c;--soft:#f5f5f5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
+.band{padding:24px max(4vw,16px)}
+h1{font-size:36px;line-height:1.05;margin:0 0 4px}
+p.sub{margin:0;color:var(--mute)}
+select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;min-height:44px;max-width:100%}
+.kpi{background:var(--v);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.kpi b{display:block;font-size:34px;line-height:1.1}
+.kpi span{font-size:14px}
+@media(max-width:700px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.step{border-bottom:1px solid var(--line);padding:14px 0}
+.step h3{margin:0 0 8px;font-size:17px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 110px;gap:10px;align-items:center;font-size:14px;margin:4px 0}
+.bar i{display:block;height:14px;background:var(--ink);border-radius:3px}
+.bar.c i{background:var(--v)}
+.bar em{font-style:normal;text-align:right;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+svg text{font-size:12px;fill:var(--mute)}
+.note{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+%%[ IF @ok != "1" THEN ]%%
+<div class="band"><h1>Not authorised</h1><p class="sub">Add the access key to the URL.</p></div>
+%%[ ELSE ]%%
+<div class="band">
+  <h1 id="title">Journey funnel</h1>
+  <p class="sub" id="sub">Choose a journey version.</p>
+  <p><select id="pick" aria-label="Journey version"></select></p>
+</div>
+<div class="band kpi" id="kpi"></div>
+<div class="band">
+  <h2>Email by email</h2>
+  <div id="steps"></div>
+  <p class="note">Rates use delivered as the base. Click-to-open (CTOR) = unique clicks / unique opens. Opens are inflated by Apple Mail Privacy Protection, so judge emails on clicks.</p>
+  <h2>Daily trend (by send date)</h2>
+  <div id="trend"></div>
+  <h2>Table</h2>
+  <div class="scroll"><table id="tbl"></table></div>
+</div>
+<script type="application/json" id="data">%%=v(@payload)=%%</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent||'{}');
+const $=i=>document.getElementById(i);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=v=>+v||0, pct=(a,b)=>b?(100*a/b).toFixed(1)+'%':'–', fmt=v=>n(v).toLocaleString();
+if(D.error){$('sub').textContent='Error: '+D.error}
+const S=D.summary||[];
+const keyOf=r=>r.VersionNumber+'|'+r.JourneyID;
+const vers={};S.forEach(r=>{const k=keyOf(r);(vers[k]=vers[k]||{name:r.JourneyName,v:r.VersionNumber,last:'',rows:[]}).rows.push(r);if(r.LastSendDate>vers[k].last)vers[k].last=r.LastSendDate});
+const keys=Object.keys(vers).sort((a,b)=>vers[a].name.localeCompare(vers[b].name)||n(vers[b].v)-n(vers[a].v));
+$('pick').innerHTML='<option value="">Choose…</option>'+keys.map(k=>`<option value="${esc(k)}"${k===D.sel?' selected':''}>${esc(vers[k].name)} · v${esc(vers[k].v)}</option>`).join('');
+$('pick').addEventListener('change',e=>{const u=new URL(location.href);u.searchParams.set('v',e.target.value);location.href=u.toString()});
+const V=vers[D.sel];
+if(V){
+ const rows=V.rows.slice().sort((a,b)=>String(a.FirstSendDate).localeCompare(String(b.FirstSendDate)));
+ const t=rows.reduce((a,r)=>{['Sent','Delivered','UniqueOpens','UniqueClicks','Bounces','Unsubs'].forEach(f=>a[f]=(a[f]||0)+n(r[f]));return a},{});
+ $('title').textContent=V.name+' · v'+V.v;$('sub').textContent=rows.length+' emails · last send '+String(V.last).slice(0,10);
+ $('kpi').innerHTML=[[fmt(t.Sent),'emails sent'],[pct(t.Delivered,t.Sent),'delivered'],[pct(t.UniqueOpens,t.Delivered),'unique open rate'],[pct(t.UniqueClicks,t.Delivered),'unique click rate'],[pct(t.Unsubs,t.Delivered),'unsubscribe rate']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+ $('steps').innerHTML=rows.map(r=>{const mx=n(r.Sent)||1;const bar=(l,v,c)=>`<div class="bar ${c||''}"><span>${l}</span><i style="width:${(100*n(v)/mx).toFixed(1)}%"></i><em>${fmt(v)} · ${pct(n(v),n(r.Sent))}</em></div>`;
+  return `<div class="step"><h3>${esc(r.ActivityName)}</h3>${bar('Sent',r.Sent)}${bar('Delivered',r.Delivered)}${bar('Opened',r.UniqueOpens)}${bar('Clicked',r.UniqueClicks,'c')}<p class="note">CTOR ${pct(n(r.UniqueClicks),n(r.UniqueOpens))} · bounces ${fmt(r.Bounces)} · unsubs ${fmt(r.Unsubs)}${r.AvgHoursToClick?` · avg ${esc(r.AvgHoursToClick)} h to click`:''}</p></div>`}).join('');
+ $('tbl').innerHTML='<tr><th>Email</th><th>Sent</th><th>Deliv %</th><th>Open %</th><th>Click %</th><th>CTOR</th><th>Unsub %</th></tr>'+rows.map(r=>`<tr><td>${esc(r.ActivityName)}</td><td>${fmt(r.Sent)}</td><td>${pct(n(r.Delivered),n(r.Sent))}</td><td>${pct(n(r.UniqueOpens),n(r.Delivered))}</td><td>${pct(n(r.UniqueClicks),n(r.Delivered))}</td><td>${pct(n(r.UniqueClicks),n(r.UniqueOpens))}</td><td>${pct(n(r.Unsubs),n(r.Delivered))}</td></tr>`).join('');
+ // daily trend for this version
+ const byDay={};(D.daily||[]).filter(r=>String(r.VersionNumber)===String(V.v)).forEach(r=>{const d=String(r.SendDate).slice(0,10);const o=byDay[d]=byDay[d]||{s:0,c:0};o.s+=n(r.Sent);o.c+=n(r.UniqueClicks)});
+ const days=Object.keys(byDay).sort().slice(-90);
+ if(days.length){const W=Math.max(320,$('trend').clientWidth),H=160,mx=Math.max(...days.map(d=>byDay[d].s))||1,bw=W/days.length;
+  $('trend').innerHTML=`<svg width="${W}" height="${H+20}" role="img" aria-label="Daily sends and clicks">${days.map((d,i)=>{const h=H*byDay[d].s/mx,hc=H*byDay[d].c/mx;return `<rect x="${i*bw}" y="${H-h}" width="${Math.max(1,bw-1)}" height="${h}" fill="#d9d9d9"><title>${d}: ${byDay[d].s} sent, ${byDay[d].c} clicked</title></rect><rect x="${i*bw}" y="${H-hc}" width="${Math.max(1,bw-1)}" height="${hc}" fill="#ff4a1c"/>`}).join('')}<text x="0" y="${H+16}">${days[0]}</text><text x="${W}" y="${H+16}" text-anchor="end">${days[days.length-1]}</text></svg><p class="note">Grey = sent, orange = unique clicks.</p>`}
+ else $('trend').innerHTML='<p class="note">No daily rows for this version yet.</p>';
+}
+}
+</script>
+%%[ ENDIF ]%%
+</body>
+</html>

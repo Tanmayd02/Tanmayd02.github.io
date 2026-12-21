@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SFMC journey funnel reporting</title>
+<meta name="description" content="Per-email funnel reporting for Salesforce Marketing Cloud Journey Builder: SQL on data views, an automation, and a CloudPage dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f3eeea);--mute:light-dark(#5d5d5d,#b2a9a3);--line:light-dark(#e2e2e2,#3a302b);--soft:light-dark(#f5f5f5,#211915);--v:#ff4a1c;--vt:light-dark(#c9300a,#ff7a55)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+h2{font-size:clamp(28px,4vw,40px);margin-bottom:14px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1160px;margin:0 auto}
+a{color:var(--vt)}
+p{max-width:68ch}
+.scroll{overflow-x:auto}
+code{font:14px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero h1{font-size:clamp(40px,7vw,76px);max-width:14ch}
+.hero p{font-size:18px;color:var(--mute);margin:14px 0 20px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btns a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;border:2px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:600}
+.btns a.p{background:var(--ink);color:var(--bg)}
+.back{font-size:14px;color:var(--mute);text-decoration:none;display:inline-block;margin-bottom:18px}
+</style>
+<header class="band hero"><div class="wrap">
+  <a class="back" href="../">← Tanmay Durwasha</a>
+  <h1>Journey funnel reporting for SFMC</h1>
+  <p>Per-email funnel reporting for every Journey Builder journey. Sent, delivered, opened, clicked, bounced and unsubscribed, by journey version, with history that outlives the 6-month data view window. Built from SQL query activities, one automation and a CloudPage.</p>
+  <div class="btns">
+    <a class="p" href="sfmc-journey-funnel.zip">Download package</a>
+    <a href="https://github.com/Tanmayd02/Tanmayd02.github.io/tree/main/sfmc-journey-funnel">View source</a>
+  </div>
+</div></header>
+
+<style>
+.demo{background:var(--v);color:#120d0b}
+.demo h2{color:#120d0b}
+.dash{background:var(--bg);color:var(--ink);border-radius:14px;padding:clamp(16px,3vw,28px)}
+.top{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:end;margin-bottom:16px}
+.top h3{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-size:30px;margin:0;line-height:1.05}
+select{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;min-height:44px;background:var(--bg);color:var(--ink);max-width:100%}
+.kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.kpi div{background:var(--soft);border-radius:10px;padding:12px}
+.kpi b{display:block;font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-size:34px;line-height:1.05}
+.kpi span{font-size:14px;color:var(--mute)}
+@media(max-width:760px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.step{border-bottom:1px solid var(--line);padding:12px 0}
+.step h4{margin:0 0 6px;font-size:16px}
+.bar{display:grid;grid-template-columns:80px minmax(0,1fr) 116px;gap:10px;align-items:center;font-size:14px;margin:3px 0}
+.bar i{display:block;height:12px;background:var(--ink);border-radius:3px}
+.bar.c i{background:var(--v)}
+.bar em{font-style:normal;text-align:right;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+#trend svg text{font-size:12px;fill:var(--mute)}
+.dash h4.t{margin:18px 0 6px}
+</style>
+<section class="band demo"><div class="wrap">
+  <h2>Live demo of the dashboard</h2>
+  <p style="margin-top:0">This is the CloudPage's front end running in the browser. In SFMC it reads <code style="background:#ffffff55">Journey_Funnel_Summary</code> and <code style="background:#ffffff55">Journey_Funnel_Daily</code>; here it runs on made-up sample numbers.</p>
+  <div class="dash">
+    <div class="top"><div><h3 id="title">Journey</h3><div class="note" id="sub"></div></div>
+      <select id="pick" aria-label="Journey version"></select></div>
+    <div class="kpi" id="kpi"></div>
+    <div class="cols">
+      <div><h4 class="t" style="margin-top:0">Email by email</h4><div id="steps"></div></div>
+      <div><h4 class="t" style="margin-top:0">Daily sends and clicks</h4><div id="trend"></div>
+        <h4 class="t">Rates</h4><div class="scroll"><table id="tbl"></table></div></div>
+    </div>
+    <p class="note">Sample data. Rates use delivered as the base; CTOR = unique clicks ÷ unique opens.</p>
+  </div>
+</div></section>
+
+<style>
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 8px}
+.flow div{border:2px solid var(--ink);border-radius:12px;padding:14px}
+.flow div:nth-child(3){background:var(--ink);color:var(--bg)}
+.flow b{display:block;font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-size:22px;line-height:1.1;margin-bottom:6px}
+.flow span{font-size:14px}
+@media(max-width:800px){.flow{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>Every send gets one row, then engagement is stamped onto it</h2>
+  <div class="flow">
+    <div><b>Data views</b><span><code>_Sent</code>, <code>_Open</code>, <code>_Click</code>, <code>_Bounce</code>, <code>_Unsubscribe</code>, <code>_Journey</code>, <code>_JourneyActivity</code></span></div>
+    <div><b>Send log</b><span>One row per journey email send, keyed on Job, List, Batch and Subscriber ID. Kept for 13 months.</span></div>
+    <div><b>Funnel tables</b><span>Daily and all-time counts per journey version and email, rebuilt each run.</span></div>
+    <div><b>Dashboard</b><span>A CloudPage reads the funnel tables. Totals only, no subscriber data.</span></div>
+  </div>
+  <p>The key join is <code>_Sent.TriggererSendDefinitionObjectID = _JourneyActivity.JourneyActivityObjectID</code>, which ties a send to the journey email that triggered it; <code>_JourneyActivity.VersionID = _Journey.VersionID</code> adds the journey name and version. Opens, clicks, bounces and unsubscribes are matched back on the four send keys and filtered by event date, so a click weeks after the send still lands on the right row.</p>
+</div></section>
+
+<style>
+.setup{background:var(--soft)}
+ol.s{padding-left:22px;margin:0}
+ol.s li{margin:0 0 12px;max-width:72ch}
+.files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin-top:8px}
+@media(max-width:700px){.files{grid-template-columns:minmax(0,1fr)}}
+.files a{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.files a span{color:var(--mute);font-size:14px;text-align:right}
+</style>
+<section class="band setup"><div class="wrap">
+  <h2>Set up in about 30 minutes</h2>
+  <ol class="s">
+    <li><b>Create the data extensions.</b> Paste <code>setup/create_data_extensions.ssjs</code> into an HTML content block and preview it once. It creates the three DEs via WSProxy.</li>
+    <li><b>Set retention</b> on <code>Journey_Send_Log</code>: row-based, 13 months.</li>
+    <li><b>Create seven query activities</b>, one per SQL file. Each file's header names its target DE and action (Update or Overwrite).</li>
+    <li><b>Build the automation</b>: steps 1–5 run one after another (they all update the send log); 6 and 7 can run together. Schedule it daily, with error notifications on.</li>
+    <li><b>Backfill once</b>: change <code>-3</code> to <code>-180</code> in queries 1–5, run, then change it back. Split by date range if a query hits the 30-minute timeout.</li>
+    <li><b>Publish the dashboard</b>: paste <code>cloudpage/funnel_dashboard.html</code> into a CloudPage, set <code>ACCESS_KEY</code>, open the page with <code>?k=</code> plus your key.</li>
+  </ol>
+  <div class="files" id="files"></div>
+</div></section>
+
+<style>
+.know{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.know h3{font-size:17px;margin:0 0 4px}
+.know p{margin:0;font-size:15px}
+@media(max-width:800px){.know{grid-template-columns:minmax(0,1fr)}}
+footer{border-top:1px solid var(--line)}
+</style>
+<section class="band"><div class="wrap">
+  <h2>Things to know</h2>
+  <div class="know">
+    <div><h3>Judge emails on clicks</h3><p>Apple Mail Privacy Protection auto-opens mail, so open rate is inflated. Click rate and click-to-open are the reliable signals.</p></div>
+    <div><h3>Engagement counts on the send date</h3><p>A click on the 10th for an email sent on the 1st is credited to the 1st, so the most recent days keep rising for a while.</p></div>
+    <div><h3>Server time is CST</h3><p>Data views and <code>GETDATE()</code> run on UTC−6 with no daylight saving. The 3-day lookback overlap covers the gap.</p></div>
+    <div><h3>Email only</h3><p>SMS and push live in other data views. Journey entries, goals and exits aren't in data views at all.</p></div>
+    <div><h3>2,500-row limit</h3><p>SSJS <code>Rows.Retrieve()</code> caps at 2,500 rows, so the dashboard reads the small summary table and filters the daily one by journey.</p></div>
+    <div><h3>Power BI option</h3><p>Add a Data Extract and File Transfer to SFTP after the last step and point Power BI at the files.</p></div>
+  </div>
+</div></section>
+<footer class="band"><div class="wrap note">Built by Tanmay Durwasha · <a href="../">Home</a> · <a href="https://github.com/Tanmayd02">GitHub</a></div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=v=>+v||0,pct=(a,b)=>b?(100*a/b).toFixed(1)+'%':'–',fmt=v=>n(v).toLocaleString('en-US');
+const SRC='https://github.com/Tanmayd02/Tanmayd02.github.io/blob/main/sfmc-journey-funnel/';
+const FILES=[['README.md','Setup guide'],['setup/create_data_extensions.ssjs','Creates the 3 DEs'],['sql/01_sends.sql','Sends → send log'],['sql/02_opens.sql','First open'],['sql/03_clicks.sql','First click'],['sql/04_bounces.sql','Bounces'],['sql/05_unsubs.sql','Unsubscribes'],['sql/06_funnel_daily.sql','Daily funnel'],['sql/07_funnel_summary.sql','All-time funnel'],['cloudpage/funnel_dashboard.html','Dashboard CloudPage']];
+$('files').innerHTML=FILES.map(([f,d])=>`<a href="${SRC+f}"><code>${f}</code><span>${d}</span></a>`).join('');
+
+// sample data: journeys with emails [name, sent, deliveredPct, openPct, clickPct, unsubPct, hrsToClick, dayOffset]
+const J=[
+ ['Lead nurture',2,[['Welcome',4200,.985,.46,.118,.002,6.4,0],['Case study',2900,.991,.41,.094,.003,9.1,3],['Welcome resend',1300,.989,.29,.041,.004,11.8,3],['Last touch',820,.992,.27,.032,.006,14.2,7]]],
+ ['Lead nurture',1,[['Welcome',3100,.979,.43,.087,.003,7.9,0],['Follow-up',2700,.985,.36,.061,.004,10.5,4]]],
+ ['Welcome series',3,[['Welcome',9800,.981,.52,.142,.001,3.2,0],['Getting started',9400,.988,.44,.097,.002,5.6,2],['Offer A',4600,.99,.38,.071,.003,8.0,5],['Offer B',4650,.99,.39,.088,.003,7.1,5]]]
+];
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const vers=J.map(([name,v,em])=>({name,v,rows:em.map(([a,s,d,o,c,u,h])=>{const D=Math.round(s*d);return{ActivityName:a,Sent:s,Delivered:D,Bounces:s-D,UniqueOpens:Math.round(D*o),UniqueClicks:Math.round(D*c),Unsubs:Math.round(D*u),AvgHoursToClick:h}}),
+ days:Array.from({length:60},(_,i)=>{const base=em.reduce((a,e)=>a+e[1],0)/60;const s=Math.round(base*(.6+rnd()*.8)*(i%7>4?.55:1));const cr=em.reduce((a,e)=>a+e[4]*e[1],0)/em.reduce((a,e)=>a+e[1],0);return{s,c:Math.round(s*cr*(.8+rnd()*.4))}})}));
+$('pick').innerHTML=vers.map((x,i)=>`<option value="${i}">${esc(x.name)} · v${x.v}</option>`).join('');
+function show(i){const V=vers[i],rows=V.rows;
+ const t=rows.reduce((a,r)=>{['Sent','Delivered','UniqueOpens','UniqueClicks','Unsubs'].forEach(f=>a[f]=(a[f]||0)+r[f]);return a},{});
+ $('title').textContent=V.name+' · v'+V.v;$('sub').textContent=rows.length+' emails · last 60 days';
+ $('kpi').innerHTML=[[fmt(t.Sent),'emails sent'],[pct(t.Delivered,t.Sent),'delivered'],[pct(t.UniqueOpens,t.Delivered),'unique open rate'],[pct(t.UniqueClicks,t.Delivered),'unique click rate'],[pct(t.Unsubs,t.Delivered),'unsubscribe rate']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+ $('steps').innerHTML=rows.map(r=>{const mx=r.Sent;const bar=(l,v,c)=>`<div class="bar ${c||''}"><span>${l}</span><i style="width:${(100*v/mx).toFixed(1)}%"></i><em>${fmt(v)} · ${pct(v,mx)}</em></div>`;
+  return `<div class="step"><h4>${esc(r.ActivityName)}</h4>${bar('Sent',r.Sent)}${bar('Delivered',r.Delivered)}${bar('Opened',r.UniqueOpens)}${bar('Clicked',r.UniqueClicks,'c')}<div class="note">CTOR ${pct(r.UniqueClicks,r.UniqueOpens)} · ${fmt(r.Bounces)} bounces · ${fmt(r.Unsubs)} unsubs · avg ${r.AvgHoursToClick} h to click</div></div>`}).join('');
+ $('tbl').innerHTML='<tr><th>Email</th><th>Open</th><th>Click</th><th>CTOR</th><th>Unsub</th></tr>'+rows.map(r=>`<tr><td>${esc(r.ActivityName)}</td><td>${pct(r.UniqueOpens,r.Delivered)}</td><td>${pct(r.UniqueClicks,r.Delivered)}</td><td>${pct(r.UniqueClicks,r.UniqueOpens)}</td><td>${pct(r.Unsubs,r.Delivered)}</td></tr>`).join('');
+ draw()}
+function draw(){const V=vers[+$('pick').value||0],d=V.days,el=$('trend'),W=Math.max(280,el.clientWidth),H=150,mx=Math.max(...d.map(x=>x.s))||1,bw=W/d.length;
+ el.innerHTML=`<svg width="${W}" height="${H+22}" role="img" aria-label="Daily sends and clicks, last 60 days">${d.map((x,i)=>{const h=H*x.s/mx,hc=H*x.c/mx;return `<rect x="${(i*bw).toFixed(1)}" y="${(H-h).toFixed(1)}" width="${Math.max(1,bw-1).toFixed(1)}" height="${h.toFixed(1)}" fill="var(--line)"/><rect x="${(i*bw).toFixed(1)}" y="${(H-hc).toFixed(1)}" width="${Math.max(1,bw-1).toFixed(1)}" height="${hc.toFixed(1)}" fill="#ff4a1c"/>`}).join('')}<text x="0" y="${H+17}">60 days ago</text><text x="${W}" y="${H+17}" text-anchor="end">yesterday</text></svg><div class="note">Grey = sent, orange = unique clicks</div>`}
+$('pick').addEventListener('change',e=>show(+e.target.value));
+const ro=new ResizeObserver(draw);ro.observe($('trend'));
+show(0);
+}
+</script>
+</body>
+</html>
