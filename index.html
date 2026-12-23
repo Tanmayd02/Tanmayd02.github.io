@@ -4,6 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tanmay Durwasha</title>
+<meta name="description" content="Tanmay Durwasha: analyst at ProcDNA, three-time national-level debater, and happiest on a bike with a nice watch on.">
+<meta name="theme-color" content="#9e1b22">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%239e1b22'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='28' fill='%23fff'%3ETD%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tanmay Durwasha">
+<meta property="og:description" content="Analyst by day, debater, rider. Hover over my face and see what happens.">
+<meta property="og:url" content="https://tanmayd02.github.io/">
+<meta property="og:image" content="https://tanmayd02.github.io/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="image" href="img/face.webp">
+<script>{const d=document.documentElement;let seen=false;try{seen=sessionStorage.getItem('td-seen')==='1'}catch(_){}if(seen||matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('noLoad');else d.classList.add('intro')}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -218,13 +232,62 @@ footer{background:var(--blue);color:rgba(255,255,255,.75);font-size:14px;padding
 @media(max-width:600px){.heroGrid{grid-template-columns:minmax(0,1fr)}.hshot{height:360px}.hero{padding-top:84px}.chartHint{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 @media(max-width:760px){.menuBtn{display:inline-flex;align-items:center}nav .links{display:none}nav.open .links{display:flex;position:fixed;inset:64px 0 0 0;flex-direction:column;gap:0;margin:0;padding:24px max(5vw,16px);background:var(--blue);overflow-y:auto}nav.open .links a{color:#fff;font:850 clamp(36px,11vw,56px)/1.15 Archivo,sans-serif;font-variation-settings:"wdth" 80;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.2)}nav.open .links a::after{display:none}}
+
+/* ===== upgrade: loader, entrances, reveals, gauge, cursor labels, easter egg ===== */
+.skip{position:fixed;left:12px;top:-60px;z-index:300;background:#fff;color:#2a1712;padding:10px 16px;border-radius:99px;font-weight:700}
+.skip:focus{top:12px}
+.loader{position:fixed;inset:0;z-index:250;background:var(--blue);color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(20px,4vw,48px);clip-path:inset(0 0 0 0);transition:clip-path 1s cubic-bezier(.76,0,.24,1);animation:ldFail .01s 4.5s forwards}
+@keyframes ldFail{to{clip-path:inset(0 0 100% 0);visibility:hidden}}
+.loader.done{clip-path:inset(0 0 100% 0)}
+.loader .lt{display:flex;justify-content:space-between;align-items:center;font:900 22px Archivo,sans-serif;font-variation-settings:"wdth" 120}
+.loader .lt small{font:600 15px Inter,sans-serif;opacity:.85}
+.loader .num{font:900 clamp(110px,26vw,320px)/.8 Archivo,sans-serif;font-variation-settings:"wdth" 70;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.loader .num sup{font-size:.25em;vertical-align:top;margin-left:.1em;font-variation-settings:"wdth" 100}
+.loader .bar{height:4px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden;margin-top:18px}
+.loader .bar i{display:block;height:100%;width:0;background:#ff8fa3}
+html.noLoad .loader{display:none}
+.name .row{overflow:hidden;padding-top:.04em}
+html.intro .name .row span{transform:translateY(110%)}
+.name .row span{transition:font-variation-settings .25s ease-out,transform 1s cubic-bezier(.2,.9,.2,1)}
+html.intro body.go .name .row span{transform:none}
+html.rv .r{opacity:0;transform:translateY(40px);transition:opacity .8s ease,transform 1s cubic-bezier(.2,.9,.2,1)}
+html.rv .r.in{opacity:1;transform:none}
+h2 .wd{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.06em;margin-bottom:-.06em}
+h2 .wd>span{display:inline-block;transition:transform 1s cubic-bezier(.2,.9,.2,1)}
+html.rv h2:not(.in) .wd>span{transform:translateY(110%)}
+.gauge{position:fixed;right:18px;bottom:18px;z-index:45;width:104px;height:104px;border-radius:50%;border:3px solid var(--brown);background:#2a1712;color:#fff;padding:0;cursor:pointer;box-shadow:0 10px 30px rgba(42,23,18,.35);opacity:0;transform:translateY(20px) scale(.9);transition:opacity .4s,transform .4s;pointer-events:none}
+.gauge.show{opacity:1;transform:none;pointer-events:auto}
+.gauge svg{position:absolute;inset:0;width:100%;height:100%}
+.gauge .kmh{position:absolute;left:0;right:0;bottom:7px;text-align:center;font:600 8px/1 Inter,sans-serif;opacity:.9}
+.gauge .kmh b{display:block;font:900 17px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;margin-bottom:1px}
+.gauge .gear{position:absolute;left:0;right:0;top:24px;text-align:center;font:900 13px Archivo,sans-serif;color:#ff8fa3}
+#needle{transform-origin:60px 56px;transition:transform .12s linear}
+@media(max-width:600px){.gauge{width:76px;height:76px;right:12px;bottom:12px}.gauge .kmh{bottom:4px;font-size:7px}.gauge .kmh b{font-size:13px}.gauge .gear{top:15px;font-size:11px}}
+.cur.lab{width:86px;height:86px;margin:-43px 0 0 -43px;background:#ff8fa3;mix-blend-mode:normal;display:grid;place-items:center}
+.cur.lab::after{content:attr(data-t);font:700 13px Inter,sans-serif;color:#2a1712}
+.toast{position:fixed;left:50%;top:84px;z-index:120;transform:translate(-50%,-20px);opacity:0;background:#2a1712;color:#fff;padding:12px 20px;border-radius:99px;font-weight:600;transition:opacity .3s,transform .3s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.rider{position:fixed;left:0;bottom:6px;z-index:110;width:min(340px,70vw);pointer-events:none;animation:ride 2.8s cubic-bezier(.5,0,.4,1) forwards}
+.rider svg{width:100%;height:auto;display:block;overflow:visible}
+@keyframes ride{from{transform:translateX(-110%)}to{transform:translateX(calc(100vw + 10%))}}
+.puff{position:fixed;z-index:109;width:26px;height:26px;border-radius:50%;background:rgba(120,100,95,.35);pointer-events:none;animation:puff 1.2s ease-out forwards}
+@keyframes puff{to{transform:translate(-60px,-30px) scale(3);opacity:0}}
+body.rev{animation:rev .45s linear 2}
+@keyframes rev{25%{transform:translate(1px,-1px)}50%{transform:translate(-1px,1px)}75%{transform:translate(1px,1px)}}
+.clock{opacity:.85}
+@media(max-width:600px){.viz .tabs{gap:4px}.viz .tab{padding:6px 9px;min-height:32px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){html.rv .r,html.rv h2 .wd>span{opacity:1!important;transform:none!important}.rider,.puff{display:none}}
 </style>
 </head>
 <body>
+<a class="skip" href="#about">Skip to content</a>
+<div class="loader" id="loader" aria-hidden="true"><div class="lt"><span>TD</span><small>Warming up the engine</small></div><div><div class="num"><span id="ldn">0</span><sup>%</sup></div><div class="bar"><i id="ldb"></i></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<button class="gauge" id="gauge" type="button" aria-label="Back to top" data-cur="Top"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="6" stroke-dasharray="216.8 289" transform="rotate(135 60 60)" stroke-linecap="round"/><circle id="garc" cx="60" cy="60" r="46" fill="none" stroke="#ff8fa3" stroke-width="6" stroke-dasharray="0 289" transform="rotate(135 60 60)" stroke-linecap="round"/><g id="gticks"></g><g id="needle"><path d="M60 56 L60 22" stroke="#ff4d5e" stroke-width="3" stroke-linecap="round"/></g><circle cx="60" cy="56" r="5" fill="#9e1b22" stroke="#fff" stroke-width="2"/></svg><span class="gear" id="gear">N</span><span class="kmh"><b id="kmh">0</b>km/h</span></button>
 <div class="prog" id="prog"></div>
 <div class="cur" id="cur"></div>
 <nav>
-  <a class="logo" href="#top" aria-label="Back to top">TD</a><button class="menuBtn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks">Menu</button>
+  <a class="logo" href="#top" aria-label="Back to top" id="logo">TD</a><button class="menuBtn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks">Menu</button>
   <div class="links" id="navLinks"><a href="#about">About</a><a href="#resume">Resume</a><a href="#projects">Projects</a><a href="#off">Off the clock</a><a href="#stories">Stories</a><a href="#contact">Contact</a></div>
 </nav>
 
@@ -236,8 +299,8 @@ footer{background:var(--blue);color:rgba(255,255,255,.75);font-size:14px;padding
       <p>Analyst by day, three-time national-level debater, and happiest on a bike with a nice watch on my wrist.</p>
       <div class="btns"><a class="btn fill mag" href="#projects">See my work</a><a class="btn mag" href="#stories">Watch stories</a></div>
     </div>
-    <figure class="hshot" id="hshot" style="margin:0"><img class="base" src="img/face.webp" alt="Tanmay, head and shoulders, in a navy blazer"><canvas id="revc" aria-hidden="true"></canvas><img class="rev" src="img/helmet-on.webp" alt="Tanmay wearing his black, white and red helmet with a toothy grin graphic"><figcaption>Hover or drag to put the lid on</figcaption></figure>
-    <div class="chart" id="chart" role="img" aria-label="Interactive particle chart that changes shape when clicked">
+    <figure class="hshot" id="hshot" data-cur="Reveal" style="margin:0"><img class="base" src="img/face.webp" alt="Tanmay, head and shoulders, in a navy blazer"><canvas id="revc" aria-hidden="true"></canvas><img class="rev" src="img/helmet-on.webp" alt="Tanmay wearing his black, white and red helmet with a toothy grin graphic"><figcaption>Hover or drag to put the lid on</figcaption></figure>
+    <div class="chart" id="chart" data-cur="Reshape" role="img" aria-label="Interactive particle chart that changes shape when clicked">
       <canvas id="cv"></canvas>
       <div class="chartBar"><b id="shapeName">Trend</b><span class="chartHint">Move to scatter, click to reshape</span></div>
     </div>
@@ -250,13 +313,13 @@ footer{background:var(--blue);color:rgba(255,255,255,.75);font-size:14px;padding
   <div class="wrap">
     <div class="aboutGrid">
     <p class="big" id="big">I like the moment messy data turns into a clear story. By day I build Salesforce automations and Marketing Cloud journeys, and keep a big pharma company's CRM data clean. By night I'm on two wheels somewhere in Delhi NCR, probably checking the time on a watch I didn't need to buy.</p>
-    <figure class="swap" id="swap"><img class="base" src="img/suit.webp" alt="Tanmay in a light grey suit"><canvas aria-hidden="true"></canvas><img class="rev" src="img/night-ride.webp" alt="Tanmay at night in his helmet and brown leather jacket, leaning on his red motorcycle"><figcaption>Hover to see the other side</figcaption><button class="flip" type="button" aria-pressed="false" data-on="Back" data-off="Other side">Other side</button></figure>
+    <figure class="swap r" id="swap" data-cur="Flip"><img class="base" loading="lazy" decoding="async" src="img/suit.webp" alt="Tanmay in a light grey suit"><canvas aria-hidden="true"></canvas><img class="rev" src="img/night-ride.webp" alt="Tanmay at night in his helmet and brown leather jacket, leaning on his red motorcycle"><figcaption>Hover to see the other side</figcaption><button class="flip" type="button" aria-pressed="false" data-on="Back" data-off="Other side">Other side</button></figure>
     </div>
     <div class="facts">
-      <div class="fact"><b>3×</b>National-level debater</div>
-      <div class="fact"><b>1st</b>Prize at HACKON 2024, Delhi Technological University</div>
-      <div class="fact"><b>3</b>Certifications: two from Databricks, one from Microsoft</div>
-      <div class="fact"><b>8.06</b>CGPA, B.Tech in Computer Science, DIT University</div>
+      <div class="fact r"><b>3×</b>National-level debater</div>
+      <div class="fact r"><b>1st</b>Prize at HACKON 2024, Delhi Technological University</div>
+      <div class="fact r"><b>3</b>Certifications: two from Databricks, one from Microsoft</div>
+      <div class="fact r"><b>8.06</b>CGPA, B.Tech in Computer Science, DIT University</div>
     </div>
     <p class="note">The paragraph above is my draft from your resume. Swap in your own voice anytime.</p>
   </div>
@@ -265,10 +328,10 @@ footer{background:var(--blue);color:rgba(255,255,255,.75);font-size:14px;padding
 <section class="band resume" id="resume">
   <div class="wrap">
     <h2>Resume</h2>
-    <p class="lead">Salesforce development, Marketing Cloud automation and life-sciences CRM data, with Power BI and SQL holding it together.</p>
+    <p class="lead r">Salesforce development, Marketing Cloud automation and life-sciences CRM data, with Power BI and SQL holding it together.</p>
     <div class="rgrid">
       <div class="tl" id="tl"><div class="fillLine" id="fillLine"></div>
-        <div class="job">
+        <div class="job r">
           <div class="when">July 2025 – Present</div>
           <h3>Analyst</h3><div class="at">ProcDNA</div>
           <ul>
@@ -281,7 +344,7 @@ footer{background:var(--blue);color:rgba(255,255,255,.75);font-size:14px;padding
             <li>Turned business requirements into functional solutions with the technical team.</li>
           </ul>
         </div>
-        <div class="job">
+        <div class="job r">
           <div class="when">Mar 2024 – Aug 2024</div>
           <h3>Intern</h3><div class="at">Cubical Green</div>
           <ul>
@@ -290,17 +353,17 @@ footer{background:var(--blue);color:rgba(255,255,255,.75);font-size:14px;padding
             <li>Recruited engineers and ran HR and daily operations.</li>
           </ul>
         </div>
-        <div class="job">
+        <div class="job r">
           <div class="when">Aug 2021 – May 2025</div>
           <h3>B.Tech, Computer Science Engineering</h3><div class="at">DIT University · CGPA 8.06</div>
         </div>
       </div>
       <div class="side">
-        <div class="box"><h4>Hands-on</h4><div class="chips" id="skills"></div><h4 style="margin-top:18px">Exploring</h4><div class="chips" id="skills2"></div></div>
-        <div class="box"><h4>Debating Society, DIT University</h4>
+        <div class="box r"><h4>Hands-on</h4><div class="chips" id="skills"></div><h4 style="margin-top:18px">Exploring</h4><div class="chips" id="skills2"></div></div>
+        <div class="box r"><h4>Debating Society, DIT University</h4>
           <ul><li>Chief Disciplinary Officer <span class="when">· Jun 2024 – Jul 2025</span></li><li>Human Resource Manager <span class="when">· Jul 2023 – Jun 2024</span></li><li>Anchoring Head <span class="when">· Dec 2023 – Jun 2024</span></li></ul></div>
-        <div class="box"><h4>Certifications</h4><ul><li>Databricks Certified Data Engineer Associate <span class="when">· July 2026</span></li><li>Databricks Certified Generative AI Engineer Associate</li><li>Microsoft Certified: Fabric Analytics Engineer Associate</li></ul></div>
-        <div class="box"><h4>Wins</h4><ul><li>3-time national-level debater</li><li>First prize, HACKON 2024, DTU</li></ul></div>
+        <div class="box r"><h4>Certifications</h4><ul><li>Databricks Certified Data Engineer Associate <span class="when">· July 2026</span></li><li>Databricks Certified Generative AI Engineer Associate</li><li>Microsoft Certified: Fabric Analytics Engineer Associate</li></ul></div>
+        <div class="box r"><h4>Wins</h4><ul><li>3-time national-level debater</li><li>First prize, HACKON 2024, DTU</li></ul></div>
       </div>
     </div>
   </div>
@@ -309,9 +372,9 @@ footer{background:var(--blue);color:rgba(255,255,255,.75);font-size:14px;padding
 <section class="band" id="projects">
   <div class="wrap">
     <h2>Projects</h2>
-    <p class="lead">Three from work, three from my own time. Hover a name to open it, and poke the toy on each one.</p>
+    <p class="lead r">Three from work, three from my own time. Hover a name to open it, and poke the toy on each one.</p>
     <div class="hidx">
-    <ol class="hlist" id="plist">
+    <ol class="hlist" id="plist" data-cur="Open">
       <li><button type="button" class="on"><span class="t">Bulk lead conversion</span><small>Apex · Flow</small></button></li>
       <li><button type="button"><span class="t">Applicant journeys</span><small>Marketing Cloud</small></button></li>
       <li><button type="button"><span class="t">Big pharma data steward</span><small>Veeva CRM</small></button></li>
@@ -395,9 +458,9 @@ footer{background:var(--blue);color:rgba(255,255,255,.75);font-size:14px;padding
 <section class="band off" id="off">
   <div class="wrap">
     <h2>Off the clock</h2>
-    <p class="lead">What I'm into when the laptop closes. Hover a word.</p>
+    <p class="lead r">What I'm into when the laptop closes. Hover a word.</p>
     <div class="hidx">
-    <ol class="hlist" id="olist">
+    <ol class="hlist" id="olist" data-cur="Look">
       <li><button type="button" class="on"><span class="t">Riding</span><small>Two wheels</small></button></li>
       <li><button type="button"><span class="t">Watches</span><small>Live, right now</small></button></li>
       <li><button type="button"><span class="t">Collectibles</span><small>Desk shelf</small></button></li>
@@ -458,8 +521,8 @@ footer{background:var(--blue);color:rgba(255,255,255,.75);font-size:14px;padding
 <section class="band stories" id="stories">
   <div class="wrap">
     <h2>Stories</h2>
-    <p class="lead">Tap a card to play. Tap the right side for next, the left for back, hold to pause.</p>
-    <div class="covers" id="covers"></div>
+    <p class="lead r">Tap a card to play. Tap the right side for next, the left for back, hold to pause.</p>
+    <div class="covers r" id="covers"></div>
     <p class="note" style="color:inherit;opacity:.7">These are starter stories built from your resume. Lines marked "placeholder" are waiting for the real story from you.</p>
   </div>
 </section>
@@ -467,7 +530,7 @@ footer{background:var(--blue);color:rgba(255,255,255,.75);font-size:14px;padding
 <section class="band contact" id="contact">
   <div class="wrap">
     <div class="huge">Let's<br>talk</div>
-    <div class="crow">
+    <div class="crow r">
       <span class="mail" id="mail">Tdurwasha98@gmail.com</span>
       <button class="btn fill mag" id="copy" type="button">Copy email</button>
       <a class="btn mag" href="https://www.linkedin.com/in/tanmay-durwasha-748356358" target="_blank" rel="noopener">LinkedIn ↗</a>
@@ -475,7 +538,7 @@ footer{background:var(--blue);color:rgba(255,255,255,.75);font-size:14px;padding
     </div>
   </div>
 </section>
-<footer><span>© 2026 Tanmay Durwasha</span><a href="#top">Back to top ↑</a></footer>
+<footer><span>© 2026 Tanmay Durwasha</span><span class="clock" id="clock"></span><a href="#top">Back to top ↑</a></footer>
 
 <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Story">
   <div class="card" id="card">
@@ -500,7 +563,7 @@ if(matchMedia('(pointer:fine)').matches){
   let cx=0,cy=0,tx=0,ty=0;
   addEventListener('mousemove',e=>{tx=e.clientX;ty=e.clientY});
   const loop=()=>{cx+=(tx-cx)*.22;cy+=(ty-cy)*.22;cur.style.transform=`translate(${cx}px,${cy}px)`;requestAnimationFrame(loop)};loop();
-  document.addEventListener('mouseover',e=>cur.classList.toggle('big',!!e.target.closest('a,button,.cover,.chart')));
+  document.addEventListener('mouseover',e=>{const l=e.target.closest('[data-cur]');if(l&&!e.target.closest('.flip')){cur.dataset.t=l.dataset.cur;cur.classList.add('lab');cur.classList.remove('big')}else{cur.classList.remove('lab');cur.classList.toggle('big',!!e.target.closest('a,button,.cover,.chart'))}});
   document.querySelectorAll('.mag').forEach(b=>{
     b.addEventListener('mousemove',e=>{const r=b.getBoundingClientRect();b.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.25}px,${(e.clientY-r.top-r.height/2)*.35}px)`});
     b.addEventListener('mouseleave',()=>b.style.transform='');
@@ -648,7 +711,7 @@ const S=[
     {k:'Three certifications',t:'Two from Databricks, one from Microsoft Fabric.'},
     {k:'Next',t:'What I want to build in the coming year.',ph:1}]}];
 const covers=$('#covers');
-covers.innerHTML=S.map((s,i)=>`<button class="cover" style="background:${s.bg}" data-i="${i}">${s.img?`<img src="${s.img}" alt="">`:''}<svg viewBox="0 0 240 373" preserveAspectRatio="none" aria-hidden="true">${Array.from({length:7},(_,j)=>`<circle cx="${200-j*12}" cy="${60+j*40}" r="${90-j*9}" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>`).join('')}</svg><span class="n">${s.n}</span><span><h3>${s.t}</h3><small>${s.sub}</small></span></button>`).join('');
+covers.innerHTML=S.map((s,i)=>`<button class="cover" data-cur="Play" style="background:${s.bg}" data-i="${i}">${s.img?`<img src="${s.img}" alt="">`:''}<svg viewBox="0 0 240 373" preserveAspectRatio="none" aria-hidden="true">${Array.from({length:7},(_,j)=>`<circle cx="${200-j*12}" cy="${60+j*40}" r="${90-j*9}" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>`).join('')}</svg><span class="n">${s.n}</span><span><h3>${s.t}</h3><small>${s.sub}</small></span></button>`).join('');
 const viewer=$('#viewer'),card=$('#card'),sb=$('#sbars');let si=0,sl=0,t0=0,paused=false,elapsed=0,raf=0;const DUR=5000;
 function openS(i){si=i;sl=0;viewer.classList.add('open');renderS();$('#close').focus()}
 function closeS(){viewer.classList.remove('open');cancelAnimationFrame(raf);covers.children[si]?.focus()}
@@ -733,6 +796,71 @@ const lap=$('#lap'),car=$('#car'),LL=lap.getTotalLength();let lp=0;
 (function run(){lp=(lp+(reduce?0:2.2))%LL;const pt=lap.getPointAtLength(lp);car.setAttribute('cx',pt.x);car.setAttribute('cy',pt.y);requestAnimationFrame(run)})();
 /* copy email */
 $('#copy').addEventListener('click',async()=>{const b=$('#copy');try{await navigator.clipboard.writeText($('#mail').textContent);b.textContent='Copied'}catch(_){b.textContent='Select it above'}setTimeout(()=>b.textContent='Copy email',1800)});
+
+/* ===== loader + hero entrance ===== */
+{
+const root=document.documentElement,ld=$('#loader');
+let seen=false;try{seen=sessionStorage.getItem('td-seen')==='1'}catch(_){}
+const letters2=[...document.querySelectorAll('#name .row span')];
+letters2.forEach((l,i)=>l.style.transitionDelay=(i*45)+'ms');
+const go=()=>{document.body.classList.add('go');setTimeout(()=>letters2.forEach(l=>l.style.transitionDelay=''),1700)};
+if(reduce||seen){root.classList.add('noLoad');root.classList.remove('intro');go()}
+else{root.classList.add('intro');
+  const t0=performance.now(),D=1500;
+  (function tick(now){const k=Math.min(1,(now-t0)/D),e=1-Math.pow(1-k,3);$('#ldn').textContent=Math.round(e*100);$('#ldb').style.width=(e*100)+'%';
+    if(k<1)requestAnimationFrame(tick);else{ld.classList.add('done');setTimeout(go,250);try{sessionStorage.setItem('td-seen','1')}catch(_){}setTimeout(()=>ld.remove(),1300)}})(t0);
+}
+}
+/* ===== scroll reveals ===== */
+{
+document.documentElement.classList.add('rv');
+document.querySelectorAll('h2').forEach(h=>{h.innerHTML=h.textContent.trim().split(/\s+/).map((w,i)=>`<span class="wd"><span style="transition-delay:${i*90}ms">${w}</span></span>`).join(' ');h.classList.add('r2')});
+const groups=new Map();document.querySelectorAll('.r').forEach(el=>{const p=el.parentElement;const n=groups.get(p)||0;groups.set(p,n+1);el.style.transitionDelay=Math.min(n,6)*90+'ms'});
+const rio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rio.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px',threshold:.12});
+document.querySelectorAll('.r,h2').forEach(el=>rio.observe(el));
+setTimeout(()=>document.querySelectorAll('.r,h2').forEach(el=>{const b=el.getBoundingClientRect();if(b.top<innerHeight&&b.bottom>0)el.classList.add('in')}),60);
+}
+/* ===== hero parallax on scroll ===== */
+{
+const nm=$('#name');
+if(!reduce)addEventListener('scroll',()=>{const y=scrollY;if(y<innerHeight*1.2){nm.style.transform=`translateY(${y*.28}px)`;nm.style.opacity=Math.max(0,1-y/(innerHeight*.9))}},{passive:true});
+}
+/* ===== speedometer: needle = scroll speed, pink arc = how far down the page, gear = section ===== */
+{
+const g=$('#gauge'),nd=$('#needle'),arc=$('#garc'),kmh=$('#kmh'),gear=$('#gear');
+$('#gticks').innerHTML=Array.from({length:11},(_,i)=>{const a=(-135+i*27)*Math.PI/180,r1=i%5?36:32,r2=40;return `<line x1="${60+Math.sin(a)*r1}" y1="${60-Math.cos(a)*r1}" x2="${60+Math.sin(a)*r2}" y2="${60-Math.cos(a)*r2}" stroke="#fff" stroke-width="${i%5?1.5:2.5}" opacity=".8"/>`}).join('');
+const secs=['top','about','resume','projects','off','stories','contact'].map(id=>document.getElementById(id));
+let lastY=scrollY,spd=0,boost=0;
+window.__revGauge=v=>{boost=Math.max(boost,v)};
+g.addEventListener('mouseenter',()=>window.__revGauge(170));
+g.addEventListener('click',()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'}));
+(function loop(){const y=scrollY,dv=Math.abs(y-lastY);lastY=y;spd+=(Math.min(200,dv*2.2)-spd)*.12;boost*=.94;const v=Math.max(spd,boost);
+  nd.style.transform=`rotate(${-135+v/200*270}deg)`;kmh.textContent=Math.round(v);
+  const h=document.documentElement.scrollHeight-innerHeight,p=h>0?y/h:0;arc.setAttribute('stroke-dasharray',`${(216.8*p).toFixed(1)} 289`);
+  let gi=0;secs.forEach((s,i)=>{if(s&&s.getBoundingClientRect().top<innerHeight*.5)gi=i});gear.textContent=gi?gi:'N';
+  g.classList.toggle('show',y>innerHeight*.6);requestAnimationFrame(loop)})();
+}
+/* ===== easter egg: type "vroom", or tap the TD logo five times ===== */
+{
+const toast=$('#toast');let tt=0;
+const say=m=>{toast.textContent=m;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2600)};
+let busy=false;
+function ride(){if(busy)return;busy=true;window.__revGauge&&window.__revGauge(200);say('Vroom. You found the easter egg.');
+  if(reduce){busy=false;return}
+  document.body.classList.add('rev');setTimeout(()=>document.body.classList.remove('rev'),950);
+  const src=document.querySelector('#ostage .ill svg');const r=document.createElement('div');r.className='rider';
+  if(src){const c=src.cloneNode(true);[...c.children].slice(0,4).forEach(n=>n.remove());c.setAttribute('viewBox','40 95 300 180');c.removeAttribute('aria-label');c.setAttribute('aria-hidden','true');r.appendChild(c)}
+  document.body.appendChild(r);
+  const pi=setInterval(()=>{const b=r.getBoundingClientRect();const p=document.createElement('div');p.className='puff';p.style.left=(b.left+b.width*.18)+'px';p.style.top=(innerHeight-b.height*.42)+'px';document.body.appendChild(p);setTimeout(()=>p.remove(),1300)},120);
+  setTimeout(()=>{clearInterval(pi);r.remove();busy=false},2900)}
+let buf='';addEventListener('keydown',e=>{if(e.key.length!==1)return;buf=(buf+e.key.toLowerCase()).slice(-5);if(buf==='vroom')ride()});
+let taps=[];$('#logo').addEventListener('click',e=>{const n=performance.now();taps=taps.filter(t=>n-t<1500);taps.push(n);if(taps.length>=5){e.preventDefault();taps=[];ride()}});
+}
+/* ===== footer clock ===== */
+{
+const ck=$('#clock');const fmt=new Intl.DateTimeFormat('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'});
+const upd=()=>{ck.textContent=`It's ${fmt.format(new Date()).replace(/am|pm/i,m=>m.toUpperCase())} in India`};upd();setInterval(upd,30000);
+}
 }
 </script>
 </body>
