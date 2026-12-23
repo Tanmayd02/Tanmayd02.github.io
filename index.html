@@ -226,7 +226,7 @@ footer{background:var(--blue);color:rgba(255,255,255,.75);font-size:14px;padding
 .card .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.15) 40%,rgba(0,0,0,.75))}
 .card>*:not(.photo):not(.shade){position:relative}
 .card .x,.card .bars2,.card .hint{position:absolute}
-.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55;mix-blend-mode:luminosity}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s}.cover:hover img{transform:scale(1.06)}.cover:has(img)::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(42,23,18,.15) 30%,rgba(42,23,18,.85));pointer-events:none}.cover:has(img) svg{display:none}.cover:has(img) .n,.cover:has(img) h3,.cover:has(img) small{position:relative;z-index:1}
 @media(max-width:900px){.heroGrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.heroTxt{grid-column:1/-1}.aboutGrid{grid-template-columns:minmax(0,1fr)}.swap{max-width:420px}.rgrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){.pgrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.heroGrid{grid-template-columns:minmax(0,1fr)}.hshot{height:360px}.hero{padding-top:84px}.chartHint{display:none}}
@@ -687,28 +687,28 @@ iloop();
 
 /* stories */
 const S=[
-  {n:'00',t:'Arguing for a living',sub:'3× national-level debater',bg:'linear-gradient(160deg,#9e1b22,#4a0d12)',slides:[
-    {k:'Debating Society, DIT University',t:'Three times at the national level.'},
-    {k:'Anchoring Head → HR Manager → Chief Disciplinary Officer',t:'From the mic to running the society.'},
+  {n:'00',t:'Arguing for a living',sub:'3× national-level debater',img:'img/story/debate-stage.svg',bg:'linear-gradient(160deg,#9e1b22,#4a0d12)',slides:[
+    {k:'Debating Society, DIT University',img:'img/story/debate-stage.svg',t:'Three times at the national level.'},
+    {k:'Anchoring Head → HR Manager → Chief Disciplinary Officer',img:'img/story/debate-mic.svg',t:'From the mic to running the society.'},
     {k:'The round I still think about',t:'The motion, the side I drew, how it went.',ph:1}]},
-  {n:'01',t:'Two wheels, one city',sub:'Riding around Delhi NCR',bg:'linear-gradient(160deg,#3a1d14,#120806)',slides:[
-    {k:'India Gate, sunset',t:'Some evenings only make sense from the saddle.'},
-    {k:'After dark',t:'Night rides are when the city finally gets quiet.'},
-    {k:'Lids',t:'Two helmets, because a ride is better with company.'},
-    {k:'Favourite route',t:'The road I keep coming back to, and why.',ph:1}]},
-  {n:'02',t:'HACKON 2024',sub:'First prize at DTU',bg:'linear-gradient(160deg,#ff8fa3,#a8455a)',slides:[
-    {k:'Delhi Technological University',t:'We took first prize at HACKON 2024.'},
+  {n:'01',t:'Two wheels, one city',sub:'Riding around Delhi NCR',img:'img/story/ride-gate.svg',bg:'linear-gradient(160deg,#3a1d14,#120806)',slides:[
+    {k:'India Gate, sunset',img:'img/story/ride-gate.svg',t:'Some evenings only make sense from the saddle.'},
+    {k:'After dark',img:'img/story/ride-night.svg',t:'Night rides are when the city finally gets quiet.'},
+    {k:'Lids',img:'img/story/ride-lids.svg',t:'Two helmets, because a ride is better with company.'},
+    {k:'Favourite route',img:'img/story/ride-route.svg',t:'The road I keep coming back to, and why.',ph:1}]},
+  {n:'02',t:'HACKON 2024',sub:'First prize at DTU',img:'img/story/hackon.svg',bg:'linear-gradient(160deg,#ff8fa3,#a8455a)',slides:[
+    {k:'Delhi Technological University',img:'img/story/hackon.svg',t:'We took first prize at HACKON 2024.'},
     {k:'The build',t:'What we made, and the one thing that made it work.',ph:1},
     {k:'The moment',t:'The minute before results were announced.',ph:1}]},
-  {n:'03',t:'Teaching a model to catch attacks',sub:'Capstone project',bg:'linear-gradient(160deg,#b5654b,#5a2d1d)',slides:[
-    {k:'Capstone',t:'Can a model tell normal traffic from an attack?'},
+  {n:'03',t:'Teaching a model to catch attacks',sub:'Capstone project',img:'img/story/capstone.svg',bg:'linear-gradient(160deg,#b5654b,#5a2d1d)',slides:[
+    {k:'Capstone',img:'img/story/capstone.svg',t:'Can a model tell normal traffic from an attack?'},
     {k:'The lab',t:'A Kali Linux attacker, a Windows victim, nmap and hping3. We made our own attacks.'},
     {k:'Six contenders',t:'Logistic regression, KNN, decision tree, random forest, XGBoost and LightGBM.'},
     {k:'What I learned',t:'LightGBM won on accuracy. A plain decision tree was 99.984% as good in a tenth of the time. Speed matters.'}]},
-  {n:'04',t:'Year one at ProcDNA',sub:'Since July 2025',bg:'linear-gradient(160deg,#6b3f2a,#2f1a12)',slides:[
-    {k:'July 2025',t:'Walked in as a trainee analyst.'},
+  {n:'04',t:'Year one at ProcDNA',sub:'Since July 2025',img:'img/story/procdna.svg',bg:'linear-gradient(160deg,#6b3f2a,#2f1a12)',slides:[
+    {k:'July 2025',img:'img/story/procdna.svg',t:'Walked in as a trainee analyst.'},
     {k:'Apex, Marketing Cloud, Veeva',t:'Salesforce automations, email journeys, and keeping a big pharma company\'s CRM data honest.'},
-    {k:'Three certifications',t:'Two from Databricks, one from Microsoft Fabric.'},
+    {k:'Three certifications',img:'img/story/certs.svg',t:'Two from Databricks, one from Microsoft Fabric.'},
     {k:'Next',t:'What I want to build in the coming year.',ph:1}]}];
 const covers=$('#covers');
 covers.innerHTML=S.map((s,i)=>`<button class="cover" data-cur="Play" style="background:${s.bg}" data-i="${i}">${s.img?`<img src="${s.img}" alt="">`:''}<svg viewBox="0 0 240 373" preserveAspectRatio="none" aria-hidden="true">${Array.from({length:7},(_,j)=>`<circle cx="${200-j*12}" cy="${60+j*40}" r="${90-j*9}" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>`).join('')}</svg><span class="n">${s.n}</span><span><h3>${s.t}</h3><small>${s.sub}</small></span></button>`).join('');
