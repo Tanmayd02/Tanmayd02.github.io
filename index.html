@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tanmay Durwasha</title>
-<meta name="description" content="Tanmay Durwasha: analyst at ProcDNA, three-time national-level debater, and happiest on a bike with a nice watch on.">
-<meta name="theme-color" content="#9e1b22">
+<meta name="description" content="Tanmay Durwasha: analyst at ProcDNA, builds Salesforce and Marketing Cloud automations, three-time national-level debater, rider and stargazer.">
+<meta name="theme-color" content="#06050c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%239e1b22'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='28' fill='%23fff'%3ETD%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <meta property="og:type" content="website">
@@ -229,7 +229,7 @@ footer{background:var(--blue);color:rgba(255,255,255,.75);font-size:14px;padding
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s}.cover:hover img{transform:scale(1.06)}.cover:has(img)::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(42,23,18,.15) 30%,rgba(42,23,18,.85));pointer-events:none}.cover:has(img) svg{display:none}.cover:has(img) .n,.cover:has(img) h3,.cover:has(img) small{position:relative;z-index:1}
 @media(max-width:900px){.heroGrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.heroTxt{grid-column:1/-1}.aboutGrid{grid-template-columns:minmax(0,1fr)}.swap{max-width:420px}.rgrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){.pgrid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.heroGrid{grid-template-columns:minmax(0,1fr)}.hshot{height:360px}.hero{padding-top:84px}.chartHint{display:none}}
+@media(max-width:600px){.name{font-size:16vw}.heroGrid{grid-template-columns:minmax(0,1fr)}.hshot{height:360px}.hero{padding-top:84px}.chartHint{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 @media(max-width:760px){.menuBtn{display:inline-flex;align-items:center}nav .links{display:none}nav.open .links{display:flex;position:fixed;inset:64px 0 0 0;flex-direction:column;gap:0;margin:0;padding:24px max(5vw,16px);background:var(--blue);overflow-y:auto}nav.open .links a{color:#fff;font:850 clamp(36px,11vw,56px)/1.15 Archivo,sans-serif;font-variation-settings:"wdth" 80;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.2)}nav.open .links a::after{display:none}}
 
@@ -301,6 +301,96 @@ body.rev{animation:rev .45s linear 2}
 .viewer.grow{background:rgba(20,8,6,0)}
 .card.grow>*:not(.photo):not(.shade){opacity:0}
 .card>*{transition:opacity .25s .2s}
+/* skills light up the work they were used for */
+.sktip{margin:-4px 0 12px;font-size:14px;color:var(--soft);min-height:1.4em}
+button.chip{font:inherit;font-size:14px;font-weight:500;color:inherit;cursor:pointer}
+.chip.sk.on{background:#9e1b22;color:#fff;border-color:#9e1b22}.chip.sk:hover:not(.on){background:#ffd9c9;color:#2a1712}
+.chip.sk.lit{background:#ff8fa3;color:#2a1712;border-color:#ff8fa3}
+.chip.sk:focus-visible{outline:3px solid #ff8fa3;outline-offset:2px}
+#tl .job li{transition:opacity .25s,background .25s;border-radius:8px;margin-left:-6px;padding:2px 6px}
+.rgrid.focus #tl .job li:not(.hit),.rgrid.peek #tl .job li:not(.peekhit){opacity:.28}
+#tl .job li.hit{background:color-mix(in srgb,#ff8fa3 30%,transparent)}
+@media(prefers-reduced-motion:reduce){#tl .job li{transition:none}}
+/* hold to rev */
+.hero{--rev:0;background:color-mix(in srgb,#ff3b4a calc(var(--rev)*55%),var(--blue))}
+.btn.rev{position:relative;overflow:hidden;background:#2a1712;color:#fff;border:0;font:inherit;font-weight:700;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;min-width:150px}
+.btn.rev i{position:absolute;inset:0;background:linear-gradient(90deg,#ff8fa3,#ffd84a 80%,#fff);transform:scaleX(0);transform-origin:left;pointer-events:none}
+.btn.rev span{position:relative;mix-blend-mode:difference}
+.btn.rev.on{box-shadow:0 0 0 4px rgba(255,216,74,.45)}
+.name{transform-origin:0 100%;will-change:transform}
+.hero.launch .name .row span{transform:translateX(130vw)!important;transition:transform .7s cubic-bezier(.6,0,.9,.4)!important}
+/* headings stretch and lean with scroll speed */
+:root{--spd:0}
+h2{font-variation-settings:"wdth" calc(80 + var(--spd) * 45);transform:skewX(calc(var(--spd) * -8deg));transform-origin:0 100%;transition:font-variation-settings .35s ease-out,transform .35s ease-out}
+@media(prefers-reduced-motion:reduce){h2{font-variation-settings:"wdth" 80;transform:none}.hero{background:var(--blue)}}
+/* the ride so far: GSAP pins it and scrolling drives the strip sideways; without GSAP it's a swipeable strip */
+.ride{background:#2a1712;color:#f6ebe6;overflow:hidden;position:relative}
+.ridePin{height:100svh;min-height:560px;display:flex;flex-direction:column;justify-content:center;padding:84px 0 40px;box-sizing:border-box}
+.rideH{padding:0 max(5vw,16px);margin-bottom:28px}
+.rideTrack{display:flex;gap:min(6vw,60px);padding:0 max(5vw,16px);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;will-change:transform}
+.rideTrack::-webkit-scrollbar{display:none}
+.ride.gs .rideTrack{overflow:visible;scroll-snap-type:none}
+.stop{flex:none;width:min(78vw,460px);scroll-snap-align:start;position:relative;padding-top:clamp(70px,12vw,140px)}
+.stop .yr{position:absolute;top:0;left:-.04em;font:900 clamp(96px,18vw,220px)/.8 Archivo,sans-serif;font-variation-settings:"wdth" 70;color:transparent;-webkit-text-stroke:2px #ff8fa3;opacity:.55;pointer-events:none}
+.stop h3{font-size:clamp(26px,4vw,40px);font-variation-settings:"wdth" 85;margin-bottom:10px;position:relative}
+.stop p{font-size:clamp(16px,1.6vw,19px);line-height:1.5;color:#e3cfc7;max-width:38ch;position:relative}
+.stop.end{width:min(60vw,320px);display:flex;align-items:flex-end}
+.stop.end p{font:800 22px Archivo,sans-serif;color:#ff8fa3}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.road{position:relative;margin:34px max(5vw,16px) 0;height:4px;background:rgba(255,255,255,.18);border-radius:4px}
+.roadFill{position:absolute;left:0;top:0;bottom:0;width:100%;background:#ff8fa3;border-radius:4px;transform-origin:left;transform:scaleX(0)}
+.rideBike{position:absolute;bottom:2px;left:0;width:56px;height:36px;transform:translateX(-10px)}
+@media(max-width:600px){.ridePin{padding-top:76px}.rideH{margin-bottom:18px}}
+/* number tickers */
+.fact b{font-variant-numeric:tabular-nums}
+/* tonight's sky */
+.sky .wrap{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.sky{background:#120a10;color:#f6ebe6;padding:clamp(64px,9vw,120px) 0}
+.sky .lead{color:#d9c3bb;max-width:60ch}
+.skyBox{position:relative;height:min(78svh,720px);margin:28px 0 18px;overflow:hidden;background:radial-gradient(120% 90% at 50% 100%,#3a1420 0,#1a0d16 45%,#0b060b 100%)}
+.skyBox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.skyBox canvas:active{cursor:grabbing}
+.skyTip{position:absolute;transform:translate(-50%,-130%);background:#f6ebe6;color:#2a1712;font:700 14px Inter,sans-serif;padding:7px 12px;border-radius:999px;pointer-events:none;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.skyCtl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.skyCtl .btn{color:#f6ebe6;border-color:rgba(246,235,230,.5)}
+.skyCtl .btn[aria-pressed=true]{background:#ff8fa3;color:#2a1712;border-color:#ff8fa3}
+.skyTime{display:flex;align-items:center;gap:12px;flex:1;min-width:240px;font:600 15px Inter,sans-serif}
+.skyTime span{min-width:132px}
+.skyTime input{flex:1;accent-color:#ff8fa3;height:32px}
+
+/* ================= space theme: deep space with the bike's red and pink as the light sources ================= */
+:root,:root[data-theme]{color-scheme:dark;--bg:#06050c;--ink:#f1ecf4;--soft:#a99fb4;--line:rgba(255,255,255,.1);--panel:rgba(255,255,255,.045);--blue:#8e1620;--blueDeep:rgba(122,18,25,.35);--red:#ff8fa3;--brown:#1a1428}
+body{background:#06050c}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+nav{background:#06050c;border-bottom:1px solid rgba(255,143,163,.32);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.hero,.resume,.off,.stories,.contact,footer,.ride,.sky,#projects,.band{background:transparent}
+.hero{overflow:hidden;isolation:isolate;background:radial-gradient(55% 45% at 78% 18%,rgba(142,22,32,calc(.22 + var(--rev) * .45)),transparent 70%),radial-gradient(45% 40% at 10% 60%,rgba(108,58,150,.22),transparent 70%)}
+.hero>*{position:relative;z-index:1}
+.planet{position:absolute!important;z-index:0!important;top:clamp(56px,7vw,90px);right:max(-8vw,-120px);width:clamp(230px,38vw,560px);aspect-ratio:1;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 32% 30%,#c94a55 0,#a51d2a 18%,#7a1219 42%,#3a0810 72%,#120308 100%);
+  box-shadow:0 0 60px 6px rgba(200,40,60,calc(.28 + var(--rev) * .4)),inset -30px -40px 80px rgba(0,0,0,.55);transform:scale(calc(1 + var(--rev) * .06));transition:transform .2s}
+.planet::before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-linear-gradient(-18deg,transparent 0 22px,rgba(60,0,10,.18) 22px 34px,transparent 34px 52px);mix-blend-mode:multiply}
+.planet::after{content:"";position:absolute;left:-28%;right:-28%;top:42%;height:18%;border-radius:50%;border:3px solid rgba(255,143,163,.75);border-top-color:rgba(255,143,163,.15);transform:rotate(-16deg);box-shadow:0 0 18px rgba(255,143,163,.35)}
+@media(max-width:600px){.planet{width:62vw;right:-20vw;top:64px;opacity:.9}}
+@media(prefers-reduced-motion:no-preference){.planet{animation:float 9s ease-in-out infinite}}
+@keyframes float{50%{translate:0 10px}}
+.marq{background:transparent;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.fact,.box,.proj{background:rgba(255,255,255,.045);border:1px solid var(--line)}
+.ill{background:#1a0f1c;border:1px solid var(--line)}
+.contact{background:radial-gradient(60% 70% at 85% 30%,rgba(142,22,32,.35),transparent 70%)}
+footer{border-top:1px solid var(--line)}
+.ride{background:radial-gradient(70% 60% at 20% 30%,rgba(108,58,150,.18),transparent 70%)}
+.skyBox{background:radial-gradient(120% 90% at 50% 100%,#3a1420 0,#140a16 45%,#06050c 100%)}
+.loader{background:#06050c}
+.loader::before{content:"";position:absolute;inset:0;background:radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 40% 70%,#ffd9e0,transparent),radial-gradient(1px 1px at 85% 60%,#fff,transparent),radial-gradient(1px 1px at 10% 85%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 45%,#fff,transparent);opacity:.8}
+.stories .lead,.sky .lead{color:var(--soft)}
+.btn.rev{background:#1a1428;box-shadow:inset 0 0 0 1px rgba(255,143,163,.4)}
+.gauge,.snd{border-color:rgba(255,143,163,.45);background:#0f0b18}
+.toast{background:#1a1428}
+.viewer,.recap{background:rgba(6,5,12,.9)}
+.chip.sk:hover:not(.on){background:rgba(255,143,163,.2);color:var(--ink)}
+.filters .tab[aria-pressed=true]{background:var(--ink);color:#06050c}
+.tlBike,.rideBike{display:none!important}
 </style>
 </head>
 <body>
@@ -317,13 +407,15 @@ body.rev{animation:rev .45s linear 2}
   <div class="links" id="navLinks"><a href="#about">About</a><a href="#resume">Resume</a><a href="#projects">Projects</a><a href="#off">Off the clock</a><a href="#stories">Stories</a><a href="#contact">Contact</a></div>
 </nav>
 
+<canvas id="stars" aria-hidden="true"></canvas>
 <header class="hero" id="top">
+  <div class="planet" aria-hidden="true"></div>
   <h1 class="name" id="name" aria-label="Tanmay Durwasha"><span class="row">Tanmay</span><span class="row">Durwasha</span></h1>
   <div class="heroGrid">
     <div class="heroTxt">
       <div class="role"><span class="dot"></span>Analyst at ProcDNA</div>
-      <p>Analyst by day, three-time national-level debater, and happiest on a bike with a nice watch on my wrist.</p>
-      <div class="btns"><a class="btn fill mag" href="#projects">See my work</a><a class="btn mag" href="#stories">Watch stories</a></div>
+      <p>I turn messy CRM data into clean Salesforce and Marketing Cloud automations. Off the clock I'm a three-time national-level debater who'd rather be on a bike, talking F1 and watches, or looking up at the stars.</p>
+      <div class="btns"><button class="btn rev" id="revBtn" type="button" aria-label="Hold to rev, release at the redline to jump into the site"><i id="revBar"></i><span>Hold to rev</span></button><a class="btn fill mag" href="#projects">See my work</a><a class="btn mag" href="#stories">Watch stories</a></div>
     </div>
     <figure class="hshot" id="hshot" data-cur="Reveal" style="margin:0"><img class="base" src="img/face.webp" alt="Tanmay, head and shoulders, in a navy blazer"><canvas id="revc" aria-hidden="true"></canvas><img class="rev" src="img/helmet-on.webp" alt="Tanmay wearing his black, white and red helmet with a toothy grin graphic"><figcaption>Hover or drag to put the lid on</figcaption></figure>
     <div class="chart" id="chart" data-cur="Reshape" role="img" aria-label="Interactive particle chart that changes shape when clicked">
@@ -347,10 +439,16 @@ body.rev{animation:rev .45s linear 2}
       <div class="fact r"><b>3</b>Certifications: two from Databricks, one from Microsoft</div>
       <div class="fact r"><b>8.06</b>CGPA, B.Tech in Computer Science, DIT University</div>
     </div>
-    <p class="note">The paragraph above is my draft from your resume. Swap in your own voice anytime.</p>
   </div>
 </section>
 
+<section class="ride" id="ride" aria-label="The ride so far, 2021 to 2026">
+  <div class="ridePin">
+    <h2 class="rideH">The ride so far</h2>
+    <div class="rideTrack" id="rideTrack"><article class="stop"><span class="yr" aria-hidden="true">2021</span><h3><span class="vh">2021: </span>Kick-off</h3><p>Started a B.Tech in Computer Science at DIT University.</p></article><article class="stop"><span class="yr" aria-hidden="true">2023</span><h3><span class="vh">2023: </span>Found my voice</h3><p>Took on the Debating Society: HR manager, then anchoring head. Three national-level rounds along the way.</p></article><article class="stop"><span class="yr" aria-hidden="true">2024</span><h3><span class="vh">2024: </span>First podium</h3><p>Interned at Cubical Green running pitch decks and hiring, and took first prize at HACKON, DTU.</p></article><article class="stop"><span class="yr" aria-hidden="true">2025</span><h3><span class="vh">2025: </span>Into the paddock</h3><p>Graduated with an 8.06 CGPA and joined ProcDNA as an analyst in July.</p></article><article class="stop"><span class="yr" aria-hidden="true">2026</span><h3><span class="vh">2026: </span>New gear</h3><p>Three certifications: Databricks Data Engineer, Databricks Generative AI Engineer and Microsoft Fabric Analytics Engineer.</p></article><div class="stop end"><p>Next stop: still riding.</p></div></div>
+    <div class="road" aria-hidden="true"><div class="roadFill" id="roadFill"></div><svg class="rideBike" id="rideBike" viewBox="0 0 64 40"><circle cx="13" cy="30" r="9" fill="none" stroke="#fff" stroke-width="4"/><circle cx="51" cy="30" r="9" fill="none" stroke="#fff" stroke-width="4"/><path d="M13 30 L24 18 L42 18 L51 30" fill="none" stroke="#fff" stroke-width="3"/><path d="M22 18 Q26 8 38 10 L44 18Z" fill="#ff8fa3"/><path d="M42 12 L48 5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="5" r="5" fill="#ffd84a"/></svg></div>
+  </div>
+</section>
 <section class="band resume" id="resume">
   <div class="wrap">
     <h2>Resume</h2>
@@ -385,7 +483,7 @@ body.rev{animation:rev .45s linear 2}
         </div>
       </div>
       <div class="side">
-        <div class="box r"><h4>Hands-on</h4><div class="chips" id="skills"></div><h4 style="margin-top:18px">Exploring</h4><div class="chips" id="skills2"></div></div>
+        <div class="box r"><h4>Hands-on</h4><p class="sktip" id="skTip" aria-live="polite">Tap a skill to see where I used it.</p><div class="chips" id="skills"></div><h4 style="margin-top:18px">Exploring</h4><div class="chips" id="skills2"></div></div>
         <div class="box r"><h4>Debating Society, DIT University</h4>
           <ul><li>Chief Disciplinary Officer <span class="when">· Jun 2024 – Jul 2025</span></li><li>Human Resource Manager <span class="when">· Jul 2023 – Jun 2024</span></li><li>Anchoring Head <span class="when">· Dec 2023 – Jun 2024</span></li></ul></div>
         <div class="box r"><h4>Certifications</h4><ul><li>Databricks Certified Data Engineer Associate <span class="when">· July 2026</span></li><li>Databricks Certified Generative AI Engineer Associate</li><li>Microsoft Certified: Fabric Analytics Engineer Associate</li></ul></div>
@@ -544,12 +642,23 @@ body.rev{animation:rev .45s linear 2}
   </div>
 </section>
 
+<section class="sky" id="sky">
+  <div class="wrap">
+    <h2>Tonight's sky</h2>
+    <p class="lead">I'm into astronomy, a lot. This is the real sky over India, worked out live from a star catalogue. Drag to look around, tap a bright star to see its name.</p>
+  </div>
+  <div class="skyBox" data-cur="Look"><canvas id="skyc" role="img" aria-label="Live star map of the sky over India with constellations"></canvas><div class="skyTip" id="skyTip" hidden></div></div>
+  <div class="wrap skyCtl">
+    <button class="btn mag" id="skyPlay" type="button" aria-pressed="false">Speed up time</button>
+    <label class="skyTime"><span id="skyWhen">Tonight</span><input type="range" id="skyT" min="-720" max="720" step="5" value="0" aria-label="Move time back or forward by up to 12 hours"></label>
+    <button class="btn mag" id="skyNow" type="button">Back to tonight</button>
+  </div>
+</section>
 <section class="band stories" id="stories">
   <div class="wrap">
     <h2>Stories</h2>
     <p class="lead r">Tap a card to play. Tap the right side for next, the left for back, hold to pause, swipe to skip a story.</p>
     <div class="covers r" id="covers"></div>
-    <p class="note" style="color:inherit;opacity:.7">These are starter stories built from your resume. Lines marked "placeholder" are waiting for the real story from you.</p>
   </div>
 </section>
 
@@ -603,12 +712,36 @@ if(matchMedia('(pointer:fine)').matches){
 const name=$('#name');
 name.querySelectorAll('.row').forEach(r=>{r.innerHTML=[...r.textContent].map(c=>`<span>${c}</span>`).join('')});
 const letters=[...name.querySelectorAll('span span')];
-$('.hero').addEventListener('mousemove',e=>{
-  if(reduce)return;
-  letters.forEach(l=>{const r=l.getBoundingClientRect();const d=Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2));const k=Math.max(0,1-d/320);
-    l.style.fontVariationSettings=`"wght" ${Math.round(800+100*k-500*k*k*0)},"wdth" ${Math.round(90+35*k)}`;l.style.fontWeight=''});
-});
-$('.hero').addEventListener('mouseleave',()=>letters.forEach(l=>l.style.fontVariationSettings=''));
+/* squash and stretch: letters near your finger or cursor widen, the rest give up the room, so each line keeps its length */
+let rev=0,touchK=null;
+function stretch(x,y){if(reduce)return;const ks=letters.map(l=>{const r=l.getBoundingClientRect();const d=Math.hypot(x-(r.left+r.width/2),(y-(r.top+r.height/2))*1.6);return Math.max(0,1-d/(innerWidth<700?190:320))});
+  const rows=[...name.querySelectorAll('.row')].map(r=>[...r.children]);let i=0;
+  rows.forEach(row=>{const k=row.map(()=>ks[i++]),m=k.reduce((a,b)=>a+b,0)/k.length;row.forEach((l,j)=>{const w=Math.max(62,Math.min(125,90+38*(k[j]-m)*2.2+rev*(innerWidth<700?4:20))),g=Math.round(800+100*Math.max(k[j],rev));l.style.fontVariationSettings=`"wght" ${g},"wdth" ${w.toFixed(1)}`})})}
+function relax(){letters.forEach(l=>l.style.fontVariationSettings=rev>0?`"wght" ${Math.round(800+100*rev)},"wdth" ${(90+(innerWidth<700?4:20)*rev).toFixed(1)}`:'')}
+name.style.touchAction='pan-y';
+/* one sweep across the name after it lands, so it's clear the letters move */
+if(!reduce)setTimeout(()=>{if(touchK||rev)return;const b=name.getBoundingClientRect();if(b.bottom<0)return;const t0=performance.now(),D=1100;
+  (function sw(now){const k=(now-t0)/D;if(k>=1||touchK||rev){if(!touchK&&!rev)relax();return}stretch(b.left+b.width*(-.1+1.2*k),b.top+b.height*(k<.5?.25:.75));requestAnimationFrame(sw)})(t0)},document.documentElement.classList.contains('intro')?2600:900);
+name.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){touchK=1;stretch(e.clientX,e.clientY)}});
+$('.hero').addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||touchK)stretch(e.clientX,e.clientY)});
+['pointerup','pointercancel'].forEach(t=>addEventListener(t,()=>{if(touchK){touchK=null;relax()}}));
+$('.hero').addEventListener('mouseleave',relax);
+/* hold to rev: the name revs up, leans forward, and at the redline launches you into the site */
+{const btn=$('#revBtn'),bar=$('#revBar'),hero=$('.hero');let holding=false,raf=0,launched=false;
+ const set=()=>{hero.style.setProperty('--rev',rev.toFixed(3));bar.style.transform=`scaleX(${rev})`;
+   name.style.transform=reduce?'':`skewX(${(-9*rev).toFixed(2)}deg) scaleY(${(1+.12*rev).toFixed(3)}) translate(${(Math.random()-.5)*rev*rev*6}px,${(Math.random()-.5)*rev*rev*4}px)`;relax();
+   btn.querySelector('span').textContent=rev>.9?'Let go to launch':holding?'Revving…':'Hold to rev';window.__revGauge&&window.__revGauge(rev*200)};
+ const tick=()=>{rev=holding?Math.min(1,rev+.012+rev*.012):Math.max(0,rev-.04);set();if(holding||rev>0)raf=requestAnimationFrame(tick);else{raf=0;name.style.transform=''}};
+ const start=e=>{e.preventDefault();if(launched)return;holding=true;btn.classList.add('on');if(navigator.vibrate)navigator.vibrate(20);if(!raf)raf=requestAnimationFrame(tick)};
+ const stop=()=>{if(!holding)return;holding=false;btn.classList.remove('on');if(rev>.9)launch()};
+ function launch(){launched=true;cancelAnimationFrame(raf);raf=0;if(navigator.vibrate)navigator.vibrate([30,40,60]);
+   hero.classList.add('launch');letters.forEach((l,i)=>{l.style.transitionDelay=(i*25)+'ms'});
+   setTimeout(()=>document.getElementById('about').scrollIntoView({behavior:reduce?'auto':'smooth'}),reduce?0:450);
+   setTimeout(()=>{hero.classList.remove('launch');letters.forEach(l=>l.style.transitionDelay='');rev=0;set();name.style.transform='';launched=false},1600)}
+ btn.addEventListener('pointerdown',start);['pointerup','pointerleave','pointercancel'].forEach(t=>btn.addEventListener(t,stop));
+ btn.addEventListener('contextmenu',e=>e.preventDefault());
+ btn.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)start(e)});btn.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')stop()});
+}
 
 /* particle chart */
 const cv=$('#cv'),box=$('#chart'),ctx=cv.getContext('2d');
@@ -665,7 +798,22 @@ const big=$('#big');const hot=['story.','Salesforce','Marketing','clean.','wheel
 big.innerHTML=big.textContent.trim().split(/\s+/).map(w=>`<span class="w${hot.some(h=>w.startsWith(h))?' hot':''}">${w}</span> `).join('');
 const ws=[...big.querySelectorAll('.w')];
 /* skills */
-$('#skills').innerHTML=['Apex','Salesforce Flow','SOQL','Salesforce CRM','Marketing Cloud','Journey Builder','Automation Studio','SQL','Veeva CRM','Vault CRM','Veeva Data Loader','Power BI','DAX','Excel'].map(s=>`<span class="chip">${s}</span>`).join('');
+const SK={'Apex':['apex'],'Salesforce Flow':['flow'],'SOQL':['sql audience','apex'],'Salesforce CRM':['lead-to-account','crm data sync'],'Marketing Cloud':['marketing cloud'],'Journey Builder':['journey builder'],'Automation Studio':['automation studio'],'SQL':['sql'],'Veeva CRM':['veeva crm'],'Vault CRM':['vault crm'],'Veeva Data Loader':['veeva data loader'],'Power BI':['power bi'],'DAX':['dax'],'Excel':[]};
+$('#skills').innerHTML=Object.keys(SK).map(s=>`<button type="button" class="chip sk" aria-pressed="false">${s}</button>`).join('');
+{const lis=[...document.querySelectorAll('#tl .job li')],grid=$('.rgrid'),tip=$('#skTip');let cur=null;
+ const hits=k=>SK[k].length?lis.filter(li=>SK[k].some(w=>li.textContent.toLowerCase().includes(w))):[];
+ const show=(btn)=>{const k=btn?btn.textContent:null;cur=k;lis.forEach(li=>li.classList.remove('hit'));document.querySelectorAll('.sk').forEach(b=>{b.setAttribute('aria-pressed',b===btn);b.classList.toggle('on',b===btn)});
+   if(!k){grid.classList.remove('focus');tip.textContent='Tap a skill to see where I used it.';return}
+   const h=hits(k);h.forEach(li=>li.classList.add('hit'));grid.classList.toggle('focus',true);
+   tip.textContent=h.length?`${k}: ${h.length} ${h.length>1?'places':'place'} in my work.`:`${k}: everyday tool, no single line for it.`;
+   if(h[0]&&matchMedia('(max-width:800px)').matches)h[0].scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'})};
+ $('#skills').addEventListener('click',e=>{const b=e.target.closest('.sk');if(b)show(cur===b.textContent?null:b)});
+ if(matchMedia('(hover:hover)').matches){$('#skills').addEventListener('mouseover',e=>{const b=e.target.closest('.sk');if(b&&!cur){const h=hits(b.textContent);grid.classList.add('peek');lis.forEach(li=>li.classList.toggle('peekhit',h.includes(li)))}});
+   $('#skills').addEventListener('mouseleave',()=>{grid.classList.remove('peek');lis.forEach(li=>li.classList.remove('peekhit'))})}
+ // and the other way: hovering a line lights up its skills
+ lis.forEach(li=>li.addEventListener('mouseenter',()=>{if(cur)return;const t=li.textContent.toLowerCase();document.querySelectorAll('.sk').forEach(b=>b.classList.toggle('lit',SK[b.textContent].some(w=>t.includes(w))))}));
+ $('#tl').addEventListener('mouseleave',()=>document.querySelectorAll('.sk').forEach(b=>b.classList.remove('lit')));
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)show(null)});}
 $('#skills2').innerHTML=['Databricks','PySpark','Python','Java','Einstein','Agentforce','Prompt Builder','Hugging Face'].map(s=>`<span class="chip">${s}</span>`).join('');
 
 function onScroll(){
@@ -866,9 +1014,9 @@ if(!reduce)addEventListener('scroll',()=>{const y=scrollY;if(y<innerHeight*1.2){
 {
 const g=$('#gauge'),nd=$('#needle'),arc=$('#garc'),kmh=$('#kmh'),gear=$('#gear');
 $('#gticks').innerHTML=Array.from({length:11},(_,i)=>{const a=(-135+i*27)*Math.PI/180,r1=i%5?36:32,r2=40;return `<line x1="${60+Math.sin(a)*r1}" y1="${60-Math.cos(a)*r1}" x2="${60+Math.sin(a)*r2}" y2="${60-Math.cos(a)*r2}" stroke="#fff" stroke-width="${i%5?1.5:2.5}" opacity=".8"/>`}).join('');
-const secs=['top','about','resume','projects','off','stories','contact'].map(id=>document.getElementById(id));
+const secs=['top','about','ride','resume','projects','off','sky','stories','contact'].map(id=>document.getElementById(id));
 let lastY=scrollY,spd=0,boost=0;
-const LAP=window.__lap={top:0,t0:Date.now(),sec:new Array(7).fill(0),seen:new Set([0]),last:performance.now()};
+const LAP=window.__lap={top:0,t0:Date.now(),sec:new Array(9).fill(0),seen:new Set([0]),last:performance.now()};
 window.__revGauge=v=>{boost=Math.max(boost,v)};
 g.addEventListener('mouseenter',()=>window.__revGauge(170));
 g.addEventListener('click',()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'}));
@@ -878,6 +1026,7 @@ g.addEventListener('click',()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'})
   let gi=0;secs.forEach((s,i)=>{if(s&&s.getBoundingClientRect().top<innerHeight*.5)gi=i});gear.textContent=gi?gi:'N';
   const now=performance.now(),dt=Math.min(1000,now-LAP.last);LAP.last=now;if(!document.hidden){LAP.sec[gi]+=dt;LAP.seen.add(gi)}LAP.top=Math.max(LAP.top,Math.round(spd));
   if(window.__engine)window.__engine(v);
+  {const k=reduce?0:Math.min(1,spd/150);if(Math.abs(k-(window.__spdK||0))>.01){window.__spdK=k;document.documentElement.style.setProperty('--spd',k.toFixed(3))}}
   const sh=y>innerHeight*.6;g.classList.toggle('show',sh);$('#snd').classList.toggle('show',sh);requestAnimationFrame(loop)})();
 }
 
@@ -905,7 +1054,7 @@ document.addEventListener('visibilitychange',()=>{if(ac&&on)(document.hidden?ac.
 }
 /* ===== lap recap: a shareable card of this visit ===== */
 {
-const R=$('#recap'),c=$('#rcv'),x=c.getContext('2d'),L=window.__lap,names=['Home','About','Resume','Projects','Off the clock','Stories','Contact'];
+const R=$('#recap'),c=$('#rcv'),x=c.getContext('2d'),L=window.__lap,names=['Home','About','The ride','Resume','Projects','Off the clock','Tonight\'s sky','Stories','Contact'];
 const fmtT=ms=>{const s=Math.round(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
 function draw(){const W=1080,H=1350;x.clearRect(0,0,W,H);
   x.fillStyle='#9e1b22';x.fillRect(0,0,W,H);
@@ -915,7 +1064,7 @@ function draw(){const W=1080,H=1350;x.clearRect(0,0,W,H);
   x.fillStyle='#fff';x.font='900 150px Archivo,sans-serif';x.fillText('LAP',80,330);x.fillText('RECAP',80,470);
   let fav=0;L.sec.forEach((v,i)=>{if(v>L.sec[fav])fav=i});
   const total=Date.now()-L.t0;
-  const rows=[['TOP SPEED',`${L.top} km/h`],['TIME ON TRACK',fmtT(total)],['FAVOURITE CORNER',names[fav]],['SECTORS CLEARED',`${L.seen.size} / 7`]];
+  const rows=[['TOP SPEED',`${L.top} km/h`],['TIME ON TRACK',fmtT(total)],['FAVOURITE CORNER',names[fav]],['SECTORS CLEARED',`${L.seen.size} / 9`]];
   rows.forEach(([k,v],i)=>{const y=600+i*165;x.fillStyle='rgba(42,23,18,.35)';x.beginPath();x.roundRect(60,y-95,W-120,140,26);x.fill();
     x.fillStyle='#ffd9c9';x.font='700 30px Inter,sans-serif';x.fillText(k,100,y-40);x.fillStyle='#fff';x.font='900 64px Archivo,sans-serif';x.fillText(v,100,y+25)});
   // mini gauge
@@ -933,7 +1082,116 @@ $('#rsave').addEventListener('click',save);
 $('#rshare').addEventListener('click',async()=>{const b=await blob(),f=new File([b],'my-lap.png',{type:'image/png'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My lap',text:'My lap on tanmayd02.github.io',url:location.origin})}else if(navigator.share){await navigator.share({title:'My lap',url:location.origin})}else save()}catch(_){}});
 }
-/* ===== easter egg: type "vroom", or tap the TD logo five times ===== */
+/* ===== GSAP: pin the ride and drive it with scroll ===== */
+{
+const sec=$('#ride'),track=$('#rideTrack'),fill=$('#roadFill'),bike=$('#rideBike');
+const prog=k=>{fill.style.transform=`scaleX(${k})`;bike.style.transform=`translateX(${(k*($('.road').clientWidth-46))-10}px)`};
+track.addEventListener('scroll',()=>{if(!sec.classList.contains('gs'))prog(track.scrollLeft/Math.max(1,track.scrollWidth-track.clientWidth))},{passive:true});
+if(!reduce)import('./js/gsap-st.js').then(({gsap,ScrollTrigger})=>{
+  sec.classList.add('gs');track.scrollLeft=0;
+  const dist=()=>Math.max(0,track.scrollWidth-innerWidth+parseFloat(getComputedStyle(track).paddingLeft));
+  gsap.to(track,{x:()=>-dist(),ease:'none',scrollTrigger:{trigger:sec,start:'top top',end:()=>'+='+dist(),pin:true,scrub:.6,invalidateOnRefresh:true,anticipatePin:1,onUpdate:st=>prog(st.progress)}});
+  gsap.utils.toArray('.stop .yr').forEach(y=>gsap.fromTo(y,{xPercent:12},{xPercent:-12,ease:'none',scrollTrigger:{trigger:sec,start:'top top',end:()=>'+='+dist(),scrub:true}}));
+  addEventListener('load',()=>ScrollTrigger.refresh());
+}).catch(()=>{});
+}
+/* ===== tonight's sky: real stars over India, drag to look around ===== */
+{
+const c=$('#skyc'),box=c.parentElement,x=c.getContext('2d'),tip=$('#skyTip'),T=$('#skyT'),when=$('#skyWhen'),play=$('#skyPlay');
+const LAT=28.6*Math.PI/180,LON=77.2,R=Math.PI/180;
+let D=null,W=0,H=0,dpr=1,az0=180,alt0=38,fov=innerWidth<700?110:90,base=0,offMin=0,playing=false,on=false,dirty=true,picked=null,raf=0;
+// if it's daytime in India, start at 10 PM tonight so there's something to see
+function tonight(){const now=new Date(),ist=new Date(now.getTime()+(330+now.getTimezoneOffset())*60000),h=ist.getHours()+ist.getMinutes()/60;
+  return (h>=6&&h<19)?(22-h)*60:0}
+const fmt=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',weekday:'short'});
+const tNow=()=>{base=tonight();return new Date(Date.now()+(base+offMin)*60000)};
+function lst(d){const jd=d.getTime()/864e5+2440587.5;return ((280.46061837+360.98564736629*(jd-2451545)+LON)%360+360)%360}
+function horiz(raDeg,dec,L){const ha=(L-raDeg)*R,de=dec*R;const sa=Math.sin(de)*Math.sin(LAT)+Math.cos(de)*Math.cos(LAT)*Math.cos(ha),alt=Math.asin(sa);
+  const az=Math.atan2(-Math.sin(ha)*Math.cos(de),Math.sin(de)*Math.cos(LAT)-Math.cos(de)*Math.sin(LAT)*Math.cos(ha));return[alt,az]}
+let F,Rv,U,S;
+function cam(){const a=az0*R,b=alt0*R;F=[Math.cos(b)*Math.sin(a),Math.cos(b)*Math.cos(a),Math.sin(b)];const r=[Math.cos(a),-Math.sin(a),0];Rv=r;U=[r[1]*F[2]-r[2]*F[1],r[2]*F[0]-r[0]*F[2],r[0]*F[1]-r[1]*F[0]];S=(Math.min(W,H)*.5)/Math.tan(fov*R/4)}
+function proj(alt,az){const v=[Math.cos(alt)*Math.sin(az),Math.cos(alt)*Math.cos(az),Math.sin(alt)],d=v[0]*F[0]+v[1]*F[1]+v[2]*F[2];if(d<-.3)return null;
+  const k=S/(1+d);return[W/2+k*(v[0]*Rv[0]+v[1]*Rv[1]+v[2]*Rv[2]),H/2-k*(v[0]*U[0]+v[1]*U[1]+v[2]*U[2])]}
+const col=bv=>bv<0?'#b9ccff':bv<.4?'#eef1ff':bv<.8?'#fff4e4':bv<1.2?'#ffd9a8':'#ffb98a';
+function moon(d){const n=d.getTime()/864e5+2440587.5-2451545,Lm=(218.316+13.176396*n)*R,M=(134.963+13.064993*n)*R,Fm=(93.272+13.22935*n)*R;
+  const lon=Lm+6.289*R*Math.sin(M),lat=5.128*R*Math.sin(Fm),e=23.44*R;
+  const ra=Math.atan2(Math.sin(lon)*Math.cos(e)-Math.tan(lat)*Math.sin(e),Math.cos(lon)),dec=Math.asin(Math.sin(lat)*Math.cos(e)+Math.cos(lat)*Math.sin(e)*Math.sin(lon));
+  const g=(357.529+.98560028*n)*R,sl=(280.459+.98564736*n)*R+1.915*R*Math.sin(g);const el=Math.acos(Math.cos(lon-sl)*Math.cos(lat));
+  return{ra:ra/R,dec:dec/R,phase:(1-Math.cos(el))/2,waxing:Math.sin(lon-sl)>0}}
+let pts=[];
+function draw(){if(!D)return;dirty=false;const d=tNow(),L=lst(d);cam();x.clearRect(0,0,W,H);
+  when.textContent=(offMin===0&&base>0?'Tonight, ':offMin===0?'Now, ':'')+fmt.format(d);
+  // constellation lines
+  x.strokeStyle='rgba(255,143,163,.32)';x.lineWidth=1.1;x.beginPath();
+  for(const seg of D.LINES){let prev=null;for(const p of seg){const [a,z]=horiz(p[0]<0?p[0]+360:p[0],p[1],L);const q=a>0?proj(a,z):null;if(q&&prev){x.moveTo(prev[0],prev[1]);x.lineTo(q[0],q[1])}prev=q}}x.stroke();
+  // stars
+  pts=[];const tw=performance.now()/600;
+  D.STARS.forEach((st,i)=>{const [a,z]=horiz(st[0]<0?st[0]+360:st[0],st[1],L);if(a<0)return;const q=proj(a,z);if(!q||q[0]<-10||q[0]>W+10||q[1]<-10||q[1]>H+10)return;
+    const m=st[2],rr=Math.max(.55,(5.6-m)*.62)*(90/fov)**.5,ext=Math.min(1,.35+a*3);
+    x.globalAlpha=ext*(m<2.2&&!reduce?.82+.18*Math.sin(tw+i):1);x.fillStyle=col(st[3]);x.beginPath();x.arc(q[0],q[1],rr,0,6.283);x.fill();
+    if(m<1.5){x.globalAlpha=.18*ext;x.beginPath();x.arc(q[0],q[1],rr*3.2,0,6.283);x.fill()}
+    if(D.NAMES[i])pts.push([q[0],q[1],D.NAMES[i],m])});
+  x.globalAlpha=1;
+  // constellation names
+  x.font=`600 ${innerWidth<700?11:12}px Inter,sans-serif`;x.textAlign='center';x.fillStyle='rgba(255,217,201,.55)';
+  for(const cn of D.CONS){if(+cn[3]>2)continue;const [a,z]=horiz(cn[1]<0?cn[1]+360:cn[1],cn[2],L);if(a<.12)continue;const q=proj(a,z);if(q&&q[0]>30&&q[0]<W-30&&q[1]>20&&q[1]<H-20)x.fillText(cn[0],q[0],q[1])}
+  // moon
+  const mo=moon(d),[ma,mz]=horiz((mo.ra+360)%360,mo.dec,L);if(ma>0){const q=proj(ma,mz);if(q){const r=Math.max(9,14*(90/fov));x.fillStyle='#2b2228';x.beginPath();x.arc(q[0],q[1],r,0,6.283);x.fill();
+    x.fillStyle='#f6ebe6';x.beginPath();const k=1-2*mo.phase,s=mo.waxing?1:-1;x.arc(q[0],q[1],r,-Math.PI/2,Math.PI/2,s<0);x.ellipse(q[0],q[1],r*Math.abs(k),r,0,Math.PI/2,-Math.PI/2,(k>0)===(s>0));x.fill();
+    pts.push([q[0],q[1],'The Moon',-12])}}
+  // ground and horizon
+  const hz=[];for(let k=-170;k<=170;k+=2){const q=proj(0,(az0+k)*R);if(q)hz.push(q)}
+  x.beginPath();hz.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));
+  if(hz.length>1){x.lineTo(Math.max(W+50,hz[hz.length-1][0]),H+60);x.lineTo(Math.min(-50,hz[0][0]),H+60);x.closePath();const g=x.createLinearGradient(0,H*.5,0,H);g.addColorStop(0,'#2a1218');g.addColorStop(1,'#0e070a');x.fillStyle=g;x.fill()}
+  x.font='800 13px Archivo,sans-serif';x.fillStyle='#ff8fa3';[['N',0],['E',90],['S',180],['W',270]].forEach(([t,a])=>{const q=proj(.02,a*R);if(q&&q[0]>8&&q[0]<W-8)x.fillText(t,q[0],Math.min(H-10,q[1]+16))});
+  if(picked){const q=pts.find(p=>p[2]===picked);if(q){tip.hidden=false;tip.style.left=q[0]+'px';tip.style.top=q[1]+'px';x.strokeStyle='#ff8fa3';x.lineWidth=1.5;x.beginPath();x.arc(q[0],q[1],10,0,6.283);x.stroke()}else tip.hidden=true}}
+function loop(){raf=0;if(!on||document.hidden)return;if(playing){offMin+=4;if(offMin>720)offMin=-720;T.value=offMin;dirty=true}
+  if(dirty||!reduce)draw();raf=requestAnimationFrame(loop)}
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=box.clientWidth;H=box.clientHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);if(!altSet){const S0=(Math.min(W,H)*.5)/Math.tan(fov*R/4);alt0=Math.max(20,Math.min(75,2*Math.atan(.42*H/S0)/R))}dirty=true}
+let altSet=false;
+new ResizeObserver(size).observe(box);
+// drag: sideways turns you around, up and down tilts (on phones, up and down still scrolls the page)
+let dr=null;
+c.addEventListener('pointerdown',e=>{dr={x:e.clientX,y:e.clientY,az:az0,alt:alt0,moved:false,touch:e.pointerType!=='mouse'};c.setPointerCapture(e.pointerId)});
+c.addEventListener('pointermove',e=>{if(!dr)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;if(Math.abs(dx)+Math.abs(dy)>4)dr.moved=true;
+  az0=((dr.az-dx*fov/W*1.2)%360+360)%360;if(!dr.touch){alt0=Math.max(8,Math.min(85,dr.alt+dy*fov/H));altSet=true}dirty=true});
+c.addEventListener('pointerup',e=>{if(dr&&!dr.moved){const b=c.getBoundingClientRect(),px=e.clientX-b.left,py=e.clientY-b.top;let best=null,bd=28;
+  for(const p of pts){const dd=Math.hypot(p[0]-px,p[1]-py);if(dd<bd){bd=dd;best=p}}picked=best?best[2]:null;if(best)tip.textContent=best[2];else tip.hidden=true;dirty=true}dr=null});
+c.addEventListener('pointercancel',()=>dr=null);
+T.addEventListener('input',()=>{offMin=+T.value;dirty=true});
+play.addEventListener('click',()=>{playing=!playing;play.setAttribute('aria-pressed',playing);play.textContent=playing?'Pause time':'Speed up time'});
+$('#skyNow').addEventListener('click',()=>{offMin=0;T.value=0;base=tonight();dirty=true});
+new IntersectionObserver(es=>{on=es[0].isIntersecting;if(on){if(!D)import('./js/skydata.js').then(m=>{D=m;dirty=true});if(!raf)raf=requestAnimationFrame(loop)}},{rootMargin:'300px'}).observe(box);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on&&!raf)raf=requestAnimationFrame(loop)});
+}
+/* ===== starfield behind the whole site: drifts with scroll, streaks into warp when you scroll fast ===== */
+{
+const c=$('#stars'),x=c.getContext('2d');let W=0,H=0,dpr=1,st=[],last=-1,shoot=null,nextShoot=performance.now()+4000;
+function make(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
+  const n=Math.round(Math.min(380,W*H/3600));st=Array.from({length:n},()=>{const z=Math.random();return{x:Math.random()*W,y:Math.random()*H,z:.15+z*z*.85,t:Math.random()*6.28,c:Math.random()<.12?'#ffb3c1':Math.random()<.1?'#c9d6ff':'#ffffff'}});last=-1}
+addEventListener('resize',make);make();
+function frame(now){if(document.hidden){requestAnimationFrame(frame);return}
+  const y=scrollY,k=reduce?0:(window.__spdK||0),moved=y!==last;last=y;
+  x.clearRect(0,0,W,H);
+  for(const s of st){const py=((s.y-y*s.z*.25)%H+H)%H,len=k*60*s.z;
+    x.globalAlpha=Math.min(1,.25+s.z*.75)*(reduce?1:.75+.25*Math.sin(now/700+s.t));x.fillStyle=x.strokeStyle=s.c;
+    if(len>1.5){x.lineWidth=Math.max(.6,s.z*1.6);x.beginPath();x.moveTo(s.x,py);x.lineTo(s.x,py+len);x.stroke()}
+    else{x.beginPath();x.arc(s.x,py,s.z*1.3+.2,0,6.283);x.fill()}}
+  // a shooting star every so often
+  if(!reduce&&now>nextShoot&&!shoot){shoot={x:Math.random()*W*.7+W*.2,y:Math.random()*H*.4,t:0};nextShoot=now+6000+Math.random()*9000}
+  if(shoot){shoot.t+=.025;const L=140,a=Math.min(1,shoot.t*4)*(1-shoot.t),sx=shoot.x-shoot.t*W*.35,sy=shoot.y+shoot.t*H*.2;
+    const g=x.createLinearGradient(sx,sy,sx+L,sy-L*.55);g.addColorStop(0,'rgba(255,255,255,'+a+')');g.addColorStop(1,'rgba(255,143,163,0)');x.globalAlpha=1;x.strokeStyle=g;x.lineWidth=1.6;x.beginPath();x.moveTo(sx,sy);x.lineTo(sx+L,sy-L*.55);x.stroke();if(shoot.t>=1)shoot=null}
+  x.globalAlpha=1;requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+/* ===== number tickers: the stats count up when they come into view ===== */
+{
+document.querySelectorAll('.fact b').forEach(b=>{const t=b.textContent.trim(),m=t.match(/^([\d.]+)(.*)$/);if(!m||reduce)return;
+  const end=parseFloat(m[1]),dec=(m[1].split('.')[1]||'').length,suf=m[2];b.textContent=(0).toFixed(dec)+suf;
+  new IntersectionObserver((es,o)=>{if(!es[0].isIntersecting)return;o.disconnect();const t0=performance.now(),D=1200;
+    (function f(now){const k=Math.min(1,(now-t0)/D),e=1-Math.pow(1-k,3);b.textContent=(end*e).toFixed(dec)+suf;if(k<1)requestAnimationFrame(f)})(t0)},{threshold:.6}).observe(b)});
+}
+/* ===== easter egg: type \"vroom\", or tap the TD logo five times ===== */
 {
 const toast=$('#toast');let tt=0;
 const say=m=>{toast.textContent=m;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2600)};
