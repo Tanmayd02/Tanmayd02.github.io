@@ -17,7 +17,7 @@
   - A real crash: hit a car, wall, pole or kerb, or lean too far, and bike and rider fall as separate bodies. Sparks, scrape marks, broken mirrors and levers. Then you pick it up or stop.
   - Gurgaon rebuilt: worn road, kerbs, footpaths, houses, shops, towers, flyover, lamps, wires, trees, parked cars and traffic that brakes behind you. Two proper places for chai.
   - Names on the bikes are raised metal letters that follow the tank, not flat print.
-- **Milestone 6, speed, phones and light (on its own branch, waiting for review):** figures in [PERFORMANCE.md](PERFORMANCE.md)
+- **Milestone 6, speed, phones and light (live since 29 December 2026):** figures in [PERFORMANCE.md](PERFORMANCE.md)
   - The ride needs about half the graphics memory and half the draw calls.
   - A Graphics page: Auto, Performance, Balanced, Quality, and a speed test for your own device.
   - The ride fills a phone in both directions, keeps clear of the notch and lets go of the controls when you are interrupted.
