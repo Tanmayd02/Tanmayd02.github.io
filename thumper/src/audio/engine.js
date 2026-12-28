@@ -3,12 +3,12 @@
 export const MAIN_SOUND = {
   cb350rs: { fire: [0], cc: 348, idle: 1100, red: 6200, tone: 50, rasp: 0.16 },
   meteor350: { fire: [0], cc: 349, idle: 1050, red: 6700, tone: 60, rasp: 0.27 },
-  scrambler400x: { fire: [0], cc: 398, idle: 1400, red: 9000, tone: 80, rasp: 0.6 },
+  scrambler400x: { fire: [0], cc: 349, idle: 1400, red: 9500, tone: 80, rasp: 0.6 },
   hness: { fire: [0], cc: 348, idle: 1100, red: 6200, tone: 47, rasp: 0.15 },
   classic350: { fire: [0], cc: 349, idle: 1050, red: 6700, tone: 56, rasp: 0.24 },
   bullet350: { fire: [0], cc: 349, idle: 1050, red: 6700, tone: 54, rasp: 0.22 },
   hunter350: { fire: [0], cc: 349, idle: 1050, red: 6700, tone: 64, rasp: 0.33 },
-  speed400: { fire: [0], cc: 398, idle: 1400, red: 9000, tone: 84, rasp: 0.64 },
+  speed400: { fire: [0], cc: 349, idle: 1400, red: 9500, tone: 84, rasp: 0.64 },
 };
 let ctx, out, ana;
 export const audio = () => {

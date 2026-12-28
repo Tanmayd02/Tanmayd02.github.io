@@ -40,7 +40,7 @@ export const ASSEMBLIES = [
     out: [-0.86, 0, 0],
     first: 1,
     groups: [
-      ['Wheel', ['rear-wheel', 'rear-tyre']],
+      ['Wheel', ['rear-wheel', 'rear-tyre', 'cush-drive']],
       ['Brake', ['rear-disc', 'rear-caliper']],
     ],
   },
@@ -81,7 +81,7 @@ export const ASSEMBLIES = [
     groups: [
       ['Top end', ['head-cover', 'camshaft', 'valves', 'spark-plug', 'cylinder-head', 'timing-chain', 'cylinder']],
       ['Bottom end', ['piston', 'conrod', 'crankshaft', 'balancer', 'crankcase', 'oil-filter']],
-      ['Clutch and gearbox', ['clutch-pack', 'gearbox-input', 'gearbox-output']],
+      ['Clutch and gearbox', ['clutch-pack', 'gearbox-input', 'gearbox-output', 'shift-drum']],
       ['Covers and ends', ['clutch-cover', 'alternator-cover', 'alternator', 'starter-motor']],
       ['Cooling', ['radiator']],
     ],
@@ -110,7 +110,20 @@ export const assemblyOf = Object.fromEntries(ASSEMBLIES.flatMap(a => partsOf(a).
 /* One tap: show only these. They cut across assemblies. */
 export const ONLY = [
   ['Engine', partsOf(ASSEMBLIES.find(a => a.id === 'engine'))],
-  ['Gearbox', ['clutch-pack', 'gearbox-input', 'gearbox-output', 'front-sprocket', 'chain', 'rear-sprocket', 'gear-lever']],
+  [
+    'Gearbox',
+    [
+      'clutch-pack',
+      'gearbox-input',
+      'gearbox-output',
+      'shift-drum',
+      'front-sprocket',
+      'chain',
+      'rear-sprocket',
+      'cush-drive',
+      'gear-lever',
+    ],
+  ],
   ['Suspension', ['forks', 'gaiters', 'triple-clamp', 'shocks', 'swingarm']],
   ['Brakes', ['front-disc', 'front-caliper', 'rear-disc', 'rear-caliper', 'levers', 'brake-pedal']],
   ['Chassis', ['frame', 'subframe', 'swingarm', 'triple-clamp', 'side-stand', 'footpegs']],
@@ -180,6 +193,8 @@ export const INNER = new Set([
   'clutch-pack',
   'gearbox-input',
   'gearbox-output',
+  'shift-drum',
+  'cush-drive',
   'air-filter',
   'fuel-pump',
   'battery',
@@ -187,3 +202,15 @@ export const INNER = new Set([
   'front-sprocket',
   'starter-motor',
 ]);
+/* What carries the drive, in order from the piston to the road. `at` is where its label points: a point the drivetrain
+   gives, or a part's own middle. */
+export const PATH = [
+  { name: 'Piston', at: 'piston', parts: ['piston', 'conrod'] },
+  { name: 'Crankshaft', at: 'crank', parts: ['crankshaft'] },
+  { name: 'Clutch', at: 'clutch', parts: ['clutch-pack'] },
+  { name: 'Input shaft', at: 'input', parts: ['gearbox-input', 'shift-drum'] },
+  { name: 'Output shaft', at: 'output', parts: ['gearbox-output', 'front-sprocket'] },
+  { name: 'Chain', at: 'chain', parts: ['chain'] },
+  { name: 'Rear sprocket', at: 'rear-sprocket', parts: ['rear-sprocket', 'cush-drive'] },
+  { name: 'Tyre on the road', at: 'road', parts: ['rear-wheel', 'rear-tyre'] },
+];

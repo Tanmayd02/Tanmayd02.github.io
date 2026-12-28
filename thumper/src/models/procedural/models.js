@@ -3,6 +3,10 @@
 import * as T from 'three';
 import { disposeObject } from '../../core/assets.js';
 import { GEO, FAM } from './geometry.js';
+import { buildDrivetrain, cushDrive } from './drivetrain.js';
+import { DRIVE } from '../../data/drivetrain.js';
+import { BIKES } from '../../data/bikes.js';
+import { addNames } from '../names.js';
 import { flake, FINISH, ZONES } from './paint.js';
 import {
   V,
@@ -1849,89 +1853,6 @@ export function buildBike(id, { geo, skip } = {}) {
     },
     { local: true },
   );
-  const conG = part(
-    'conrod',
-    [0.36, 0.1, 0],
-    add => {
-      const s = blob(
-        [
-          [-0.013, rod_ + 0.004],
-          [0, rod_ + 0.015],
-          [0.013, rod_ + 0.004],
-          [0.0085, rod_ * 0.75],
-          [0.0125, 0.035],
-          [0.027, 0.006],
-          [0.016, -0.024],
-          [0, -0.03],
-          [-0.016, -0.024],
-          [-0.027, 0.006],
-          [-0.0125, 0.035],
-          [-0.0085, rod_ * 0.75],
-        ],
-        0.5,
-      );
-      add(ext(s, 0.016, 0.003), M.steel);
-      add(cyl(0.0125, 0.0125, 0.02, 'z', 24), M.brass, [0, rod_, 0]);
-      add(cyl(0.02, 0.02, 0.0185, 'z', 24), M.dark);
-    },
-    { local: true },
-  );
-  const crG = part(
-    'crankshaft',
-    [0.4, -0.16, 0],
-    add => {
-      for (const z of [-1, 1]) {
-        const w = blob(
-          [
-            [0.0, st + 0.024],
-            [0.026, st + 0.008],
-            [0.034, 0],
-            [0.062, -0.02],
-            [0.05, -0.055],
-            [0, -0.07],
-            [-0.05, -0.055],
-            [-0.062, -0.02],
-            [-0.034, 0],
-            [-0.026, st + 0.008],
-          ],
-          0.5,
-        );
-        add(ext(w, 0.019, 0.003), M.steel, [0, 0, z * 0.022]);
-        add(cyl(0.0165, 0.0165, 0.07, 'z', 24), M.steel, [0, 0, z * 0.062]);
-        add(cyl(0.03, 0.03, 0.016, 'z', 28), M.dark, [0, 0, z * 0.05]);
-      }
-      add(cyl(0.0165, 0.0165, 0.044, 'z', 24), M.steel, [0, st, 0]);
-      add(gear(0.026, 22, 0.01), M.dark, [0, 0, 0.088]);
-    },
-    { local: true },
-  );
-  const balG = part(
-    'balancer',
-    [0.52, -0.02, 0],
-    add => {
-      add(cyl(0.009, 0.009, 0.13, 'z'), M.steel);
-      add(
-        ext(
-          blob(
-            [
-              [-0.028, 0],
-              [-0.02, -0.026],
-              [0, -0.034],
-              [0.02, -0.026],
-              [0.028, 0],
-              [0, 0.012],
-            ],
-            0.4,
-          ),
-          0.05,
-          0.004,
-        ),
-        M.steel,
-      );
-      add(gear(0.03, 28, 0.009), M.dark, [0, 0, 0.055]);
-    },
-    { local: true },
-  );
   const rotG = part(
     'alternator',
     [0, -0.02, -0.62],
@@ -1941,44 +1862,6 @@ export function buildBike(id, { geo, skip } = {}) {
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * TW;
         add(box(0.024, 0.013, 0.021, 0.003), M.copper, [Math.cos(a) * 0.036, Math.sin(a) * 0.036, -0.083], [0, 0, a]);
-      }
-    },
-    { local: true },
-  );
-  const camG = part(
-    'camshaft',
-    [0, 0.66, 0],
-    add => {
-      const s = sc ? [-0.028, 0.028] : [0];
-      for (const x of s) {
-        add(cyl(0.0095, 0.0095, cd - 0.03, 'z'), M.steel, [x, 0, 0]);
-        for (const [z, a] of sc
-          ? [
-              [-0.016, x > 0 ? 0.6 : -0.6],
-              [0.016, x > 0 ? 0.6 : -0.6],
-            ]
-          : [
-              [-0.016, -0.9],
-              [0.016, 0.9],
-            ]) {
-          const l = ext(
-            blob(
-              [
-                [0, -0.0135],
-                [0.0125, -0.004],
-                [0.009, 0.012],
-                [0, 0.0205],
-                [-0.009, 0.012],
-                [-0.0125, -0.004],
-              ],
-              0.5,
-            ),
-            0.011,
-            0.001,
-          );
-          add(l, M.steel, [x, 0, z], [0, 0, a]);
-        }
-        add(gear(0.03, 32, 0.005, 0.006), M.dark, [x, 0, -(cd / 2 - 0.014)]);
       }
     },
     { local: true },
@@ -2039,42 +1922,6 @@ export function buildBike(id, { geo, skip } = {}) {
     },
     { local: true },
   );
-  part('timing-chain', [0, 0.3, -0.5], add => {
-    const z = -(cd / 2 - 0.014),
-      H = deck + hh * 0.55;
-    const P = [],
-      r = 0.024;
-    for (let i = 0; i <= 40; i++) {
-      const t = i / 40;
-      P.push(t < 0.5 ? up(lerp(0, H, t * 2)).map((v, k) => v + (k ? 0 : r)) : up(lerp(H, 0, t * 2 - 1)).map((v, k) => v + (k ? 0 : -r)));
-    }
-    add(
-      new T.TubeGeometry(
-        new T.CatmullRomCurve3(
-          P.map(p => V(p[0], p[1], z)),
-          true,
-        ),
-        160,
-        0.0035,
-        6,
-        true,
-      ),
-      M.gold,
-    );
-    add(
-      tube(
-        [
-          [...up(0.05).map((v, k) => v + (k ? 0 : -0.032)), z],
-          [...up(H * 0.5).map((v, k) => v + (k ? 0 : -0.029)), z],
-          [...up(H - 0.02).map((v, k) => v + (k ? 0 : -0.032)), z],
-        ],
-        0.004,
-        20,
-        6,
-      ),
-      M.plastic,
-    );
-  });
   part('spark-plug', [0.1, 0.62, 0.46], add => {
     const u = up(deck + 0.03),
       a = -0.9;
@@ -2090,51 +1937,8 @@ export function buildBike(id, { geo, skip } = {}) {
     add(q(cyl(0.0095, 0.0085, 0.035)), M.rubber, o(0.066));
     add(tube([o(0.08), [c[0] - 0.02, c[1] + 0.085, c[2] + 0.07], [c[0] - 0.09, c[1] + 0.12, 0.03]], 0.0036, 30, 8), M.wire);
   });
-  const [clx, cly] = g.clutch || [-0.115, 0.012];
-  part('clutch-pack', [0, -0.06, 0.66], add => {
-    const z = 0.088;
-    add(ext(circ(0.058, 0.02), 0.006, 0.001, 40), M.alu, [cx + clx, cy + cly, z - 0.006]);
-    add(gear(0.064, 62, 0.009, 0.02), M.dark, [cx + clx, cy + cly, z - 0.014]);
-    for (let i = 0; i < 7; i++)
-      add(ext(circ(0.051, 0.034), 0.0022, 0.0004, 40), i % 2 ? M.steel : M.brass, [cx + clx, cy + cly, z + i * 0.0034]);
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * TW;
-      add(
-        helix(
-          [cx + clx + Math.cos(a) * 0.024, cy + cly + Math.sin(a) * 0.024, z + 0.012],
-          [cx + clx + Math.cos(a) * 0.024, cy + cly + Math.sin(a) * 0.024, z + 0.034],
-          0.0062,
-          0.0014,
-          5,
-        ),
-        M.steel,
-      );
-    }
-  });
-  const boxA = [cx + clx, cy + cly],
-    boxB = [sp[0], sp[1]];
-  const gA = part(
-    'gearbox-input',
-    [-0.18, 0.16, 0.34],
-    add => {
-      add(cyl(0.0095, 0.0095, 0.17, 'z'), M.steel);
-      const n = sc ? 6 : 5;
-      for (let i = 0; i < n; i++)
-        add(gear(0.016 + i * 0.0026, 13 + i * 3, 0.0115, 0.008, 0.003), M.steel, [0, 0, -0.052 + i * (0.104 / (n - 1))]);
-    },
-    { pivot: [...boxA, 0], local: true, spin: 'i' },
-  );
-  part(
-    'gearbox-output',
-    [-0.24, 0.02, 0.3],
-    add => {
-      add(cyl(0.0105, 0.0105, 0.19, 'z'), M.steel);
-      const n = sc ? 6 : 5;
-      for (let i = 0; i < n; i++)
-        add(gear(0.037 - i * 0.0026, 36 - i * 3, 0.0115, 0.009, 0.003), M.dark, [0, 0, -0.052 + i * (0.104 / (n - 1))]);
-    },
-    { pivot: [...boxB, 0], local: true, spin: 'c' },
-  );
+  const drive = buildDrivetrain({ part, M, g, D: DRIVE[id], sc, cb, cs, cx, cy, sp, tilt, up, deck, hh, cd, rod: rod_ });
+  cushDrive({ part, M, g, cs, xr });
   part('oil-filter', [0.06, -0.16, 0.54], add => {
     const x = cx + 0.035,
       y = cy - 0.06;
@@ -2537,7 +2341,6 @@ export function buildBike(id, { geo, skip } = {}) {
         const o = { K: 60, grow: 0.0009 };
         if (X.trim === 'band') {
           add(loft(tank, { ...o, n: 10, u0: 0.12, u1: 0.88, a0: s * 86 * D, a1: s * 104 * D }), M.accent);
-          add(loft(tank, { ...o, n: 5, u0: 0.34, u1: 0.62, a0: s * 90 * D, a1: s * 99 * D, grow: 0.0024 }), M.chrome);
         }
         if (X.trim === 'line') {
           for (const [a, b] of [
@@ -2545,12 +2348,10 @@ export function buildBike(id, { geo, skip } = {}) {
             [116, 117.6],
           ])
             add(loft(tank, { ...o, n: 2, u0: 0.14, u1: 0.88, a0: s * a * D, a1: s * b * D, grow: 0.0011 }), M.pin);
-          add(loft(tank, { ...o, n: 5, K: 24, u0: 0.42, u1: 0.56, a0: s * 86 * D, a1: s * 92 * D, grow: 0.0022 }), M.pin);
           add(loft(tank, { ...o, n: 16, K: 24, u0: 0.66, u1: 0.86, a0: s * 74 * D, a1: s * 118 * D, grow: 0.004 }), M.rubber);
         }
         if (X.trim === 'block') {
           add(loft(tank, { ...o, n: 24, u0: 0.46, u1: 0.92, a0: s * 62 * D, a1: s * 128 * D, shear: -0.12 }), M.accent);
-          add(loft(tank, { ...o, n: 6, K: 16, u0: 0.3, u1: 0.44, a0: s * 80 * D, a1: s * 92 * D, grow: 0.0026 }), M.chrome);
         }
       }
     else if (cb)
@@ -2558,19 +2359,16 @@ export function buildBike(id, { geo, skip } = {}) {
         const o = { n: 14, K: 60, grow: 0.0009 };
         add(loft(tank, { ...o, u0: 0.13, u1: 0.86, a0: s * 97 * D, a1: s * 146 * D, shear: 0 }), M.accent);
         add(loft(tank, { ...o, n: 3, u0: 0.13, u1: 0.86, a0: s * 93 * D, a1: s * 95 * D, grow: 0.0011 }), M.pin);
-        add(loft(tank, { ...o, n: 5, u0: 0.3, u1: 0.62, a0: s * 66 * D, a1: s * 74 * D, grow: 0.0018 }), M.chrome);
       }
     else if (me)
       for (const s of [-1, 1]) {
         add(loft(tank, { n: 20, K: 60, grow: 0.0009, u0: 0.14, u1: 0.9, a0: s * 128 * D, a1: s * 152 * D }), M.accent);
         add(loft(tank, { n: 3, K: 60, grow: 0.0012, u0: 0.14, u1: 0.9, a0: s * 125.5 * D, a1: s * 126.6 * D }), M.pin);
-        add(loft(tank, { n: 8, K: 30, grow: 0.0022, u0: 0.3, u1: 0.52, a0: s * 74 * D, a1: s * 86 * D }), M.chrome);
       }
     else if (sc)
       for (const s of [-1, 1]) {
         add(loft(tank, { n: 40, K: 20, grow: 0.0009, u0: 0.4, u1: 0.56, a0: s * 6 * D, a1: s * 150 * D, shear: -0.18 }), M.accent);
         add(loft(tank, { n: 18, K: 26, grow: 0.0028, u0: 0.62, u1: 0.86, a0: s * 74 * D, a1: s * 122 * D }), M.rubber);
-        add(loft(tank, { n: 6, K: 12, grow: 0.0028, u0: 0.335, u1: 0.43, a0: s * 78 * D, a1: s * 92 * D }), M.chrome);
       }
     add(
       tube(
@@ -3062,25 +2860,14 @@ export function buildBike(id, { geo, skip } = {}) {
     const s = Math.sin(th),
       c = Math.cos(th),
       px_ = -s * st,
-      py_ = c * st,
-      y = py_ + Math.sqrt(rod_ * rod_ - px_ * px_),
-      a = Math.asin(px_ / rod_);
-    const W = (x, h) => [cx + x * c0 - h * s0, cy + x * s0 + h * c0];
-    const P = W(0, y),
-      Q = W(px_, py_);
+      y = c * st + Math.sqrt(rod_ * rod_ - px_ * px_);
+    const P = [cx - y * s0, cy + y * c0];
     pistonG.children[0].position.set(P[0], P[1], 0);
     pistonG.children[0].rotation.z = tilt;
-    conG.children[0].position.set(Q[0], Q[1], 0);
-    conG.children[0].rotation.z = tilt + a;
-    crG.children[0].position.set(cx, cy, 0);
-    crG.children[0].rotation.z = tilt + th;
+    drive.angles.crank = -th;
+    drive.pose();
     rotG.children[0].position.set(cx, cy, 0);
     rotG.children[0].rotation.z = th;
-    balG.children[0].position.set(cx + 0.083, cy + 0.022, 0);
-    balG.children[0].rotation.z = -th + PI;
-    const K = up(deck + hh + 0.012);
-    camG.children[0].position.set(K[0], K[1], 0);
-    camG.children[0].rotation.z = sc ? 0 : tilt + th / 2;
     const v = up(deck - 0.002);
     vG.children[0].position.set(v[0], v[1], 0);
     vG.children[0].rotation.z = tilt;
@@ -3094,6 +2881,8 @@ export function buildBike(id, { geo, skip } = {}) {
       const { x, a } = q.userData,
         L = x < 0 ? lift(0.97, 0.6) : lift(0.43, 0.6);
       q.position.set(x + Math.sin(a) * L, -Math.cos(a) * L, q.position.z);
+      const r = drive.movers.rockers?.[x < 0 ? 0 : 1];
+      if (r) r.rotation.z = -r.userData.s * L * 55 * D;
     });
     return y;
   };
@@ -3104,10 +2893,16 @@ export function buildBike(id, { geo, skip } = {}) {
       if (u.spin === 'f') parts[k].children[0].rotation.z = (-wheelA * g.Rr) / g.Rf;
       else if (u.spin === 'r') parts[k].children[0].rotation.z = -wheelA;
       else if (u.spin === 'c') parts[k].children[0].rotation.z = (-wheelA * g.sprR) / g.sprF;
-      else if (u.spin === 'i') parts[k].children[0].rotation.z = ((wheelA * g.sprR) / g.sprF) * 0.8;
     }
     setChain(-wheelA * rR);
     if (crankA !== undefined) setCrank(-crankA);
+  };
+  /* the engine turns by dth and everything after it follows, through the clutch and the chosen gear */
+  let rolled = 0;
+  const ratios = BIKES[id].ratios;
+  const turn = (dth, dt) => {
+    rolled += drive.turn(dth, dt, ratios) / ratios.final;
+    setSpin(rolled, drive.angles.crank);
   };
   const aDir = V(-Math.sin(g.rake * D), Math.cos(g.rake * D), 0),
     aP = V(axis(0.8), 0.8, 0),
@@ -3171,6 +2966,8 @@ export function buildBike(id, { geo, skip } = {}) {
     geo: g,
     setCrank,
     setSpin,
+    turn,
+    drive,
     setSteer,
     setChain,
     deck,
@@ -3184,6 +2981,7 @@ export function buildBike(id, { geo, skip } = {}) {
     },
   };
   setPaint();
+  if (!skip) addNames(api); // a detailed bike gets its names once its own tank is on
   drawDial(api, 0, 0, 0);
   return api;
 }

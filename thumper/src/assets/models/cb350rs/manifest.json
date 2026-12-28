@@ -55,13 +55,15 @@
     "clutch-pack",
     "gearbox-input",
     "gearbox-output",
+    "shift-drum",
     "oil-filter",
     "front-sprocket",
     "chain",
     "air-filter",
     "fuel-pump",
     "battery",
-    "ecu"
+    "ecu",
+    "cush-drive"
   ],
   "mixed": [
     "dials"
@@ -88,8 +90,8 @@
       0.372
     ],
     "clutch": [
-      -0.142,
-      0.027
+      -0.125,
+      0.045
     ],
     "sprocket": [
       -0.074,

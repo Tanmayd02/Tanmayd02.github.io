@@ -6,6 +6,7 @@ import { disposeObject } from '../../core/assets.js';
 import { flight } from '../../core/flight.js';
 import { PARTS } from '../../data/parts.js';
 import { GLASS, INNER } from '../../data/assemblies.js';
+import { seal } from '../../models/seal.js';
 import * as S from '../../core/stage.js';
 import { createStudio } from './studio.js';
 import { createLooks } from './looks.js';
@@ -92,17 +93,23 @@ export function Garage() {
       b.parts[id].traverse(o => {
         if (!o.isMesh) return;
         const own = (o.userData.m0 ??= o.material);
+        if (o.userData.decal) {
+          o.visible = see && !g; // a name has nothing to sit on once its panel is glass
+          return;
+        }
         o.material = !see ? looks.trace : g ? looks.clear : id === sel ? looks.hi(own) : sel ? looks.dim(own) : own;
         o.castShadow = see && !g && own.opacity === 1;
       });
     }
   };
   const undress = x => {
+    seal(x, true);
     for (const id in x.parts) {
       x.parts[id].position.set(0, 0, 0);
       x.parts[id].visible = true;
       x.parts[id].traverse(o => {
         if (!o.isMesh || !o.userData.m0) return;
+        o.visible = o.userData.lit === undefined ? true : o.visible;
         o.material = o.userData.m0;
         o.castShadow = o.material.opacity === 1;
       });
@@ -149,6 +156,7 @@ export function Garage() {
     b.root.rotation.set(0, 0, 0);
     rig.add(b.root);
     b.setSteer(0);
+    b.drive.reset();
     b.setSpin(0, 0);
     learn();
     for (const k in off) off[k].set(0, 0, 0);
@@ -473,9 +481,11 @@ export function Garage() {
       if (custom) custom.items.forEach(i => i.o.position.copy(i.base).addScaledVector(i.ex, amount).add(i.off));
       else if (b) {
         spread(amount);
+        /* the engine stays in one piece until the first stop, so its insides cannot be seen before that */
+        seal(b, amount <= 0.5 && !moved && !only && !hidden.size && !glassParts.size && !INNER.has(sel));
         if (run) {
           th += dt * run;
-          b.setSpin(th * 0.09, th);
+          b.turn(dt * run, dt);
         }
       }
       const spark = b && !custom && glassOn && run ? Math.max(0, 1 - b.live.stroke / 0.3) : 0;

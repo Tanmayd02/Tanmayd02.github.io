@@ -42,7 +42,7 @@ for (const [device, options] of [
           if (!o.isMesh) return;
           const g = o.geometry,
             n = o.isInstancedMesh ? o.count : 1;
-          if (o.visible) (calls++, (tri += ((g.index || g.attributes.position).count / 3) * n));
+          if (o.visible && o.layers.mask & 1) (calls++, (tri += ((g.index || g.attributes.position).count / 3) * n));
           geo.add(g);
           for (const m of [].concat(o.material)) for (const v of Object.values(m)) if (v?.isTexture && v.image) tex.add(v);
         });

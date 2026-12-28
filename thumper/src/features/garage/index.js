@@ -14,7 +14,8 @@ import { STOPS, nearestStop } from './explode.js';
 import { createOverlay } from './overlay.js';
 import { createStarter } from './starter.js';
 import { below } from './below.js';
-import { numbered, tree, presets, card, figures, paintShop, inside } from './panels.js';
+import { PATH } from '../../data/assemblies.js';
+import { numbered, tree, presets, card, figures, paintShop, inside, powerPath, SIGHTS } from './panels.js';
 
 const THUMBS = import.meta.glob('../../assets/thumbs/*.webp', { eager: true, query: '?url', import: 'default' });
 const thumb = id => THUMBS[`../../assets/thumbs/${id}.webp`] || '';
@@ -73,7 +74,9 @@ export default {
       release = null, // ends a held paint comparison
       stopNow = 0,
       outNow = false,
-      stroke = -1;
+      stroke = -1,
+      flow = '',
+      see = 'path';
 
     /* ---------- side panel ---------- */
     const drawTree = () => {
@@ -128,8 +131,25 @@ export default {
         pane.innerHTML = figures(cur) + `<button class="btn ghost" id="fdims">${icon('ruler')}Show on the bike</button>`;
       else if (what === 'inside') {
         stroke = -1;
-        pane.innerHTML = inside(G, pace, clear);
+        pane.innerHTML = inside(G, pace, clear, cur, see);
+        flow = '';
+        $('#lever').onclick = e => {
+          const v = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+          e.currentTarget.setAttribute('aria-pressed', v);
+          e.currentTarget.textContent = v ? 'Let the clutch out' : 'Pull the clutch';
+          G.bike.drive.pull(v);
+        };
         pane.onclick = e => {
+          const s = e.target.closest('[data-see]');
+          if (s) {
+            sight(s.dataset.see);
+            press1(pane, 'see', see);
+          }
+          const g = e.target.closest('[data-gear]');
+          if (g) {
+            G.bike.drive.select(+g.dataset.gear);
+            $$('[data-gear]', pane).forEach(x => x.setAttribute('aria-pressed', x === g));
+          }
           const b = e.target.closest('[data-glass]');
           if (!b) return;
           const on = b.getAttribute('aria-pressed') !== 'true';
@@ -152,6 +172,21 @@ export default {
       measure(false, true);
       G.isolate(ids);
       if (view === 'parts') drawTree();
+    };
+    /* in glass mode: fly to a part of the drivetrain, and show only what carries the power unless the whole engine is wanted */
+    const sight = k => {
+      const [, , from, off, dir, dist] = SIGHTS.find(s => s[0] === k),
+        V = G.camera.position.constructor,
+        B = G.bike,
+        c = from === 'axle' ? [-B.geo.wb / 2, B.geo.Rr, 0] : B.drive.centres[from];
+      see = k;
+      G.path = k !== 'engine';
+      G.isolate(G.path ? PATH.flatMap(p => p.parts) : null, false);
+      G.fly(
+        new V(c[0] + off[0], c[1] + off[1], (from === 'clutch' ? c[2] : 0) + off[2]),
+        new V(...dir).normalize(),
+        dist * (S.phone() ? 1.25 : 1),
+      );
     };
     const pick = id => {
       if (G.busy) return;
@@ -245,6 +280,12 @@ export default {
         }
         $('#t-back').hidden = !(G.exploded > 0.01 || G.sel || G.moved || G.only || G.hidden.size);
         if (view === 'inside') {
+          const d = G.bike.drive,
+            now = `${d.gear}${d.clutch > 0.5}`;
+          if (flow !== now) {
+            flow = now;
+            $('#flow').innerHTML = powerPath(G, cur);
+          }
           const k = Math.floor(G.bike.live.stroke * 2) % 4;
           if (k !== stroke) {
             stroke = k;
@@ -357,14 +398,19 @@ export default {
     tog('t-xray', v => {
       measure(false, true);
       G.xray(v);
+      stage.classList.toggle('glass', v);
+      G.bike.drive.pull(false);
+      G.bike.drive.select(v ? 1 : 0, true);
       if (!starter.on) G.run(v ? pace : 0);
       show(v ? 'inside' : 'parts');
       if (v) {
         G.clearness(clear);
-        const [x, y] = G.bike.geo.crank,
-          V = G.camera.position.constructor;
-        G.fly(new V(x - 0.02, y + 0.14, 0), new V(0.5, 0.22, 1).normalize(), S.phone() ? 2.5 : 1.9);
-      } else G.look('three');
+        sight('path');
+      } else {
+        G.isolate(null, false);
+        G.path = false;
+        G.look('three');
+      }
     });
     $('#t-dims').onclick = () => !G.busy && measure(!dims);
     const more = v => {

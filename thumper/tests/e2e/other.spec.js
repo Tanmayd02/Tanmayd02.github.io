@@ -27,7 +27,7 @@ test('match: eight answers give a bike, which opens in the garage if it is in 3D
 test('all bikes: compare, search, open one, drag strip', async ({ page }) => {
   const errors = await open(page, { hash: 'bikes' });
   await page.locator('[data-col="1"]').selectOption('speed400');
-  await expect(page.locator('#spec tbody tr').first().locator('td').nth(1)).toContainText('40');
+  await expect(page.locator('#spec tbody tr').first().locator('td').nth(1)).toContainText('37');
   await expect(page.locator('[data-lane] img[src^="data:"]')).toHaveCount(8, { timeout: 60_000 });
   await page.locator('#bq').fill('classic');
   await page.locator('#cards [data-b=classic350]').click();

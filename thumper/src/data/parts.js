@@ -358,6 +358,20 @@ export const PARTS = {
     'Fresh engine oil is gearbox oil too.',
     'Jumping out of gear.',
   ],
+  'shift-drum': [
+    'Shift drum and forks',
+    'Engine',
+    'Your foot turns the drum. Its grooves push the forks sideways, and a fork slides the ring that locks a gear to its shaft.',
+    'Shift with the clutch fully in and a clean, firm push.',
+    'Jumps out of gear, or will not go in: worn forks.',
+  ],
+  'cush-drive': [
+    'Cush drive and axle',
+    'Drive',
+    'Rubber blocks between the rear sprocket and the wheel. They soften each kick of the engine before it reaches the tyre.',
+    'Check for play whenever the wheel is off.',
+    'Clunk when you open and close the throttle.',
+  ],
   'gearbox-output': [
     'Gearbox output shaft',
     'Engine',

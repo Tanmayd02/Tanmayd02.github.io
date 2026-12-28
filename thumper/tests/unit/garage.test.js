@@ -5,6 +5,7 @@ import { GARAGE } from '../../src/data/garage.js';
 import { ASSEMBLIES, GLASS, INNER, ONLY, assemblyOf, partsOf } from '../../src/data/assemblies.js';
 import { factFor, sheetFor } from '../../src/data/facts.js';
 import { STOPS, nearestStop, placeAt, ranks } from '../../src/features/garage/explode.js';
+import { ENCLOSED } from '../../src/models/seal.js';
 import { flight } from '../../src/core/flight.js';
 import { ZONE, parseHex } from '../../src/features/garage/swatches.js';
 import { FINISH, ZONES } from '../../src/models/procedural/paint.js';
@@ -21,6 +22,12 @@ describe('the parts tree', () => {
     for (const [name, ids] of ONLY) for (const id of ids) expect(PARTS[id], `${name}: ${id}`).toBeTruthy();
     for (const g of GLASS) for (const id of g.parts) expect(PARTS[id], `${g.id}: ${id}`).toBeTruthy();
     for (const id of INNER) expect(PARTS[id], id).toBeTruthy();
+  });
+  it('only skips drawing parts that the closed engine hides', () => {
+    for (const id of ENCLOSED) {
+      expect(INNER.has(id), id).toBe(true);
+      expect(assemblyOf[id].id, id).toBe('engine');
+    }
   });
   it('covers what can be shown alone: engine, gearbox, suspension, brakes, chassis, electrics', () => {
     expect(ONLY.map(o => o[0])).toEqual(['Engine', 'Gearbox', 'Suspension', 'Brakes', 'Chassis', 'Electrics']);

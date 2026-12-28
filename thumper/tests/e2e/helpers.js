@@ -70,5 +70,5 @@ export const settle = page =>
     run(60);
   });
 export const clean = errors => expect(errors).toEqual([]);
-export const SECTIONS = ['garage', 'sit', 'ride', 'sound', 'match', 'bikes', 'manual', 'history', 'wallpapers'];
+export const SECTIONS = ['garage', 'blueprint', 'sit', 'ride', 'sound', 'match', 'bikes', 'manual', 'history', 'wallpapers'];
 export const BIKES = ['cb350rs', 'meteor350', 'scrambler400x', 'hness', 'classic350', 'bullet350', 'hunter350', 'speed400'];

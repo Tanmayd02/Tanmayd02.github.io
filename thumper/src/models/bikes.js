@@ -8,6 +8,7 @@ import { DETAILED, loadDetailed } from './detail.js';
 import { assets } from '../core/assets.js';
 import { coarse } from '../core/renderer.js';
 import { store } from '../app/state.js';
+import { seal } from './seal.js';
 
 export const paints = store.get('paint', {});
 const failed = new Set(),
@@ -21,6 +22,7 @@ export const bike = id =>
     () => {
       const b = buildBike(id);
       if (paints[id]) b.setPaint(paints[id]);
+      seal(b, true);
       return b;
     },
     free,
@@ -35,12 +37,16 @@ export const detailFailed = id => failed.has(id);
 function adopt(old, b) {
   const root = old.root,
     was = [...root.children],
-    M = old.M;
+    M = old.M,
+    shut = old.shut;
+  b.drive.select(old.drive.gear, true); // the same gear is still in
   root.clear();
   root.add(...b.root.children);
   Object.assign(old, b, { root });
   old.dispose.call({ root: { traverse: f => was.forEach(c => c.traverse(f)) }, M });
   old.setPaint(paints[old.id]);
+  old.shut = undefined; // the new insides have not been told yet
+  seal(old, shut);
 }
 
 const jobs = new Map();
@@ -58,7 +64,10 @@ export async function ready(id, lod = 1) {
           if (old) {
             adopt(old, b);
             watchers.forEach(f => f(id));
-          } else assets.get(key(id), () => b, free);
+          } else {
+            seal(b, true);
+            assets.get(key(id), () => b, free);
+          }
         })
         .catch(e => {
           console.warn(e);

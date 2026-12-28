@@ -306,6 +306,7 @@ test('settings saved by the old version are still there', async ({ page }) => {
   await go(page, 'bikes');
   await expect(page.locator('[data-col="0"]')).toHaveValue('hness');
   await go(page, 'ride');
+  await page.locator('[data-route=ghat]').click();
   await expect(page.locator('#r-best')).toContainText('CB350RS 3:21 (smooth 94)');
   await go(page, 'manual');
   await page.locator('#mchips [data-bike=cb350rs]').click();

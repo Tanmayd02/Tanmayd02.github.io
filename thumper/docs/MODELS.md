@@ -46,7 +46,7 @@ Needs Python with `bpy` (Blender as a module, 5.x), `numpy` and `pillow`. A norm
 2. Collect published figures first, then views from every side. Write each size in `measurements.json` as verified, derived, estimated or unknown.
 3. Set the scale from the wheelbase and check it with the tyre sizes. If they disagree, the perspective has not been removed.
 4. Model big shapes first: wheels, tank, seat, frame, engine outline. Compare every 15 degrees before adding any detail.
-5. In the manifest, move the schematic engine to fit with `geometry` (crank, clutch, sprocket, barrel, head).
+5. In the manifest, move the schematic engine to fit with `geometry` (crank, clutch, sprocket, barrel, head). List `shift-drum` and `cush-drive` under `schematic`, and give the bike a line in `PLACE` in `src/models/names.js`.
 6. Run the steps above. Nothing in the site's code has to change: a folder in `src/assets/models` is enough.
 
 Wheels, brakes, bolts, tubes and controls in `kit.py` can be reused. The tank, seat, panels, frame and engine covers have to be made again for each bike.
@@ -60,6 +60,6 @@ Wheels, brakes, bolts, tubes and controls in `kit.py` can be reused. The tank, s
 | Higher than published | Seat 825 mm (800), lowest point 184 (168), height 1,124 (1,097). Honda's own pictures show the bike standing tall, probably with nobody on it, so this sits halfway |
 | Estimated | Black mudguards and silver stripes on Rebel Red, wall thicknesses, frame tubes under the tank |
 | Schematic | Everything inside the engine except bore and stroke |
-| Left out on purpose | Honda's name and wing. Plates are blank |
+| Left out on purpose | Honda's own lettering and wing. The name on the tank is set in this site's font by `src/models/names.js` |
 
 The measurements shown on the site are always the published ones.

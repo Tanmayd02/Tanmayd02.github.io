@@ -111,3 +111,40 @@ How to make one is in [MODELS.md](MODELS.md). This is how the site uses them.
 | Meteor 350, drawn, computer | 0.7 MB | 417,000 | 191 | 28 MB | 3 MB |
 
 Download is everything the garage needs, compressed. Triangles include the schematic engine and chain. Texture memory is worked out from picture sizes. Frame rate is not here because these machines have no graphics card.
+
+These are the figures from Milestone 3. The current ones are below.
+
+## Milestone 4: blueprint, drivetrain and Gurgaon
+
+```text
+data/drivetrain.js              teeth of every gear, where each count comes from, and chainOf(): speed and pull at each step
+models/procedural/drivetrain.js crank to output shaft as one connected, moving thing. Also the cushion blocks in the wheel
+models/names.js                 maker and model names, laid onto the tank and side panels
+models/seal.js                  stops drawing the inside of an engine that is shut
+features/blueprint/
+  index.js    the page and its controls
+  facts.js    the three engine families and what follows from their figures by arithmetic
+  engine.js   one engine cut open     power.js   crank to tyre from above     sheets.js   clutch, wheel, gearing chart
+  draw.js     small helpers for lines, sizes and hatching
+data/gurgaon.js                 real road points, starts, finishes, landmarks, credit
+features/ride/roads.js          points -> metres -> a smooth road with corners, street kinds and turns
+features/ride/city.js           what stands beside it
+features/ride/map.js            the map, from the same points
+```
+
+- **One set of numbers drives everything.** The 3D gears, the flat drawings, the ride and the tests all read `data/bikes.js` and `data/drivetrain.js`.
+- **Shafts are turned by ratio, not by animation.** `drive.turn(crank angle, time, ratios)` returns how far the wheel turns. A browser test turns the crank and measures the wheel in first and fifth.
+- **Every tooth count says how it is known:** `published`, `derived` or `drawn`. The page prints that next to it.
+- **The Blueprint page is SVG, not 3D.** It stays sharp at any size, works without a graphics card, and only moves while it is on screen.
+- **A shut engine is not drawn inside.** Its parts sit on a layer no camera sees until the engine opens, turns to glass, or one is picked. That more than pays for the new gears.
+- **A ride route is either noise or a place.** `ROUTES.city` takes its shape from `layRoad()`; the other three are unchanged. Everything after that (physics, traffic, camera, scoring) is shared.
+- **Road points are typed in, not fetched.** They were taken once from OpenStreetMap routes and simplified. No map service is called, so nothing can break or track a visitor.
+- **Starts are sectors, not addresses.** The site is public.
+
+| `npm run measure`, 28 December 2026 | Download | Triangles drawn | Meshes drawn | Geometry | Textures |
+|---|---|---|---|---|---|
+| CB350RS, phone | 2.2 MB | 124,000 | 209 | 14 MB | 41 MB |
+| CB350RS, computer, finest | 4.8 MB | 228,000 | 210 | 21 MB | 153 MB |
+| Meteor 350, drawn, computer | 0.7 MB | 370,000 | 172 | 35 MB | 4 MB |
+
+The Gurgaon ride draws 90,000 to 190,000 triangles, bike included.
