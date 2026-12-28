@@ -7,6 +7,7 @@ import { buildBike } from './procedural/models.js';
 import { DETAILED, loadDetailed } from './detail.js';
 import { assets } from '../core/assets.js';
 import { coarse } from '../core/renderer.js';
+import { quality } from '../app/graphics.js';
 import { rest } from '../core/rest.js';
 import { store } from '../app/state.js';
 import { seal } from './seal.js';
@@ -82,8 +83,8 @@ export async function ready(id, lod = 1) {
   await jobs.get(k);
   return bike(id);
 }
-/* phones stay on the middle level: they show it at the size it was made for */
-export const improve = id => (hasDetail(id) && !coarse && !failed.has(id) ? ready(id, 0) : Promise.resolve(bike(id)));
+/* phones stay on the middle level, unless someone asks for the best: they show it at the size it was made for */
+export const improve = id => (hasDetail(id) && quality.get('lod') === 0 && !failed.has(id) ? ready(id, 0) : Promise.resolve(bike(id)));
 
 export const repaint = (id, o) => {
   if (o) paints[id] = o;

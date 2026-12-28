@@ -68,6 +68,9 @@ export function Sit(cb) {
     },
     measure: (g, h) => rider.pose(g, h, { down: 0 }),
     refit: () => b && fit(),
+    relit() {
+      scene.environment = S.studio(S.NIGHT);
+    },
     enter() {
       ctl.enabled = !eyes;
       if (b) {

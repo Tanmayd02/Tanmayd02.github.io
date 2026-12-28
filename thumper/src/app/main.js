@@ -9,6 +9,8 @@ import { createRouter } from './router.js';
 import { SECTIONS, HOME } from './sections.js';
 import { store } from './state.js';
 import { expose } from './debug.js';
+import { quality } from './graphics.js';
+import { underway } from '../features/graphics/state.js';
 
 const nav = $('#nav'),
   button = $('#menu');
@@ -63,8 +65,15 @@ expose('router', () => router);
 expose('assets', () => assets);
 expose('store', () => store);
 
+expose('quality', () => quality);
+
+/* a speed test reloads the page, so that it can time the loading and count from an empty graphics card */
+const test = underway() ? await import('../features/graphics/run.js') : null;
+test?.prepare();
+
 /* the light is small; wait for it so the first bike does not change colour after it appears, but never for long */
 await Promise.race([S.loadLight(), new Promise(r => setTimeout(r, 6000))]);
 await router.start();
+test?.run(router);
 /* then fetch the other sections quietly, so moving around is instant */
-(window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => router.preload());
+if (!test) (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => router.preload());

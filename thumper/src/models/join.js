@@ -18,7 +18,7 @@ const plain = m =>
   !m.alphaTest &&
   !m.wireframe &&
   m.emissive.getHex() === 0 &&
-  m.onBeforeCompile === T.Material.prototype.onBeforeCompile;
+  (m.userData.grain || m.onBeforeCompile === T.Material.prototype.onBeforeCompile); // grain is too fine to see on the road
 /* everything that has to be equal before two plain materials can be one */
 const family = m =>
   [

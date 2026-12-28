@@ -1,6 +1,6 @@
 import { cur } from './state.js';
 
-/* The ten sections, in menu order. Each loads its own code the first time it is opened. */
+/* The sections, in menu order. Each loads its own code the first time it is opened. */
 export const HOME = 'garage';
 /* riding and sitting start with the bike already chosen, so wait for its model along with the code */
 const withBike = load => async () => {
@@ -19,4 +19,5 @@ export const SECTIONS = {
   manual: { nav: 'Manual', load: () => import('../features/manual/index.js') },
   history: { nav: 'History', load: () => import('../features/history/index.js') },
   wallpapers: { nav: 'Wallpapers', load: () => import('../features/wallpapers/index.js') },
+  graphics: { nav: 'Graphics', load: () => import('../features/graphics/index.js') },
 };

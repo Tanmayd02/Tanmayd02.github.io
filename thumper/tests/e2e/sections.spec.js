@@ -30,6 +30,8 @@ test('going round and round leaves nothing behind', async ({ page }) => {
   const errors = await open(page);
   const lap = async () => {
     for (const id of [...SECTIONS.slice(1), 'garage']) await go(page, id);
+    await page.waitForTimeout(1200); // the wallpapers let go of their bikes
+    await page.evaluate(() => __t.S.step(0.016, 1)); // and the garage puts its own on the card
     return page.evaluate(() => ({
       gl: __count.gl,
       listeners: __count.listeners,

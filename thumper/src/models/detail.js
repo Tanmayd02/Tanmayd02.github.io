@@ -6,6 +6,7 @@
 import * as T from 'three';
 import { buildBike } from './procedural/models.js';
 import { addNames } from './names.js';
+import { grain } from './procedural/grain.js';
 import { checkContents, checkManifest } from './manifest.js';
 
 const MANIFESTS = import.meta.glob('../assets/models/*/manifest.json', { eager: true, import: 'default' });
@@ -86,6 +87,7 @@ export function dress(id, gltf, manifest, lod = 0) {
       }
     }
     m.envMapIntensity = 1;
+    grain(m);
     mine.set(src, m);
     return m;
   };

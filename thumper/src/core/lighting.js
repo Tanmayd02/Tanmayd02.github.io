@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { assets } from './assets.js';
-import { R, init } from './renderer.js';
+import { R, init, onReset } from './renderer.js';
 
 let envs = {},
   real = null;
@@ -17,6 +17,13 @@ export async function loadLight() {
   }
   return !!real;
 }
+/* the graphics card was reset, and the light on it with it */
+onReset(() => {
+  real = null;
+  envs = {};
+  assets.drop('light:studio');
+  return loadLight();
+});
 async function readStudio() {
   const { default: uri } = await import('../assets/light/studio.exr.js');
   const bytes = Uint8Array.from(atob(uri.slice(uri.indexOf(',') + 1)), c => c.charCodeAt(0));

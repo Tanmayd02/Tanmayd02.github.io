@@ -440,7 +440,11 @@ export function Garage() {
         camera.position.copy(ctl.target).addScaledVector(d, sel || only || glassOn ? camera.position.distanceTo(ctl.target) : api.fit());
       }
     },
+    relit() {
+      scene.environment = S.studio(S.NIGHT);
+    },
     enter() {
+      S.grade('garage');
       ctl.enabled = true;
       bind(1);
       still = REST;

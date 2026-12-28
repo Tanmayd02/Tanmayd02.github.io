@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import * as S from '../../core/stage.js';
+import { quality } from '../../app/graphics.js';
 
 const halo = () => {
   const c = document.createElement('canvas');
@@ -45,7 +46,7 @@ void main() {
 };
 
 export function createStudio(scene, camera) {
-  const key = S.keyLight(S.phone() ? 1024 : 2048),
+  const key = S.keyLight(quality.get('lamp')),
     room = S.room(),
     lights = [];
   scene.add(key, room);
@@ -68,7 +69,8 @@ export function createStudio(scene, camera) {
   lights.push(kick);
 
   let mirror = null;
-  if (!S.coarse) {
+  const glaze = () => {
+    if (mirror || !quality.get('mirror')) return;
     mirror = new Reflector(new T.PlaneGeometry(6, 4.4), {
       textureWidth: 768,
       textureHeight: 768,
@@ -82,7 +84,37 @@ export function createStudio(scene, camera) {
     mirror.position.y = -0.001;
     mirror.renderOrder = -1;
     scene.add(mirror);
-  }
+  };
+  glaze();
+  quality.onChange(() => {
+    const n = quality.get('lamp');
+    key.shadow.mapSize.set(n, n);
+    key.shadow.map?.dispose();
+    key.shadow.map = null;
+    glaze();
+    if (mirror && !quality.get('mirror')) mirror.getRenderTarget().dispose(); // made again if it is wanted again
+  });
+  /* Light baked onto the floor: a wide pool from the lamps above, and a hint of the bike's own colour thrown back up.
+     The same soft disc as the halo, so it costs no memory. */
+  const flat = (w, h, y) => {
+      const m = new T.Mesh(
+        new T.PlaneGeometry(w, h),
+        new T.MeshBasicMaterial({
+          map: back.material.map,
+          transparent: true,
+          depthWrite: false,
+          toneMapped: false,
+          blending: T.AdditiveBlending,
+        }),
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = y;
+      m.renderOrder = -1;
+      scene.add(m);
+      return m;
+    },
+    pool = flat(6.4, 4.2, 0.0006),
+    bounce = flat(3, 1.5, 0.0009);
   /* the dark patch where each tyre meets the floor, which no moving light can take away */
   const feet = [-1, 1].map(s => {
     const f = new T.Mesh(
@@ -122,10 +154,12 @@ export function createStudio(scene, camera) {
       back.quaternion.copy(camera.quaternion);
       back.scale.set(7, 3.4, 1);
       back.material.color.copy(tint).multiplyScalar(0.085 * level);
+      pool.material.color.setScalar(0.07 * level);
+      bounce.material.color.copy(tint).multiplyScalar(0.075 * level);
       kick.color.copy(tint);
       kick.position.set(-dir.x * 3 + dir.z * 2, 1.6, -dir.z * 3 - dir.x * 2);
       if (mirror) {
-        mirror.visible = S.crisp() && camera.position.y > 0.05;
+        mirror.visible = quality.get('mirror') && S.crisp() && camera.position.y > 0.05;
         mirror.material.uniforms.strength.value = 0.2 * (0.3 + 0.7 * level);
       }
     },

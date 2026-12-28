@@ -2,7 +2,8 @@
 import * as T from 'three';
 
 /* a, b: metres right of the middle (numbers, or worked out for each point along). ya, yb: heights above the road.
-   size: metres one picture covers. lane: also say where across and along the road each point is */
+   size: metres one picture covers. lane: also say where across and along the road each point is.
+   colour: one for the whole strip, or [one at a, one at b] */
 export function ribbon(at, from, to, a, b, ya, yb, { size = 2, step = 4, lane = false, colour = null } = {}) {
   const f = v => (typeof v === 'function' ? v : () => v),
     A = f(a),
@@ -29,7 +30,7 @@ export function ribbon(at, from, to, a, b, ya, yb, { size = 2, step = 4, lane = 
       U.push((P[i * 6] % 1300) / size, (P[i * 6 + 2] % 1300) / size, (P[i * 6 + 3] % 1300) / size, (P[i * 6 + 5] % 1300) / size);
       L.push(0, (s - o) / 24, 1, (s - o) / 24);
     } else U.push(0, (s % 1000) / size, w / size, (s % 1000) / size);
-    if (colour) C.push(...colour, ...colour);
+    if (colour) C.push(...(colour[0].length ? colour[0] : colour), ...(colour[0].length ? colour[1] : colour));
     if (i < n) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     run += w;
   }
