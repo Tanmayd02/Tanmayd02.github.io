@@ -9,6 +9,8 @@ import { widthAt, zoneAt } from './roads.js';
 import { Pile, looks, plant } from './looks.js';
 import { ribbon } from './ribbon.js';
 import { prop } from './traffic.js';
+import { Ground } from './ground.js';
+import { flat as down } from './pond.js';
 import { block, circle } from './solids.js';
 
 export const DIVIDED = new Set(['arterial', 'highway', 'sohna', 'elevated']);
@@ -58,21 +60,7 @@ export function createCity({ join, solidM, board, glowM, parked }) {
   const L = looks(),
     railM = new T.MeshStandardMaterial({ color: 0xa9aeb1, roughness: 0.42, metalness: 0.75, side: T.DoubleSide }),
     wireM = new T.LineBasicMaterial({ color: 0x141414, transparent: true, opacity: 0.7 }),
-    poolM = new T.MeshBasicMaterial({ transparent: true, blending: T.AdditiveBlending, depthWrite: false, color: 0xffc98a, opacity: 0 }),
     signs = new Map(); // the same sign is one picture, however often it is put up
-  {
-    /* light falling on the road under a lamp */
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const x = c.getContext('2d'),
-      g = x.createRadialGradient(64, 64, 4, 64, 64, 64);
-    g.addColorStop(0, 'rgba(255,255,255,.8)');
-    g.addColorStop(0.35, 'rgba(255,255,255,.34)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = g;
-    x.fillRect(0, 0, 128, 128);
-    poolM.map = new T.CanvasTexture(c);
-  }
   const sign = (txt, w, h, bg, fg, sub) => {
     const k = [txt, w, h, bg, sub].join();
     if (!signs.has(k)) signs.set(k, board(txt, w, h, bg, fg, sub));
@@ -279,9 +267,6 @@ export function createCity({ join, solidM, board, glowM, parked }) {
   };
 
   return {
-    night(level) {
-      poolM.opacity = level > 0.4 ? level * 0.62 : 0;
-    },
     /* at: centre line, road: layRoad(), end: metres to the finish. Returns what can be hit */
     chunk(G, n, { at, road, end, name: board1 }) {
       const s0 = n * 100,
@@ -289,12 +274,19 @@ export function createCity({ join, solidM, board, glowM, parked }) {
         pile = new Pile(),
         solid = [],
         glow = [],
-        pools = [],
+        floor = new Ground(), // light and shade lying on the ground
+        lamps = [], // every street lamp near here, also those of the stretches before and after
         wires = [],
         green = { neem: [], fig: [], ashoka: [], shrub: [] },
         cars = [],
         hits = [],
-        flat = new Map(); // strips along the road, joined up per material
+        flat = new Map(), // strips along the road, joined up per material
+        hung = new Map(); // signs, joined up per picture
+      const hang = m => {
+        m.updateMatrix();
+        const g = m.geometry.applyMatrix4(m.matrix);
+        hung.has(m.material) ? hung.get(m.material).push(g) : hung.set(m.material, [g]);
+      };
       const half = s => widthAt(road, s) / 2;
       const spot = (s, off, y = 0) => {
         const p = at(s);
@@ -322,8 +314,27 @@ export function createCity({ join, solidM, board, glowM, parked }) {
           if (side < 0 && Math.abs(s - end) < 13) continue; // the way in to the chai
           if (near.some(q => (q[0] - m[0]) ** 2 + (q[1] - m[2]) ** 2 < keep * keep)) continue;
           const l = [m[0] - (u[0] * w) / 2, m[1], m[2] - (u[2] * w) / 2];
-          if (i === open) pile.quad(l, u, UP, w, high + 0.35, gateTile);
-          else pile.box(l, u, w + 0.02, high, 0.2, tile, col);
+          pile.floor = m[1];
+          if (i === open) {
+            pile.quad(l, u, UP, w, high + 0.35, gateTile);
+            /* the lip of concrete everybody pours to get the car over the kerb */
+            const k = spot(s, side * (o - back - 0.33), 0.03);
+            if (back < 3) {
+              solidPut(slab(w - 0.3, 0.05, 0.62).rotateX(-side * 0.23), 0x625d55, k);
+              const rim = t => side * (side < 0 ? half(t) : right(t));
+              strip(L.conc, t => rim(t) - side * 0.64, rim, 0.012, 0.155, {
+                from: s - w / 2 + 0.15,
+                to: s + w / 2 - 0.15,
+                step: 2,
+                size: 1.6,
+                colour: [0.62, 0.6, 0.56],
+              });
+            }
+          } else {
+            pile.box(l, u, w + 0.02, high, 0.2, tile, col);
+            const e = [l[0] + u[0] * w, l[1], l[2] + u[2] * w];
+            floor.edge([l[0], l[1] - 0.05, l[2]], [e[0], e[1] - 0.05, e[2]], [-u[2], 0, u[0]], 0.7, 0.5);
+          }
           hits.push(block(m[0], m[2], m[3], w / 2, 0.15, i === open ? 'a gate' : 'a boundary wall', high));
         }
       };
@@ -403,14 +414,18 @@ export function createCity({ join, solidM, board, glowM, parked }) {
         else kerb(o, side);
         const a = t => side * (o(t) + (kind === 'highway' ? 0 : 0.16)),
           b = t => side * (o(t) + 2.5);
-        strip(
-          kind === 'highway' ? L.conc : L.path,
-          side > 0 ? a : b,
-          side > 0 ? b : a,
-          0.145,
-          0.145,
-          kind === 'highway' ? { size: 3, colour: [0.9, 0.88, 0.85] } : { size: 1.3 },
-        );
+        /* the footpath, darker where dust collects against the walls */
+        const paving = (from, to, k1, k2) => {
+          const c = kind === 'highway' ? [0.9, 0.88, 0.85] : [1, 1, 1],
+            [c1, c2] = [k1, k2].map(k => c.map(v => v * k));
+          strip(kind === 'highway' ? L.conc : L.path, side > 0 ? from : to, side > 0 ? to : from, 0.145, 0.145, {
+            size: kind === 'highway' ? 3 : 1.3,
+            colour: side > 0 ? [c1, c2] : [c2, c1],
+          });
+        };
+        const inner = t => side * (o(t) + 1.7);
+        paving(a, inner, 1, 0.96);
+        paving(inner, b, 0.96, 0.66);
         /* a drain cover now and then, and grit where the footpath ends */
         strip(L.conc, b, b, side > 0 ? 0.145 : 0.145, -0.1, { size: 2, colour: [0.7, 0.66, 0.6] });
       }
@@ -560,32 +575,86 @@ export function createCity({ join, solidM, board, glowM, parked }) {
       }
 
       /* ---- street lights, and the light they throw ---- */
-      for (let i = 0; i < 3; i++) {
-        const s = s0 + 16 + i * 33,
-          mids = two && kind !== 'elevated',
+      for (let i = -1; i < 4; i++) {
+        const s = i < 0 ? s0 - 18 : s0 + 16 + i * 33 + (i > 2 ? 1 : 0);
+        if (s < 0) continue;
+        const mids = two && kind !== 'elevated',
           a = spot(s, mids ? half(s) + MEDIAN / 2 : -half(s) - 0.75, 0);
         if (kind === 'elevated' || (!mids && !free(a[0], a[2], -0.2 - 5 + half(s)))) continue;
+        for (const e of mids ? [-1, 1] : [1]) lamps.push([a[0] - Math.sin(a[3]) * e * 1.95, a[1] + 8.24, a[2] + Math.cos(a[3]) * e * 1.95]);
+        if (i < 0 || i > 2) continue; // built by the next stretch; here only its light counts
         solidPut(cyl(0.06, 0.11, 8.4, 'y', 10).translate(0, 4.2, 0), 0x8a8f92, a);
         for (const e of mids ? [-1, 1] : [1]) {
           solidPut(slab(0.07, 0.07, 2).translate(0, 8.35, e * 0.95), 0x8a8f92, a);
           put(glow, slab(0.26, 0.06, 0.62).translate(0, 8.3, e * 1.95), a);
+          (G.userData.lamps ??= []).push([a[0] - Math.sin(a[3]) * e * 1.95, a[1] + 8.24, a[2] + Math.cos(a[3]) * e * 1.95, 1.5, 1]);
           const o = mids ? half(s) + MEDIAN / 2 + e * 3.4 : -half(s) + 1.8,
             q = spot(s, o, 0.03);
-          put(pools, new T.PlaneGeometry(17, 13).rotateX(-Math.PI / 2), q);
+          floor.round(q, 11.5, 8, 0.26);
         }
+        floor.round([a[0], a[1] + 0.155, a[2], a[3]], 0.36, 0.36, 0, 0.5);
         if (!mids) hits.push(circle(a[0], a[2], 0.13, 'a lamp post', 8));
       }
+      /* how much light reaches a point from all of them. Without a normal it is a tree, lit from any side */
+      const shine = (x, y, z, nx, ny, nz) => {
+        let e = 0;
+        for (const l of lamps) {
+          const dx = l[0] - x,
+            dy = l[1] - y,
+            dz = l[2] - z,
+            d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 > 1100) continue;
+          const facing = nx === undefined ? 0.7 : Math.max(0, (dx * nx + dy * ny + dz * nz) / Math.sqrt(d2)) * 0.9 + 0.1;
+          e += (facing * 30 * (1 - d2 / 1100) ** 2) / (26 + d2);
+        }
+        return e;
+      };
+      pile.lamp = shine;
+
+      /* water tanks on their stands, a dish, a stair pipe: what every roof here has. y: height of the roof */
+      const roof = (s, off, y, side, W) => {
+        const d = dice(s * 1.7 + side * 5),
+          put1 = (g, c, x, z) => solidPut(g, c, spot(s + x, off + side * z, y));
+        for (let i = 0; i < 1 + (d() > 0.45); i++) {
+          const x = (d() - 0.5) * (W - 3) * 0.8,
+            z = d() * 3,
+            dark = d() > 0.3;
+          put1(slab(1.35, 0.1, 1.35).translate(0, 0.95, 0), 0x9b958a, x, z);
+          for (const [a, b] of [
+            [-0.5, -0.5],
+            [0.5, -0.5],
+            [-0.5, 0.5],
+            [0.5, 0.5],
+          ])
+            put1(slab(0.12, 0.9, 0.12).translate(a, 0.45, b), 0x8a8f92, x, z);
+          put1(cyl(0.58, 0.6, 1.15, 'y', 14).translate(0, 1.58, 0), dark ? 0x17181a : 0xd9dcd8, x, z);
+          for (const h of [1.25, 1.6, 1.95]) put1(cyl(0.62, 0.62, 0.05, 'y', 14).translate(0, h, 0), dark ? 0x17181a : 0xd9dcd8, x, z);
+          put1(cyl(0.22, 0.58, 0.22, 'y', 14).translate(0, 2.26, 0), dark ? 0x17181a : 0xd9dcd8, x, z);
+        }
+        if (d() > 0.35) {
+          const x = (d() - 0.5) * (W - 2);
+          put1(cyl(0.02, 0.02, 1.1, 'y', 6).translate(0, 1.4, 0), 0x7d8286, x, -2.4);
+          put1(
+            new T.SphereGeometry(0.52, 12, 4, 0, 6.283, 0, 0.8).translate(0, -0.45, 0).rotateX(2.2).translate(0, 1.95, 0),
+            0xc9ccca,
+            x,
+            -2.4,
+          );
+        }
+      };
 
       /* ---- what stands on each side ---- */
       const lot = { sector: 13.2, market: 6.6, office: 42, arterial: 30, highway: 48, sohna: 36, elevated: 36 };
       for (const side of [-1, 1]) {
-        for (let s = s0 + 1; s < s1 - 3;) {
+        /* Plots are stretched so that a whole number of them fills the stretch. They used to run over its end, into the first
+           plot of the next one, and two walls in the same place flicker. */
+        for (let s = s0; s < s1 - 3;) {
           const kd = kindAt(s),
-            LW = lot[kd],
+            LW = 100 / Math.round(100 / lot[kd]),
             r = dice(s * 0.37 + side * 91),
             c = s + LW / 2;
           s += LW;
-          if (c > s1 + 2 || c > end + 130) break;
+          if (s > s1 + 0.5 || c > end + 130) break;
           if (side < 0 && Math.abs(c - end) < (kd === 'market' ? 7 : 19)) continue; // kept free for the chai
           const edge = side < 0 ? half(c) : right(c),
             p = at(c),
@@ -597,15 +666,17 @@ export function createCity({ join, solidM, board, glowM, parked }) {
             },
             solidAt = (W, D, back, kindOf, h) => {
               const m = spot(c, side * (edge + back + D / 2));
+              floor.foot(lay(W, back), u, W, D, 1.7, 0.62, m[1] - 0.05);
               hits.push(block(m[0], m[2], p.h, W / 2, D / 2, kindOf, h));
             };
+          pile.floor = p.y;
           if (kd === 'sector') {
-            const W = 11 + r() * 1.7,
+            const W = Math.min(LW - 0.5, 11 + r() * 1.7),
               D = 11,
               B = 6.4,
               m = spot(c, side * (edge + B + D / 2));
             if (!free(m[0], m[2], 7.4)) continue;
-            house(pile, lay(W, B), u, W, D, r);
+            roof(c, side * (edge + B + 3), house(pile, lay(W, B), u, W, D, r), side, W);
             solidAt(W, D, B, 'a house', 12);
             fence(
               c,
@@ -628,13 +699,13 @@ export function createCity({ join, solidM, board, glowM, parked }) {
               m = spot(c, side * (edge + B + 5));
             if (!free(m[0], m[2], 5)) continue;
             const S = SHOPS[Math.floor(r() * SHOPS.length)];
-            shop(pile, lay(LW, B), u, LW, 9, r, S);
+            roof(c, side * (edge + B + 2.6), shop(pile, lay(LW, B), u, LW, 9, r, S), side, LW);
             solidAt(LW, 9, B, 'a shop', 8);
             const g = sign(S[0], LW - 0.3, 0.98, S[3], S[4], S[1]),
               f = spot(c, side * (edge + B - 0.12), 3.6);
             g.position.set(f[0], f[1], f[2]);
             g.rotation.y = -p.h + (side < 0 ? 0 : Math.PI);
-            G.add(g);
+            hang(g);
             /* a canvas awning */
             if (r() > 0.35) {
               const a = lay(LW, B - 1.5),
@@ -692,7 +763,7 @@ export function createCity({ join, solidM, board, glowM, parked }) {
               if (free(f[0], f[2], 5)) {
                 g.position.set(f[0], f[1], f[2]);
                 g.rotation.y = -p.h - Math.PI / 2 + side * 0.35;
-                G.add(g);
+                hang(g);
                 for (const e of [-3, 3]) {
                   const q = [f[0] + Math.cos(g.rotation.y) * e, p.y, f[2] - Math.sin(g.rotation.y) * e, p.h];
                   solidPut(cyl(0.13, 0.13, 6, 'y', 10).translate(0, 3, 0), 0x5b5f62, q);
@@ -713,6 +784,57 @@ export function createCity({ join, solidM, board, glowM, parked }) {
             q = hash(i * 7 + n * 3 + side);
           green[q > 0.62 ? 'fig' : 'neem'].push([a[0], a[1], a[2], i * 1.7 + n, k]);
           hits.push(circle(a[0], a[2], 0.24 * k + 0.05, 'a tree', 5));
+          floor.round([a[0], a[1] + 0.06, a[2], a[3]], 0.95 * k, 0.95 * k, 0, 0.62);
+        }
+      }
+      /* ---- what a street collects ---- */
+      if (kind !== 'highway' && kind !== 'elevated') {
+        /* iron lids in the road and gratings at its edge. They lie flat: nothing to hit */
+        for (let i = 0; i < 3; i++) {
+          const s = s0 + 9 + i * 34 + hash(n * 11 + i) * 14,
+            a = spot(s, (hash(n * 5 + i * 7) - 0.5) * half(s) * 1.2, 0.004);
+          solidPut(cyl(0.33, 0.33, 0.012, 'y', 18), 0x4a4742, a);
+          for (const t of [-0.12, 0, 0.12]) solidPut(slab(0.4 - Math.abs(t), 0.018, 0.035).translate(0, 0, t), 0x5d5953, a);
+          floor.round([a[0], a[1] + 0.004, a[2], a[3]], 0.5, 0.5, 0, 0.3);
+        }
+        for (const side of [-1, 1])
+          for (let i = 0; i < 3; i++) {
+            const s = s0 + 21 + i * 33 + side * 5,
+              a = spot(s, side * ((side < 0 ? half(s) : right(s)) - 0.24), 0.006);
+            solidPut(slab(0.86, 0.012, 0.36), 0x26241f, a);
+            for (let k = -3; k <= 3; k++) solidPut(slab(0.035, 0.012, 0.36).translate(k * 0.125, 0.008, 0), 0x6d675d, a);
+          }
+        /* on the footpath: a power box, or what is left over from building */
+        for (const side of [-1, 1]) {
+          const k = hash(n * 13 + side * 4),
+            s = s0 + 27 + hash(n * 3 + side) * 46,
+            a = spot(s, side * ((side < 0 ? half(s) : right(s)) + 2.1), 0.145);
+          if (!free(a[0], a[2], -3.8) || Math.abs(s - end) < 16 || hits.some(h => h.r && Math.hypot(h.x - a[0], h.z - a[2]) < 1.6))
+            continue;
+          if (k < 0.42) {
+            const green_ = k < 0.2 ? 0x5e7265 : 0x8d8f8a;
+            solidPut(slab(1.02, 0.16, 0.5).translate(0, 0.08, 0), 0x9b958a, a);
+            solidPut(slab(0.9, 1.15, 0.38).translate(0, 0.73, 0), green_, a);
+            solidPut(slab(0.98, 0.05, 0.46).translate(0, 1.33, 0), green_, a);
+            for (const x of [-0.2, 0.2]) solidPut(slab(0.36, 0.95, 0.02).translate(x, 0.73, -side * 0.2), k < 0.2 ? 0x526458 : 0x7d7f7a, a);
+            solidPut(slab(0.2, 0.2, 0.01).translate(-0.2, 0.95, -side * 0.215), 0xe0b322, a);
+            hits.push(block(a[0], a[2], a[3], 0.5, 0.24, 'a power box', 1.3));
+            floor.round([a[0], a[1] + 0.012, a[2], a[3]], 0.95, 0.6, 0, 0.7);
+          } else if (k < 0.72 && kind !== 'office') {
+            solidPut(new T.ConeGeometry(0.85, 0.5, 14, 2).translate(0, 0.24, 0), 0xa58e63, a);
+            const b = spot(s + 1.9, side * ((side < 0 ? half(s + 1.9) : right(s + 1.9)) + 2.05), 0.145);
+            for (let y = 0; y < 4; y++)
+              for (let x = 0; x < 4; x++)
+                solidPut(
+                  slab(0.225, 0.07, 0.44)
+                    .rotateY((hash(x + y * 5 + n) - 0.5) * 0.12)
+                    .translate((x - 1.5) * 0.235, 0.037 + y * 0.074, 0),
+                  [0x9c4a32, 0x8f4430, 0xa9553a][(x + y * 2) % 3],
+                  b,
+                );
+            floor.round([a[0], a[1] + 0.012, a[2], a[3]], 1.15, 1.15, 0, 0.55);
+            floor.round([b[0], b[1] + 0.012, b[2], b[3]], 0.75, 0.5, 0, 0.6);
+          }
         }
       }
       /* ---- power lines through the sectors: leaning poles, too many wires ---- */
@@ -730,6 +852,7 @@ export function createCity({ join, solidM, board, glowM, parked }) {
           solidPut(slab(0.08, 0.08, 1.5).translate(0, 7.1, 0), 0x55585a, a);
           solidPut(slab(0.08, 0.08, 1.1).translate(0, 6.6, 0), 0x55585a, a);
           hits.push(circle(a[0], a[2], 0.16, 'a power pole', 7));
+          floor.round([a[0], a[1] + 0.16, a[2], a[3]], 0.42, 0.42, 0, 0.5);
           for (let w = 0; w < 6; w++) {
             const y = 7.12 - (w > 3 ? 0.55 : 0) - (w === 5 ? 0.5 : 0),
               z = [-0.65, -0.25, 0.25, 0.65, -0.4, 0.4][w],
@@ -770,6 +893,7 @@ export function createCity({ join, solidM, board, glowM, parked }) {
           o = (x, z, y = 0.145) => [p.x + u[0] * x - Math.sin(p.h) * (bz - z), p.y + y, p.z + u[2] * x + Math.cos(p.h) * (bz - z)], // x along, z back from the kerb
           face = -p.h - Math.PI / 2, // looking at the road
           r = dice(end);
+        pile.floor = p.y;
         if (kindAt(end) === 'market') {
           const W = 9.9;
           for (let i = 0; i < 3; i++) shop(pile, o(-W / 2 + i * 3.3, 4.6, 0), u, 3.3, 9, r, ['', '', i === 1 ? 'food' : 'kirana']);
@@ -824,15 +948,20 @@ export function createCity({ join, solidM, board, glowM, parked }) {
         prop(G, 'moped', o(4.9, 1.1), -p.h - 0.6, 0x2d4a6b);
         for (const x of [-4.3, 4.9]) hits.push(circle(...(q => [q[0], q[2]])(o(x, 1.05)), 0.7, 'a parked scooter', 1.1));
         /* a string of bulbs */
-        for (let i = 0; i < 17; i++)
-          put(glow, new T.SphereGeometry(0.045, 8, 6), [...o(-4 + i * 0.5, cz - 0.6, 2.72 - Math.sin((i / 16) * Math.PI) * 0.28), p.h]);
+        for (let i = 0; i < 17; i++) {
+          const q = o(-4 + i * 0.5, cz - 0.6, 2.72 - Math.sin((i / 16) * Math.PI) * 0.28);
+          put(glow, new T.SphereGeometry(0.045, 8, 6), [...q, p.h]);
+          if (i % 2 === 0) (G.userData.lamps ??= []).push([...q, 0.3, 0.55]);
+        }
       }
 
       /* ---- into the scene ---- */
+      for (const [m, list] of hung) G.add(new T.Mesh(mergeGeometries(list, false), m));
       for (const [m, list] of flat) {
         const q = new T.Mesh(mergeGeometries(list, false), m);
         q.receiveShadow = true;
         q.castShadow = m === L.conc;
+        if (m !== L.conc) down(q); // kerbs and the flyover stand up, so the road can mirror them
         G.add(q);
       }
       const w = pile.mesh(L.wall);
@@ -843,17 +972,12 @@ export function createCity({ join, solidM, board, glowM, parked }) {
         G.add(q);
       }
       if (glow.length) G.add(new T.Mesh(mergeGeometries(glow, false), glowM));
-      if (pools.length) {
-        const q = new T.Mesh(mergeGeometries(pools, false), poolM);
-        q.renderOrder = 2;
-        G.add(q);
-      }
       if (wires.length) {
         const g = new T.BufferGeometry();
         g.setAttribute('position', new T.Float32BufferAttribute(wires, 3));
         G.add(new T.LineSegments(g, wireM));
       }
-      for (const k in green) if (green[k].length) plant(G, k, green[k]);
+      for (const k in green) if (green[k].length) plant(G, k, green[k], shine);
       /* cars left half on the footpath, as they are */
       const ok = [];
       for (const [s, off, r, turn] of cars) {
@@ -863,7 +987,15 @@ export function createCity({ join, solidM, board, glowM, parked }) {
           continue;
         ok.push({ a, r, turn: -a[3] + turn + (r - 0.5) * 0.08 });
       }
-      for (const { a, turn } of ok) hits.push(block(a[0], a[2], -turn, 1.9, 0.84, 'a parked car', 1.45));
+      for (const { a, turn } of ok) {
+        hits.push(block(a[0], a[2], -turn, 1.9, 0.84, 'a parked car', 1.45));
+        floor.round([a[0], a[1] + 0.012, a[2], -turn], 2.7, 1.45, 0, 1);
+      }
+      const lie = floor.mesh();
+      if (lie) {
+        down(lie);
+        G.add(lie);
+      }
       if (ok.length) parked(G, ok);
       return hits;
     },

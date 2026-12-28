@@ -7,6 +7,7 @@ import { buildDrivetrain, cushDrive } from './drivetrain.js';
 import { DRIVE } from '../../data/drivetrain.js';
 import { BIKES } from '../../data/bikes.js';
 import { addNames } from '../names.js';
+import { grain } from './grain.js';
 import { flake, FINISH, ZONES } from './paint.js';
 import {
   V,
@@ -271,6 +272,7 @@ function materials(id0) {
   m.caliper = m.black.clone();
   for (const k of ['paint', 'panel', 'guard']) flake(m[k]);
   for (const k in m) m[k].name = k;
+  for (const k in m) grain(m[k]);
   m.stitch.side = T.DoubleSide;
   m.paint.side = m.panel.side = m.guard.side = T.DoubleSide;
   m.accent.side = T.DoubleSide;

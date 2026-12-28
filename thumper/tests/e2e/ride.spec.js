@@ -19,7 +19,7 @@ test('ride: pull away, brake, stop, and leave without a trace', async ({ page })
   await page.locator('#go').click();
   const during = await page.evaluate(() => __count.listeners);
   await go(page, 'manual');
-  expect(await page.evaluate(() => ({ on: __t.RD.on, fewer: __count.listeners }))).toEqual({ on: false, fewer: during - 3 });
+  expect(await page.evaluate(() => ({ on: __t.RD.on, fewer: __count.listeners }))).toEqual({ on: false, fewer: during - 7 });
   clean(errors);
 });
 
@@ -64,6 +64,66 @@ test('ride: buttons work by touch', async ({ page, isMobile }) => {
     expect(q.x, s).toBeGreaterThanOrEqual(0);
     expect(q.x + q.width, s).toBeLessThanOrEqual(page.viewportSize().width);
   }
+  clean(errors);
+});
+
+test('ride: a phone that is turned, called or put away lets go of the throttle', async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  const errors = await open(page, { hash: 'ride' });
+  await page.locator('#go').click();
+  const thr = page.locator('[data-p=thr]');
+  for (const [target, type] of [
+    ['window', 'blur'],
+    ['window', 'orientationchange'],
+    ['document', 'visibilitychange'],
+  ]) {
+    await thr.dispatchEvent('pointerdown', { pointerId: 3 });
+    await page.locator('#r-str').dispatchEvent('pointerdown', { pointerId: 4, clientX: 60 });
+    await page.locator('#r-str').dispatchEvent('pointermove', { pointerId: 4, clientX: 120 });
+    expect(await page.evaluate(() => [__t.RD.inp.thr, __t.RD.inp.str > 0.2])).toEqual([1, true]);
+    await page.evaluate(([t, e]) => window[t === 'window' ? 'self' : 'document'].dispatchEvent(new Event(e)), [target, type]);
+    expect(await page.evaluate(() => [__t.RD.inp.thr, __t.RD.inp.str]), type).toEqual([0, 0]);
+  }
+  clean(errors);
+});
+
+test('ride: every control is on the screen, upright and on its side, clear of the corners', async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  const errors = await open(page, { hash: 'ride' });
+  await page.locator('#go').click();
+  const cdp = await page.context().newCDPSession(page);
+  for (const [size, insets] of [
+    [{ width: 393, height: 660 }, { bottom: 34 }],
+    [
+      { width: 734, height: 343 },
+      { left: 59, right: 59, bottom: 21 },
+    ],
+    [{ width: 568, height: 270 }, {}],
+  ]) {
+    await page.setViewportSize(size);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets });
+    const q = await page.evaluate(() =>
+      ['.spd', '.gear', '#r-cam', '#r-gear', '#r-end', '#r-str', '#p-up', '#p-dn', '[data-p=brk]', '[data-p=thr]'].map(s => {
+        const r = document.querySelector(s).getBoundingClientRect();
+        return [s, r.left, r.top, r.right, r.bottom];
+      }),
+    );
+    for (const [s, l, t, r, b] of q) {
+      const at = `${s} at ${size.width} by ${size.height}`;
+      expect(l, at).toBeGreaterThanOrEqual(insets.left || 0);
+      expect(t, at).toBeGreaterThanOrEqual(0);
+      expect(r, at).toBeLessThanOrEqual(size.width - (insets.right || 0));
+      expect(b, at).toBeLessThanOrEqual(size.height - (insets.bottom || 0));
+    }
+    /* and none lies on another */
+    const box = Object.fromEntries(q.map(([s, ...r]) => [s, r])),
+      over = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3],
+      k = Object.keys(box);
+    const hits = k.flatMap((a, i) => k.slice(i + 1).map(b => [a, b])).filter(([a, b]) => over(box[a], box[b]));
+    expect(hits, `${size.width} by ${size.height}`).toEqual([]);
+  }
+  await page.locator('#r-end').click();
+  await expect(page.locator('.top')).toBeVisible();
   clean(errors);
 });
 

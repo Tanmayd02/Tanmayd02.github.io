@@ -1,7 +1,7 @@
 {
   "name": "thumper",
   "private": true,
-  "version": "2.0.0-m5",
+  "version": "2.0.0-m6",
   "description": "Interactive motorcycle site: eight 3D bikes to pull apart, sit on, ride and hear.",
   "type": "module",
   "engines": {

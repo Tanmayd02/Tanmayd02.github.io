@@ -1,5 +1,8 @@
 import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+
+const { version } = JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8'));
 
 /* The source page is src/index.html. scripts/build.js builds into .build/ and then copies the result to
    thumper/index.html and thumper/assets/, because GitHub Pages serves this branch as it is. Paths are relative, so the same build also works in a
@@ -8,6 +11,7 @@ export default defineConfig({
   root: 'src',
   base: './',
   publicDir: false,
+  define: { __VERSION__: JSON.stringify(version) },
   assetsInclude: ['**/*.glb'],
   resolve: {
     alias: {

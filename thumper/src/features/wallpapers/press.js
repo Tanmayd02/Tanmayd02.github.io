@@ -1,7 +1,8 @@
 /* Wallpaper press: composes a 2D backdrop with a fresh render at the exact pixel size asked for. */
 import * as T from 'three';
 import * as S from '../../core/stage.js';
-import { bike, paints } from '../../models/bikes.js';
+import { bike, paints, showing } from '../../models/bikes.js';
+import { rest } from '../../core/rest.js';
 import { BIKES } from '../../data/bikes.js';
 export const FORMATS = {
   phone: ['Phone', 1290, 2796],
@@ -44,12 +45,23 @@ const shade = c => {
   return { field: f, deep: '#' + k.getHexString() };
 };
 let scene, cam, ortho, key, fl, rim;
+/* pictures come in bursts. A moment after the last one, the bikes and the backdrop leave the graphics card */
+let later = 0;
+const letGo = () => {
+  clearTimeout(later);
+  later = setTimeout(() => {
+    showing('press', null);
+    rest(scene);
+  }, 900);
+};
 export function press(id, sc, w, h, o = {}) {
   S.init();
   if (!S.R) return null;
   const B = paints[id] ? { ...BIKES[id], ...shade(paints[id].color) } : BIKES[id],
     b = bike(id),
     c = document.createElement('canvas');
+  showing('press', id);
+  letGo();
   c.width = w;
   c.height = h;
   const x = c.getContext('2d'),

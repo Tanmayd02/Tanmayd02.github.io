@@ -7,6 +7,7 @@ An interactive garage built around the Honda CB350RS (Rebel Red), Royal Enfield 
 - **Sit on it:** riding position worked out from your height.
 - **Ride:** first-person simulator using each bike's torque, gearing, weight and suspension travel. You steer, change gear and stop yourself, and you can crash. An easy setting holds the lane for you. A chai run through Gurgaon on real road shapes, from Sector 32, Sector 39 or Cyber City to Sector 31 market or Shri Ram Dhaba on Sohna Road. Three more roads, four times of day, monsoon and traffic.
 - **Sound:** engine notes synthesised from real firing orders, plus a guess-the-engine game.
+- **Graphics:** three levels of quality and an automatic one, and a speed test for your own phone or laptop.
 - **Which bike are you?**, 24 more bikes, sales figures, manual lookup, service planner, history and wallpapers.
 
 ## Work on it
@@ -30,7 +31,7 @@ Needs Node 22.12 or newer.
 
 **To publish:** run `npm run verify`, commit everything including `index.html` and `assets/`, and push to `main`. **To undo a release:** `git revert` that commit and push.
 
-Edit only `src/`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/STATUS.md](docs/STATUS.md).
+Edit only `src/`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/STATUS.md](docs/STATUS.md) and [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 The free-form manual Q&A uses Claude when the site is opened as a Claude artifact. Anywhere else it answers from the stored manual data in `src/data`.
 

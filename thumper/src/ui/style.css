@@ -22,7 +22,15 @@
   --mark: #e4525a;
   --amber: #e8a33d;
   --bad: #f0787c;
-  --gut: max(4vw, 16px, calc((100vw - 1320px) / 2));
+  /* also clear of a phone's rounded corners and camera when it lies on its side */
+  --gut: max(
+    4vw,
+    16px,
+    calc((100vw - 1320px) / 2),
+    calc(env(safe-area-inset-left, 0px) + 8px),
+    calc(env(safe-area-inset-right, 0px) + 8px)
+  );
+  --low: env(safe-area-inset-bottom, 0px);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 * {
@@ -422,8 +430,13 @@ input[type='range']::-moz-range-thumb {
   touch-action: pan-y;
   outline: 0;
 }
+.stage.lost::after {
+  content: 'The 3D picture stopped. Reload the page to bring it back';
+}
 .stage.nogl::after {
   content: "This browser can't draw 3D here. The rest of the page still works";
+}
+.stage:is(.nogl, .lost)::after {
   position: absolute;
   inset: 0;
   display: grid;
@@ -3064,5 +3077,197 @@ details ul {
   }
   .ride .setup .seg {
     gap: 4px 16px;
+  }
+}
+
+/* ---------- riding on a phone ----------
+   The ride takes the whole screen, clear of the camera, the corners and the home bar. */
+@media (pointer: coarse) {
+  body.riding {
+    overflow: hidden;
+  }
+  body.riding :is(.top, .band, .foot) {
+    display: none;
+  }
+  body.riding .ride {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  body.riding :is(.spd, .gear, .meters, .acts, .hud .nav, .hud .mini) {
+    margin-top: env(safe-area-inset-top, 0px);
+  }
+  .pad {
+    bottom: calc(20px + var(--low));
+  }
+}
+/* a phone on its side: speed on the left, buttons on the right, nothing in the middle of the road */
+@media (max-height: 500px) and (orientation: landscape) {
+  .ride {
+    min-height: 0;
+  }
+  .ride .setup {
+    display: block;
+    overflow-y: auto;
+    background: #111112b3;
+  }
+  .ride .setup > * + * {
+    margin-top: 16px;
+  }
+  .spd {
+    top: 12px;
+    font-size: 44px;
+  }
+  .gear {
+    top: 60px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .hud .mini {
+    left: calc(var(--gut) + 168px);
+    top: 12px;
+    width: 88px;
+  }
+  .hud .meters {
+    display: none;
+  }
+  .acts {
+    left: auto;
+    right: var(--gut);
+    top: 12px;
+    translate: none;
+  }
+  .hud .nav {
+    left: auto;
+    right: var(--gut);
+    top: 64px;
+    transform: none;
+    font-size: 14px;
+  }
+  .pad {
+    bottom: calc(12px + var(--low));
+  }
+  .pad .go {
+    min-height: 112px;
+  }
+  .pad button {
+    min-height: 64px;
+  }
+  .steer {
+    height: 64px;
+  }
+  .steer i {
+    top: 8px;
+    height: 48px;
+  }
+  .fallen {
+    bottom: calc(16px + var(--low));
+    padding: 16px 20px;
+  }
+  .fallen h2 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .fallen p {
+    margin-bottom: 12px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .garage .view {
+    height: calc(100svh - 56px);
+  }
+  .title h1 {
+    font-size: 44px;
+  }
+  .gmeta > div:nth-child(n + 3) {
+    display: none; /* there is room for two; the rest is under Figures */
+  }
+  .fallen {
+    max-width: 360px;
+  }
+}
+
+/* ---------- graphics ---------- */
+.levels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+.levels button {
+  text-align: left;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--hair2);
+  background: var(--card);
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  transition: border-color 0.15s var(--ease);
+}
+.levels button:hover {
+  border-color: var(--soft);
+}
+.levels button[aria-pressed='true'] {
+  border-color: var(--amber);
+}
+.levels b {
+  font-weight: 500;
+  font-size: 18px;
+}
+.levels small {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--soft);
+}
+.speed {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 880px;
+  margin-top: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.speed :is(th, td) {
+  text-align: left;
+  font-weight: 400;
+  padding: 10px 16px 10px 0;
+  border-top: 1px solid var(--hair);
+}
+.speed thead th {
+  border-top: 0;
+  color: var(--soft);
+  font-size: 14px;
+}
+.speed .slow {
+  color: var(--bad);
+}
+.scroll {
+  overflow-x: auto;
+}
+.testing {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: calc(16px + var(--low));
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 12px 12px 20px;
+  border-radius: 12px;
+  background: #111112f2;
+  border: 1px solid var(--hair2);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .levels {
+    grid-template-columns: 1fr 1fr;
   }
 }

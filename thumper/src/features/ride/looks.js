@@ -1,15 +1,16 @@
 /* Pictures and materials for the ride. Everything here is shared by all roads and made once.
    The pictures are our own, made by tools/ride. Until they arrive, plain colours stand in. */
 import * as T from 'three';
+import { clamp } from '../../models/procedural/kit.js';
 import { coarse } from '../../core/renderer.js';
+import { quality } from '../../app/graphics.js';
+import { now, night, pond, wet } from './air.js';
 import RECTS from '../../assets/ride/walls.json';
 
 const URLS = import.meta.glob('../../assets/ride/*.webp', { eager: true, query: '?url', import: 'default' }),
   url = n => URLS[`../../assets/ride/${n}.webp`];
 export { RECTS };
-export const now = { value: 0 }, // seconds, for the wind
-  night = { value: 0 }, // 0 day, 1 night
-  wet = { value: 0 };
+export { now, night, wet };
 
 let waiting = 0,
   told = [];
@@ -18,8 +19,10 @@ const done = () => {
 };
 export const settled = () => (waiting ? new Promise(r => told.push(r)) : Promise.resolve());
 
-/* a picture that starts as one flat colour. Phones get it at half size: a quarter of the memory */
-function pic(name, { data = false, repeat = true, half = coarse, flat = [150, 146, 138, 255], aniso = 8 } = {}) {
+/* A picture that starts as one flat colour. The large ones come at half size, a quarter of the memory, unless the
+   quality level asks for all of it. Changing the level loads them again. */
+const large = [];
+function pic(name, { data = false, repeat = true, half = true, flat = [150, 146, 138, 255], aniso = 8 } = {}) {
   const c = document.createElement('canvas');
   c.width = c.height = 1;
   const t = new T.Texture(c);
@@ -29,24 +32,40 @@ function pic(name, { data = false, repeat = true, half = coarse, flat = [150, 14
   t.wrapS = t.wrapT = repeat ? T.RepeatWrapping : T.ClampToEdgeWrapping;
   t.anisotropy = coarse ? Math.min(4, aniso) : aniso;
   t.needsUpdate = true;
-  waiting++;
-  const im = new Image();
-  im.onload = () => {
-    let src = im;
-    if (half && im.width > 600) {
-      src = document.createElement('canvas');
-      src.width = im.width / 2;
-      src.height = im.height / 2;
-      src.getContext('2d').drawImage(im, 0, 0, src.width, src.height);
-    }
-    t.dispose(); // the size changes, so the graphics card needs a new one
-    t.image = src;
-    t.needsUpdate = true;
-    done();
+  let turn = 0;
+  const load = () => {
+    const mine = ++turn,
+      small = half && quality.get('small'),
+      im = new Image();
+    waiting++;
+    im.onload = () => {
+      if (mine !== turn) return done(); // the level changed again on the way
+      let src = im;
+      if (small && im.width > 600) {
+        src = document.createElement('canvas');
+        src.width = im.width / 2;
+        src.height = im.height / 2;
+        src.getContext('2d').drawImage(im, 0, 0, src.width, src.height);
+      }
+      t.dispose(); // the size changes, so the graphics card needs a new one
+      t.image = src;
+      t.needsUpdate = true;
+      done();
+    };
+    im.onerror = done;
+    im.src = url(name);
   };
-  im.onerror = done;
-  im.src = url(name);
+  load();
+  if (half) large.push(load);
   return t;
+}
+{
+  let was = quality.get('small');
+  quality.onChange(() => {
+    if (was === quality.get('small')) return;
+    was = !was;
+    large.forEach(f => f());
+  });
 }
 const patch = (m, key, f) => {
   m.onBeforeCompile = f;
@@ -68,6 +87,9 @@ export function looks() {
     walls = pic('walls', { repeat: false, flat: [176, 168, 154, 255] }),
     lit = pic('walls-lit', { repeat: false, flat: [0, 0, 0, 255], aniso: 2 }),
     leaves = pic('leaves', { repeat: false, flat: [60, 80, 40, 0] });
+  /* Safari, and every phone, loses the colour of see-through dots, which left a black line round each leaf. So the picture
+     goes to the graphics card multiplied by its alpha, everywhere, and the shader divides it out again */
+  leaves.premultiplyAlpha = true;
 
   /* tarmac: two sizes of the same stone so it never lines up, then what traffic did to it */
   const laid = (map, track) =>
@@ -79,13 +101,39 @@ export function looks() {
       s => {
         s.uniforms.wear = { value: wear };
         s.uniforms.wetness = wet;
+        Object.assign(s.uniforms, { pondMap: pond.map, pondMatrix: pond.matrix, pondPoint: pond.point, pondOn: pond.on });
         s.vertexShader = s.vertexShader
-          .replace('#include <common>', '#include <common>\nattribute vec2 lane;\nvarying vec2 vLane;')
-          .replace('#include <uv_vertex>', '#include <uv_vertex>\nvLane = lane;');
+          .replace('#include <common>', '#include <common>\nattribute vec2 lane;\nvarying vec2 vLane;\nvarying vec3 vGround;')
+          .replace('#include <uv_vertex>', '#include <uv_vertex>\nvLane = lane;\nvGround = ( modelMatrix * vec4( position, 1.0 ) ).xyz;');
         s.fragmentShader = s.fragmentShader
           .replace(
             '#include <common>',
-            '#include <common>\nvarying vec2 vLane;\nuniform sampler2D wear;\nuniform float wetness;\nfloat worn, pool;',
+            `#include <common>
+varying vec2 vLane; varying vec3 vGround;
+uniform sampler2D wear; uniform float wetness;
+float worn, pool;
+#ifdef POND
+uniform sampler2D pondMap; uniform mat4 pondMatrix; uniform vec3 pondPoint; uniform float pondOn;
+#endif`,
+          )
+          /* the shine of the road looks up the street instead of the sky. Water in a hollow is a mirror; wet stone breaks
+             the picture up and draws every lamp out towards you */
+          .replace(
+            '#include <lights_fragment_maps>',
+            `#include <lights_fragment_maps>
+#if defined( POND ) && defined( RE_IndirectSpecular )
+{
+  vec4 at_ = pondMatrix * vec4( vGround, 1.0 );
+  float near_ = pondOn * wetness * ( 1.0 - smoothstep( 45.0, 110.0, distance( vGround, pondPoint ) ) );
+  if ( near_ > 0.0 && at_.w > 0.0 ) {
+    float rough_ = 1.0 - pool;
+    vec2 spot_ = at_.xy / at_.w + ( normal - nonPerturbedNormal ).xy * vec2( 0.05, 0.09 ) * rough_;
+    vec3 sum_ = vec3( 0.0 );
+    for ( int i = 0; i < 7; i ++ ) sum_ += textureLod( pondMap, spot_ + vec2( 0.0, ( float( i ) - 3.0 ) * 0.017 * rough_ ), 2.6 * rough_ ).rgb;
+    radiance = mix( radiance, sum_ / 7.0 * 1.5, near_ );
+  }
+}
+#endif`,
           )
           .replace(
             '#include <map_fragment>',
@@ -112,7 +160,8 @@ export function looks() {
           );
       },
     );
-  /* houses, shops and towers. aux: how lit this piece is at night, how much it mirrors */
+  /* houses, shops and towers. aux: how lit this piece is at night, how much it mirrors, height above the ground, light from
+     street lamps. The last two are baked: what the ground hides from the sky, and what a lamp reaches */
   const wall = patch(
     new T.MeshStandardMaterial({
       map: walls,
@@ -127,13 +176,36 @@ export function looks() {
     s => {
       s.uniforms.night = night;
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec2 aux;\nvarying vec2 vAux;')
-        .replace('#include <uv_vertex>', '#include <uv_vertex>\nvAux = aux;');
+        .replace('#include <common>', '#include <common>\nattribute vec4 aux;\nvarying vec4 vAux;\nvarying vec3 vSpot;')
+        .replace('#include <uv_vertex>', '#include <uv_vertex>\nvAux = aux * 2.0;\nvSpot = position;');
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec2 vAux;\nuniform float night;')
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying vec4 vAux; varying vec3 vSpot; uniform float night;
+float wHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float wNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(wHash(i), wHash(i + vec2(1, 0)), f.x), mix(wHash(i + vec2(0, 1)), wHash(i + 1.), f.x), f.y); }`,
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+/* less sky near the ground, and what rain splashes up */
+diffuseColor.rgb *= mix(vec3(.52, .48, .43), vec3(1.), smoothstep(-.15, 1.25, vAux.z));
+#ifdef WEATHER
+{
+  float along_ = vSpot.x + vSpot.z;
+  float patch_ = wNoise(vec2(along_ * .35, vSpot.y * .3));
+  float run_ = wNoise(vec2(along_ * 2.6, vSpot.y * .22));
+  diffuseColor.rgb *= mix(1., (.86 + .22 * patch_) * (.9 + .16 * run_), 1. - vAux.y);
+}
+#endif`,
+        )
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.07, vAux.y);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.62 * vAux.y;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vAux.x * night;');
+        .replace(
+          '#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance = totalEmissiveRadiance * vAux.x * night + diffuseColor.rgb * vec3(1., .67, .37) * vAux.w * night;',
+        );
     },
   );
   const sway = `
@@ -144,8 +216,20 @@ export function looks() {
   const wind = s => {
     s.uniforms.now = now;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float now;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n' + sway + '\n#endif');
+      .replace('#include <common>', '#include <common>\nuniform float now;\nvarying float vShine;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n' + sway + '\n#endif')
+      /* the colour of an instance is not a colour here: it is how much light the street lamps throw on this tree */
+      .replace(
+        '#include <color_vertex>',
+        'vColor = color;\nvShine = 0.0;\n#ifdef USE_INSTANCING_COLOR\nvShine = instanceColor.r * (0.5 + 0.12 * position.y);\n#endif',
+      );
+    s.uniforms.night = night;
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vShine;\nuniform float night;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.67, 0.37) * vShine * night;',
+      );
   };
   const leaf = patch(
     new T.MeshStandardMaterial({ map: leaves, color: 0xc3cba6, alphaTest: 0.42, side: T.DoubleSide, vertexColors: true, roughness: 0.75 }),
@@ -154,6 +238,10 @@ export function looks() {
       wind(s);
       /* the same soft light on both faces of a card, and a little sun shining through */
       s.fragmentShader = s.fragmentShader
+        .replace(
+          '#include <map_fragment>',
+          'vec4 cut_ = texture2D(map, vMapUv);\ndiffuseColor *= vec4(min(cut_.rgb / max(cut_.a, 0.04), vec3(1.0)), cut_.a);',
+        )
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;')
         .replace(
           '#include <alphatest_fragment>',
@@ -178,11 +266,21 @@ export function looks() {
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     }),
-    path: new T.MeshStandardMaterial({ map: paver, normalMap: paverN, roughness: 0.95 }),
+    path: new T.MeshStandardMaterial({ map: paver, normalMap: paverN, roughness: 0.95, vertexColors: true }),
     conc: new T.MeshStandardMaterial({ map: concrete, vertexColors: true, roughness: 0.92 }),
     earthy: new T.MeshStandardMaterial({ map: earth, roughness: 1, color: 0xd8dcb8 }),
     bark: patch(new T.MeshStandardMaterial({ map: concrete, vertexColors: true, roughness: 1 }), 'ride-bark', wind),
   };
+  const weather = () => {
+    const on = quality.level !== 'performance';
+    if (on === 'WEATHER' in (wall.defines || {})) return;
+    wall.defines = on
+      ? { ...wall.defines, WEATHER: '' }
+      : Object.fromEntries(Object.entries(wall.defines).filter(([k]) => k !== 'WEATHER'));
+    wall.needsUpdate = true;
+  };
+  weather();
+  quality.onChange(weather);
   return L;
 }
 
@@ -194,6 +292,8 @@ export class Pile {
   C = [];
   A = [];
   I = [];
+  floor = 0; // the ground where the next pieces stand
+  lamp = null; // (x, y, z, normal) -> how much light the street lamps throw there
   /* p: bottom left corner seen from the front, u: unit vector to the right, v: up or away. w, h in metres */
   quad(p, u, v, w, h, tile, col = [1, 1, 1], { lit = 0, gloss = 0, crop = null, flip = false } = {}) {
     const R = RECTS[tile] || RECTS.concrete,
@@ -213,7 +313,13 @@ export class Pile {
       this.N.push(nx, ny, nz);
       this.U.push(R[0] + R[2] * (i ? c : a), R[1] + R[3] * (j ? d : b));
       this.C.push(...col);
-      this.A.push(lit, gloss);
+      const n = this.P.length;
+      this.A.push(
+        lit,
+        gloss,
+        this.P[n - 2] - this.floor,
+        this.lamp ? this.lamp(this.P[n - 3], this.P[n - 2], this.P[n - 1], nx, ny, nz) : 0,
+      );
     }
     this.I.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
@@ -268,7 +374,8 @@ export class Pile {
     f('normal', this.N, 3);
     f('uv', this.U, 2);
     f('color', this.C, 3);
-    f('aux', this.A, 2);
+    /* four small numbers per corner, in bytes: 0 to 2 in 256 steps */
+    g.setAttribute('aux', new T.Uint8BufferAttribute(new Uint8Array(this.A.map(v => clamp(v, 0, 2) * 127.5)), 4, true));
     g.setIndex(this.I);
     const q = new T.Mesh(g, m);
     q.castShadow = q.receiveShadow = true;
@@ -402,8 +509,8 @@ export function tree(kind, seed = 0) {
   };
   return (TREES[id] = { leaf: geo(P, N, U, C, I), wood: wood[0].length ? geo(...wood) : null, trunk: K.h * 0.022 + 0.06 });
 }
-/* plants a list of [x, y, z, turn, size] as few instanced meshes */
-export function plant(G, kind, list) {
+/* plants a list of [x, y, z, turn, size] as few instanced meshes. shine: (x, y, z) -> light from street lamps, at night */
+export function plant(G, kind, list, shine) {
   const { leaf, bark } = looks(),
     mt = new T.Matrix4(),
     qt = new T.Quaternion(),
@@ -420,9 +527,59 @@ export function plant(G, kind, list) {
     list.forEach(([x, y, z, a, k], i) =>
       im.setMatrixAt(i, mt.compose(new T.Vector3(x, y, z), qt.setFromAxisAngle(up, a), new T.Vector3(k, k, k))),
     );
+    if (shine)
+      list.forEach(([x, y, z, , k], i) => im.setColorAt(i, tone.setRGB(shine(x, y + (kind === 'shrub' ? 0.8 : 4.5) * k, z), 0, 0)));
     im.castShadow = im.receiveShadow = true;
     G.add(im);
+    (G.userData.herd ??= []).push({ im, close: true });
   }
+}
+const tone = new T.Color();
+/* Past the reach of shadows, everything of one shape along the whole road is drawn at once.
+   Each stretch lists its own in userData.herd: { im, close } where close says whether it also shows itself nearby. */
+export function createHerd(world) {
+  const pools = new Map();
+  let was = '';
+  return function gather(chunks, near) {
+    const is = [...chunks].map(([k, G]) => k + ':' + G.id + (near(k) ? 'n' : 'f')).join();
+    if (is === was) return;
+    was = is;
+    const lists = new Map();
+    chunks.forEach((G, k) => {
+      const n = near(k);
+      for (const { im, close } of G.userData.herd || []) {
+        im.visible = n && close;
+        if (n) continue;
+        const key = im.geometry.uuid + im.material.uuid;
+        lists.has(key) ? lists.get(key).push(im) : lists.set(key, [im]);
+      }
+    });
+    for (const [key, p] of pools) if (!lists.has(key)) p.visible = false;
+    for (const [key, list] of lists) {
+      const n = list.reduce((s, im) => s + im.count, 0);
+      let p = pools.get(key);
+      if (!p || p.instanceMatrix.count < n || !p.instanceColor !== !list[0].instanceColor) {
+        if (p) (world.remove(p), p.dispose());
+        p = new T.InstancedMesh(list[0].geometry, list[0].material, Math.ceil(n * 1.3));
+        if (list[0].instanceColor) p.setColorAt(0, new T.Color());
+        p.receiveShadow = true;
+        p.userData.shared = true;
+        pools.set(key, p);
+        world.add(p);
+      }
+      let at = 0;
+      for (const im of list) {
+        p.instanceMatrix.array.set(im.instanceMatrix.array.subarray(0, im.count * 16), at * 16);
+        if (p.instanceColor) p.instanceColor.array.set(im.instanceColor.array.subarray(0, im.count * 3), at * 3);
+        at += im.count;
+      }
+      p.count = n;
+      p.visible = true;
+      p.instanceMatrix.needsUpdate = true;
+      if (p.instanceColor) p.instanceColor.needsUpdate = true;
+      p.boundingSphere = p.boundingBox = null;
+    }
+  };
 }
 
 /* ---------- sky ---------- */

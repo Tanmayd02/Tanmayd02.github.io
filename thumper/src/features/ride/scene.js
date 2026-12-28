@@ -1,22 +1,28 @@
 /* First-person ride. Path is generated as you go; the bike's numbers decide how it feels. */
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { bike, ready, showing } from '../../models/bikes.js';
+import { bike, onChange, ready, showing } from '../../models/bikes.js';
+import { gang, join as joinBike } from '../../models/join.js';
 import { buildRider, drawDial } from '../../models/procedural/models.js';
 import { BIKES } from '../../data/bikes.js';
 import { machine } from '../../physics/machine.js';
 import { lerp, clamp, fuse, box, cyl } from '../../models/procedural/kit.js';
 import * as S from '../../core/stage.js';
+import { quality } from '../../app/graphics.js';
 import * as A from '../../audio/engine.js';
 import { PATHS, TO } from '../../data/gurgaon.js';
 import { layRoad, widthAt, zoneAt } from './roads.js';
 import { createCity, DIVIDED, farSide } from './city.js';
 import { GRIP, TRACTION, WET, createHandling, follow, locate } from './handling.js';
 import { HURT, block, circle, strike } from './solids.js';
-import { looks, night, now, plant, settled, sky as skyPic, wet as wetness } from './looks.js';
+import { createHerd, looks, night, now, plant, settled, sky as skyPic, wet as wetness } from './looks.js';
 import { ribbon } from './ribbon.js';
 import * as Traffic from './traffic.js';
 import { createFall } from './fall.js';
+import { createGlows } from './glow.js';
+import { createUnder } from './ground.js';
+import { createPond, flat, GROUND } from './pond.js';
+import { blurWheels } from '../../models/spin.js';
 
 export const ROUTES = {
   ghat: {
@@ -143,13 +149,13 @@ export const TIMES = {
   },
   night: {
     name: 'Night',
-    top: 0x0a0d16,
-    low: 0x2b2a30,
-    fog: 0x17171d,
+    top: 0x0c1020,
+    low: 0x3a3338,
+    fog: 0x1e1b20,
     sun: 0x8fa6d6,
-    si: 0.9,
-    amb: 2.4,
-    env: 1.6,
+    si: 1.3,
+    amb: 3.6,
+    env: 2.4,
     el: 0.8,
     az: 2,
     night: 1,
@@ -188,17 +194,34 @@ export function Ride(hud) {
     sun = new T.DirectionalLight(0xffffff, 2);
   sun.castShadow = true;
   /* wide enough for the shade of a house across the street */
-  const REACH = S.coarse ? 24 : 36,
-    MAP = S.coarse ? 1536 : 2560;
-  sun.shadow.mapSize.set(MAP, MAP);
-  Object.assign(sun.shadow.camera, { left: -REACH, right: REACH, top: REACH, bottom: -REACH, near: 1, far: 190 });
+  let [MAP, REACH] = quality.get('sun');
+  const shade = () => {
+    [MAP, REACH] = quality.get('sun');
+    sun.shadow.mapSize.set(MAP, MAP);
+    Object.assign(sun.shadow.camera, { left: -REACH, right: REACH, top: REACH, bottom: -REACH, near: 1, far: 190 });
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.map?.dispose();
+    sun.shadow.map = null;
+  };
+  shade();
+  quality.onChange(shade);
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.05;
   scene.add(hemi, sun, sun.target);
-  const beam = new T.SpotLight(0xfff0d8, 0, 110, 0.56, 0.95, 1.0);
+  const beam = new T.SpotLight(0xfff0d8, 0, 110, 0.56, 0.95, 0.6);
   rig.add(beam, beam.target);
   beam.position.set(0.72, 0.88, 0);
-  beam.target.position.set(14, -0.9, 0);
+  beam.target.position.set(14, -0.3, 0);
+  /* one light that is always at the nearest street lamp. A light per lamp would cost every pixel of every surface */
+  const street = new T.PointLight(0xffbe82, 0, 30, 1.6);
+  street.visible = false;
+  scene.add(street);
+  const glows = createGlows(scene),
+    under = createUnder(scene),
+    pond = createPond(scene, looks);
+  flat(under.mesh);
+  camera.layers.enable(GROUND);
+  quality.onChange(() => pond.set(wetness.value > 0));
   const skyC = document.createElement('canvas');
   skyC.width = 4;
   skyC.height = 256;
@@ -274,7 +297,12 @@ export function Ride(hud) {
     road = null, // laid out when the city is chosen
     STALL = 20 + GOAL,
     town = null,
-    envs = {};
+    env = null, // what paint and chrome mirror
+    one = null, // the bike's pieces, joined for the road
+    wheels = null, // they blur when they turn fast
+    back = null, // takes the bike off its own layer
+    limbs = null, // the rider's, drawn as one list
+    cold = true; // another hour or weather: every material has to be prepared again
   const st = {
     s: 20,
     d: -1.6,
@@ -381,31 +409,39 @@ export function Ride(hud) {
     wallY = new T.MeshStandardMaterial({ color: 0xd9a21b, roughness: 0.9 }),
     brkM = new T.MeshStandardMaterial({ color: 0xf0d25a, roughness: 0.8 }),
     stoneM = new T.MeshStandardMaterial({ color: 0x8a8176, roughness: 1, flatShading: true });
-  const paintG = (g, c) => {
-    const q = new T.Color(c),
-      n = g.attributes.position.count,
-      a = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) a.set([q.r, q.g, q.b], i * 3);
-    g.setAttribute('color', new T.BufferAttribute(a, 3));
-    return g;
-  };
+  /* [shape, colour] pieces as one shape. Hundreds of small things in every stretch, so it is packed: directions in bytes,
+     colours in 16 bits, and corners that share a place stored once */
   const join = l => {
-    const a = l.map(([g, c]) => {
-      const q = g.index ? g.toNonIndexed() : g;
-      q.deleteAttribute('uv');
-      return paintG(q, c);
-    });
-    const n = a.reduce((s, g) => s + g.attributes.position.count, 0),
-      o = new T.BufferGeometry();
-    for (const k of ['position', 'normal', 'color']) {
-      const f = new Float32Array(n * 3);
-      let p = 0;
-      a.forEach(g => {
-        f.set(g.attributes[k].array, p);
-        p += g.attributes[k].array.length;
-      });
-      o.setAttribute(k, new T.BufferAttribute(f, 3));
+    let n = 0,
+      k = 0;
+    for (const [g] of l) {
+      n += g.attributes.position.count;
+      k += (g.index || g.attributes.position).count;
     }
+    const P = new Float32Array(n * 3),
+      N = new Int8Array(n * 4),
+      C = new Uint16Array(n * 4),
+      I = n > 65535 ? new Uint32Array(k) : new Uint16Array(k),
+      c = new T.Color();
+    let a = 0,
+      i = 0;
+    for (const [g, hex] of l) {
+      const { position: p, normal: q } = g.attributes,
+        m = p.count;
+      P.set(p.array, a * 3);
+      c.set(hex);
+      for (let v = 0; v < m; v++) {
+        for (let d = 0; d < 3; d++) N[(a + v) * 4 + d] = Math.round(q.array[v * 3 + d] * 127);
+        C.set([c.r * 65535, c.g * 65535, c.b * 65535, 65535], (a + v) * 4);
+      }
+      for (let v = 0, e = (g.index || p).count; v < e; v++) I[i++] = a + (g.index ? g.index.array[v] : v);
+      a += m;
+    }
+    const o = new T.BufferGeometry();
+    o.setAttribute('position', new T.BufferAttribute(P, 3));
+    o.setAttribute('normal', new T.BufferAttribute(N, 4, true));
+    o.setAttribute('color', new T.BufferAttribute(C, 4, true));
+    o.setIndex(new T.BufferAttribute(I, 1));
     return o;
   };
   const EVERY = 750,
@@ -452,17 +488,21 @@ export function Ride(hud) {
       const c = k * R.breaker + 30 * noise(k * 3.3);
       if (c < s0 || c >= s0 + 100 || !brkAt(c)) continue;
       const p = at(c),
-        W_ = wide(c);
+        W_ = wide(c),
+        two = [[], []];
       for (let j = 0; j < 8; j++) {
         const o = ((j - 3.5) / 8) * W_,
           g = cyl(0.55, 0.55, W_ / 8, 'z', 28);
         g.scale(1, 0.13, 1);
         g.rotateY(-p.h);
         g.translate(p.x - Math.sin(p.h) * o, p.y - 0.004, p.z + Math.cos(p.h) * o);
-        const m = new T.Mesh(g, j % 2 ? brkM : roadDark);
+        two[j % 2].push(g);
+      }
+      two.forEach((l, j) => {
+        const m = new T.Mesh(mergeGeometries(l, false), j ? brkM : roadDark);
         m.receiveShadow = true;
         G.add(m);
-      }
+      });
     }
   }
   function chunk(n) {
@@ -478,6 +518,7 @@ export function Ride(hud) {
       roadM,
     );
     rm.receiveShadow = true;
+    flat(rm);
     G.add(rm);
     if (!R.city && R !== ROUTES.trail) {
       const l = [],
@@ -488,6 +529,7 @@ export function Ride(hud) {
         for (let s = Math.ceil(s0 / 9) * 9; s < s0 + 97; s += 9) mark(a, 0.11, s, s + 3, 3);
       const m = new T.Mesh(mergeGeometries(l, false), looks().line);
       m.receiveShadow = true;
+      flat(m);
       G.add(m);
     }
     cA.set(R.col[0]);
@@ -535,20 +577,13 @@ export function Ride(hud) {
       }
       const lm = new T.Mesh(q, landM);
       lm.receiveShadow = true;
+      flat(lm);
       G.add(lm);
     }
     if (R.city) {
       town ??= createCity({ join, solidM, board, glowM, parked });
-      town.night(TM.night ? 1 : TM === TIMES.dusk ? 0.5 : 0);
       hits.push(...town.chunk(G, n, { at, road, end: STALL, name: [TO[way.split('-')[1]].board, 'You have arrived'] }));
       humps(G, s0);
-      if (STALL >= s0 && STALL < s0 + 100 && (TM.night || TM === TIMES.dusk)) {
-        const p = at(STALL),
-          o = -wide(STALL) / 2 - 3,
-          pl = new T.PointLight(0xffc27a, 55, 24, 1.7);
-        pl.position.set(p.x - Math.sin(p.h) * o, p.y + 2.5, p.z + Math.cos(p.h) * o);
-        G.add(pl);
-      }
       world.add(G);
       chunks.set(n, G);
       return;
@@ -1065,13 +1100,15 @@ export function Ride(hud) {
       [0, -1],
     ].map(([k, dir], i) => ({ k, g: vehicle(k, i), s: 0, dir, v: 9, hit: 0 })),
     SPD = [8.5, 8, 9.5, 12, 11];
+  let drive = null; // draws the modelled traffic
+  const herd = createHerd(world);
   /* swap the simple ones for the modelled ones, in place, and rebuild the street with better parked cars */
   Traffic.load().then(ok => {
     if (!ok) return;
     cars.forEach((c, i) => {
       const kind = ['truck', 'auto', 'bus', i % 3 ? 'hatch' : 'suv', 'scooter'][c.k],
         [half, wd, tall, name] = Traffic.SIZE[kind],
-        g = Traffic.vehicle(kind, c.k === 2 ? 0xe9e6dc : Traffic.PAINTS[(i * 7 + 3) % Traffic.PAINTS.length]),
+        g = new T.Group(),
         old = c.g;
       if (c.k === 0) {
         const s = board('HORN OK', 1.46, 0.46, '#f2dfa6', '#8c1c13', 'PLEASE');
@@ -1079,7 +1116,14 @@ export function Ride(hud) {
         s.rotation.y = -Math.PI / 2;
         g.add(s);
       }
-      g.userData = { half, wide: wd, tall, name };
+      g.userData = {
+        half,
+        wide: wd,
+        tall,
+        name,
+        kind,
+        colour: c.k === 2 ? 0xe9e6dc : Traffic.PAINTS[(i * 7 + 3) % Traffic.PAINTS.length],
+      };
       g.position.copy(old.position);
       g.rotation.copy(old.rotation);
       g.visible = old.visible;
@@ -1088,6 +1132,7 @@ export function Ride(hud) {
       scene.add(g);
       c.g = g;
     });
+    drive = Traffic.fleet(scene, cars);
     if (R.city && b) [...chunks.keys()].forEach(drop);
   });
   const seedCars = () =>
@@ -1102,8 +1147,8 @@ export function Ride(hud) {
 
   /* what paint, chrome and glass mirror: this sky over this ground */
   function around() {
-    const k = (TM.pic || 'night') + wet;
-    if (!envs[k]) {
+    const k = [TM.name, wet, skyM.map.uuid, skyM.map.image.width].join(); // the picture may still be on its way
+    if (env?.k !== k) {
       const e = new T.Scene(),
         g = new T.Mesh(
           new T.CircleGeometry(60, 24).rotateX(-Math.PI / 2),
@@ -1114,13 +1159,16 @@ export function Ride(hud) {
       s.scale.setScalar(0.05);
       e.add(s, g);
       const pm = new T.PMREMGenerator(S.R);
-      envs[k] = pm.fromScene(e, 0, 0.1, 100).texture;
+      env?.map.dispose(); // the whole of it, not only its picture
+      env = { k, map: pm.fromScene(e, 0, 0.1, 100) };
       pm.dispose();
       g.geometry.dispose();
+      g.material.dispose();
     }
-    scene.environment = envs[k];
+    scene.environment = env.map.texture;
     scene.environmentIntensity = TM.env * (wet ? 0.8 : 1);
   }
+  S.onReset(() => (env = null));
   /* rain brings its own flat grey sky, whatever the hour */
   const GREY = { dawn: [0x7f868d, 0xb4b4b2, 0xaaaba9], noon: [0x8d959b, 0xc0c4c6, 0xb4b8b9], dusk: [0x6b6a74, 0xa79a92, 0x99908b] };
   function dress() {
@@ -1142,7 +1190,7 @@ export function Ride(hud) {
     sun.color.set(TM.sun);
     sun.intensity = TM.si;
     stars.visible = !!TM.night;
-    beam.intensity = TM.night ? 110 : 0;
+    beam.intensity = TM.night ? 30 : 0;
     ranges.forEach((m, k) => {
       m.material.color
         .set(TM.fog)
@@ -1153,6 +1201,7 @@ export function Ride(hud) {
     });
     roadM = R === ROUTES.trail ? looks().track : looks().road;
     wetness.value = wet && R !== ROUTES.trail ? 1 : 0;
+    pond.set(wetness.value > 0);
     night.value = TM.night ? 1.5 : TM === TIMES.dusk ? 0.55 : 0;
     drops.visible = wet;
     if (wet) {
@@ -1171,13 +1220,18 @@ export function Ride(hud) {
     around();
     const asked = TM;
     settled().then(() => {
-      if (asked !== TM) return;
-      for (const k in envs) envs[k].dispose();
-      envs = {};
-      around();
+      if (asked === TM) around();
     });
-    glowM.color.set(TM.night || TM === TIMES.dusk ? 0xffd58a : 0xfff1d2);
+    /* lamps are far brighter than anything they light: the curve turns that into a warm white */
+    const dark = !!(TM.night || TM === TIMES.dusk);
+    glowM.color.set(dark ? 0xffcf8a : 0xfff1d2).multiplyScalar(TM.night ? 9 : dark ? 5 : 1);
+    street.visible = dark;
+    glows.set(TM.night ? 1 : dark ? 0.5 : 0, scene.fog.density);
+    if (S.current() === api) S.grade(...tone());
+    cold = true;
   }
+  /* rain takes the colour out of a day; a night stays a night */
+  const tone = () => [wet && !TM.night ? 'rain' : TM === TIMES.night ? 'night' : TM.pic, TM.night ? 1.3 : TM === TIMES.dusk ? 1.12 : 1.05];
   function reset() {
     [...chunks.keys()].forEach(drop);
     pts = [];
@@ -1339,6 +1393,7 @@ export function Ride(hud) {
   };
   function mount() {
     if (b) rig.remove(b.root);
+    part();
     b = bike(id);
     ready(id); // swaps the detailed parts in, if this bike has them and they were not here yet
     showing('ride', id);
@@ -1350,9 +1405,11 @@ export function Ride(hud) {
     if (!rider) {
       rider = buildRider();
       rig.add(rider.root);
+      limbs = gang(Object.values(rider.limb));
     }
     const p = rider.pose(b.geo, api.cm);
     eye.copy(p.eye);
+    whole();
     view();
     M = machine(id);
     M.auto = !manual;
@@ -1365,21 +1422,70 @@ export function Ride(hud) {
       snd = A.engine(A.MAIN_SOUND[id]);
     }
   }
+  /* back to separate pieces, for the garage and the rest */
+  const part = () => {
+    back?.();
+    wheels?.undo();
+    one?.undo();
+    one = wheels = back = null;
+  };
+  const whole = () => {
+    one = joinBike(b, LOOSE);
+    wheels = S.reduce ? null : blurWheels(b);
+    back = S.near(rig);
+  };
+  onChange(k => {
+    if (!one || k !== id) return; // its insides were replaced by the detailed ones
+    part();
+    whole();
+    view(fall.on);
+  });
   const view = outside => {
     const fp = !chase && !outside;
     for (const k of ['torso', 'chest', 'neck', 'hips']) rider.limb[k].visible = !fp;
     rider.head.visible = !fp;
+    one?.seat(fp);
   };
   const UNF = ['front-tyre', 'front-wheel', 'front-disc', 'front-caliper', 'front-mudguard'],
-    UNR = ['rear-tyre', 'rear-wheel', 'rear-disc', 'rear-caliper', 'rear-sprocket'];
+    UNR = ['rear-tyre', 'rear-wheel', 'rear-disc', 'rear-caliper', 'rear-sprocket'],
+    LOOSE = [...UNF, ...UNR, 'mirrors', 'indicators'];
   const vq = new T.Vector3(),
-    vw = new T.Vector3();
+    vw = new T.Vector3(),
+    go = { v: new T.Vector3(), up: new T.Vector3(0, 1, 0), side: new T.Vector3(), high: 1, wide: 6 };
   let dialT = 0,
     lc = new T.Vector3();
+  /* The nearest lamp lights the bike, the rider and what is round them. Halfway between two lamps it is dark enough to
+     move the light to the next one without anybody seeing it. */
+  function streetlight() {
+    const { x, z } = rig.position;
+    let a = null,
+      da = 1e9,
+      db = 1e9;
+    for (const G of chunks.values())
+      for (const l of G.userData.lamps || []) {
+        if (l[4] < 1) continue; // the bulbs at the stall
+        const d = Math.hypot(l[0] - x, l[2] - z);
+        if (d < da) ((db = da), (da = d), (a = l));
+        else if (d < db) db = d;
+      }
+    const p = at(STALL),
+      o = -wide(STALL) / 2 - 3,
+      sx = p.x - Math.sin(p.h) * o,
+      sz = p.z + Math.cos(p.h) * o;
+    if (R.city && Math.hypot(sx - x, sz - z) < 30) {
+      street.position.set(sx, p.y + 2.5, sz);
+      street.intensity = TM.night ? 26 : 14;
+    } else if (a) {
+      street.position.set(a[0], a[1] - 0.3, a[2]);
+      street.intensity = (TM.night ? 46 : 16) * clamp((db - da) / 9, 0, 1);
+    } else street.intensity = 0;
+  }
   /* the parts of the world that move or have to be built, whoever is in control */
+  const facing = new T.Vector3(),
+    spot = new T.Vector3();
   function surroundings(dt, v) {
     const n = Math.floor(st.s / 100),
-      far = TM.night ? 4 : R.city ? (S.coarse ? 4 : 5) : 8;
+      far = R.city ? Math.min(TM.night ? 4 : 9, quality.get('far')) : TM.night ? 4 : quality.get('far') + 3;
     let made = 0;
     for (let i = Math.max(0, n - 1); i <= n + far; i++)
       if (!chunks.has(i) && (made < 1 || chunks.size < 3 || i <= n + 1)) {
@@ -1387,7 +1493,15 @@ export function Ride(hud) {
         made++;
       }
     for (const k of [...chunks.keys()]) if (k < n - 1 || k > n + far + 1) drop(k);
-    chunks.forEach((g, k) => g.userData.near?.(k === n || (st.s % 100 > 55 ? k === n + 1 : k === n - 1)));
+    if (made && cold) {
+      cold = false;
+      S.warm();
+    }
+    /* trees this far off can still throw shade here; a low sun reaches further */
+    const reach = st.s + (TM.el < 0.3 ? 135 : 60),
+      close = k => k * 100 < reach;
+    chunks.forEach((g, k) => g.userData.near?.(k === n || (st.s % 100 > 55 ? k === n + 1 : k === n - 1), !close(k)));
+    herd(chunks, close);
     cars.forEach((c, i) => {
       if (!c.g.visible) return;
       const zone = R.city ? zoneAt(road, clamp(c.s, 0, STALL)).kind : '',
@@ -1430,9 +1544,20 @@ export function Ride(hud) {
       fx = rig.position.x + Math.cos(hd.psi) * REACH * 0.55,
       fz = rig.position.z + Math.sin(hd.psi) * REACH * 0.55;
     sun.target.position.set(Math.round(fx / g) * g, Math.round(rig.position.y), Math.round(fz / g) * g);
+    drive?.(camera);
+    if (street.visible) streetlight();
+    rig.updateMatrixWorld();
+    glows.gather(chunks, cars, chase || fall.on ? rig : null);
+    const { x, y, z } = rig.position;
+    under.gather(cars, fall.on ? null : [x, y, z, -hd.psi, BIKES[id].spec.wb / 2000]);
+    limbs?.();
     sun.position
       .copy(sun.target.position)
       .add(vw.set(Math.cos(TM.az) * Math.cos(TM.el), Math.sin(TM.el), Math.sin(TM.az) * Math.cos(TM.el)).multiplyScalar(95));
+    if (pond.on) {
+      const q = at(st.s);
+      pond.update(camera, spot.set(q.x, q.y, q.z), facing.set(-Math.cos(q.h) * q.g, 1, -Math.sin(q.h) * q.g).normalize());
+    }
   }
   const api = {
     scene,
@@ -1455,6 +1580,10 @@ export function Ride(hud) {
     st,
     get chase() {
       return chase;
+    },
+    /* the road mirrors the street */
+    get mirror() {
+      return pond.on;
     },
     get manual() {
       return manual;
@@ -1512,8 +1641,10 @@ export function Ride(hud) {
     gear(d) {
       M && M.change(d);
     },
-    start() {
+    /* quiet: for the speed test, which nobody asked to hear */
+    start(quiet) {
       on = true;
+      if (quiet) return;
       A.hit('crank');
       setTimeout(() => {
         if (on && !snd) {
@@ -1541,8 +1672,29 @@ export function Ride(hud) {
       if (M) M.v = 0;
     },
     reset,
+    /* put the bike somewhere else on the road, upright and in its lane */
+    place: stand,
+    /* let go of everything: the page lost the finger or the key that was holding it */
+    release() {
+      for (const k in keys) keys[k] = 0;
+      inp.thr = inp.brk = inp.str = 0;
+    },
+    /* how the world rushes past, for the blur; nothing while you stand or fall */
+    motion() {
+      const v = M?.v || 0;
+      if (!on || fall.on || v < 4) return null;
+      const h = at(st.s).h;
+      go.v.set(Math.cos(hd.psi) * v, 0, Math.sin(hd.psi) * v);
+      go.side.set(-Math.sin(h), 0, Math.cos(h));
+      go.high = Math.max(0.6, camera.position.y - rig.position.y);
+      go.wide = R.city ? wide(st.s) / 2 + 3 : wide(st.s) / 2 + 6;
+      return go;
+    },
+    relit: around,
     enter() {
+      S.twoLayers(scene, camera);
       mount();
+      S.grade(...tone());
       if (!roadM) reset();
       addEventListener('keydown', kd);
       addEventListener('keyup', ku);
@@ -1552,10 +1704,13 @@ export function Ride(hud) {
       mend();
       removeEventListener('keydown', kd);
       removeEventListener('keyup', ku);
+      pond.rest();
       if (b) {
         b.setSteer(0);
+        part();
         rig.remove(b.root);
         for (const k of [...UNF, ...UNR]) b.parts[k] && b.parts[k].position.set(0, 0, 0);
+        showing('ride', null);
       }
     },
     resize() {
@@ -1761,6 +1916,7 @@ export function Ride(hud) {
       st.wheel += (v * dt) / b.geo.Rr;
       st.crank += on ? (M.rpm / 60) * 6.283 * dt : 0;
       b.setSpin(st.wheel % 1e5, undefined);
+      wheels?.set(clamp((v - 4) / 6, 0, 1));
       b.setSteer(clamp(-Math.atan(hd.k * 2 * wb) - hd.leanV * 0.02 + st.bent, -0.5, 0.5));
       if ((dialT += dt) > 0.06) {
         dialT = 0;

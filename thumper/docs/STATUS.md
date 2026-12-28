@@ -11,19 +11,27 @@
   - The Triumphs carry the 349 cc engine sold since April 2026. The 398 cc figures are kept as history.
   - Maker and model names on every bike, in this site's own lettering.
   - A ride through Gurgaon on real road shapes: three starts, two places for chai, a map and turn guidance.
-- **Milestone 5, a real ride (on its own branch, waiting for review):**
+- **Milestone 5, a real ride (live since 28 December 2026):**
   - Nobody steers for you. You steer, change gear, hold your lane and stop at the chai yourself. "Easy" brings the old help back, and the choice is remembered.
   - Grip runs out. Paint, kerb, dust and rain hold less than dry road. Ask for more than there is and the bike slides, then goes down.
   - A real crash: hit a car, wall, pole or kerb, or lean too far, and bike and rider fall as separate bodies. Sparks, scrape marks, broken mirrors and levers. Then you pick it up or stop.
   - Gurgaon rebuilt: worn road, kerbs, footpaths, houses, shops, towers, flyover, lamps, wires, trees, parked cars and traffic that brakes behind you. Two proper places for chai.
   - Names on the bikes are raised metal letters that follow the tank, not flat print.
+- **Milestone 6, speed, phones and light (live since 29 December 2026):** figures in [PERFORMANCE.md](PERFORMANCE.md)
+  - The ride needs about half the graphics memory and half the draw calls.
+  - A Graphics page: Auto, Performance, Balanced, Quality, and a speed test for your own device.
+  - The ride fills a phone in both directions, keeps clear of the notch and lets go of the controls when you are interrupted.
+  - Lamps glow, the whole street is lit at night, haze takes the colour of the sun, and every time of day has its own colours.
+  - Contact shade, drains, ramps, power boxes, water tanks. No more flickering walls.
+  - On computers: bloom, a road that blurs with speed, and a wet road that mirrors the street.
 
 ## Next
+- **Speed test on a real iPhone and a laptop.** It decides whether phones get bloom and road blur.
 - **Meteor 350, then Scrambler 400 X,** through the same pipeline ([MODELS.md](MODELS.md)), once the CB350RS is accepted. The other five after that.
 - **Anatomy Lab.** Much of what it was planned for is now in See inside and Blueprint, so decide first what is still missing.
 
 ## To check by hand
-- [ ] Try the live site on a real phone and in Safari and Firefox. Tests run only in Chrome with software drawing, so the real speed of the floor mirror and the bike change is unknown.
+- [ ] The list in [PERFORMANCE.md](PERFORMANCE.md): speed test, calls, turning the phone, coming back after ten minutes. Firefox has not been tried.
 - [ ] CB350RS on a real phone: how long the first load takes on mobile data (about 2.2 MB), and how smoothly it turns.
 - [ ] CB350RS colours: the black mudguards and silver stripes on Rebel Red are estimates. Compare with the real bike.
 - [ ] Listen to the engine start in the garage.
@@ -37,7 +45,7 @@
 - The garage has no link to the Anatomy Lab yet, because that page does not exist.
 - Side panels and mudguards share the tank's finish. Only their colour can differ.
 - A `.glb` you load yourself can be pulled apart, but not painted, hidden part by part or turned to glass.
-- Real frame rate has not been measured. Test machines here have no graphics card.
+- Real frame rate has not been measured. Test machines here have no graphics card. The speed test on the Graphics page measures it on yours.
 - Only the CB350RS is a detailed model. The other seven are drawn from dimensions and photos. None is scanned.
 - The detailed CB350RS stands about 25 mm taller at the seat than published. See [MODELS.md](MODELS.md).
 - Seventy-three parts can be chosen on the CB350RS. The milestone's goal was 80 to 140: bolts, brackets and hoses are modelled but belong to the part they hold.
@@ -51,7 +59,7 @@
 - Makers' badges and lettering are not copied. They are trademarks, so the names stay in this site's own font.
 - Section code is split but still dense. The largest files are `models/procedural/models.js` and `features/ride/scene.js`.
 - The linter reports leftover unused variables in the moved code. They are warnings, not faults.
-- Milestone 1 stops at finding, not fixing, simulator accuracy and accessibility gaps (Milestones 6 and 8).
+- Milestone 1 stops at finding, not fixing, accessibility gaps (Milestone 8).
 
 ## Blocked
 - Nothing. Milestone 3 no longer waits for a licensed file, because the model was made from scratch.

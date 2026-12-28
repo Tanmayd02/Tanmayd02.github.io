@@ -166,6 +166,7 @@ export function Garage() {
     hidden.clear();
     scene.environment = S.studio(S.NIGHT);
     dress();
+    S.warm(b.root);
     clearTimeout(later);
     later = setTimeout(() => b?.id === id && improve(id), 900); // once it has arrived, fetch the finest version
   }
@@ -440,11 +441,16 @@ export function Garage() {
         camera.position.copy(ctl.target).addScaledVector(d, sel || only || glassOn ? camera.position.distanceTo(ctl.target) : api.fit());
       }
     },
+    relit() {
+      scene.environment = S.studio(S.NIGHT);
+    },
     enter() {
+      S.grade('garage');
       ctl.enabled = true;
       bind(1);
       still = REST;
       if (b) {
+        showing('garage', b.id);
         rig.add(b.root);
         b.setSteer(0);
         b.root.position.set(0, 0, 0);
@@ -468,6 +474,7 @@ export function Garage() {
         undress(b); // the same bike is used by the other sections
         rig.remove(b.root);
       }
+      showing('garage', null);
     },
     update(dt) {
       if (swap) rollOn(dt);

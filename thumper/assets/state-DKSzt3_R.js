@@ -1,0 +1,1 @@
+var e=`thumper-test`,t=()=>{try{return JSON.parse(sessionStorage.getItem(e))}catch{return null}},n=()=>t()?.v===1,r=()=>t(),i=t=>{try{return t?sessionStorage.setItem(e,JSON.stringify({v:1,...t})):sessionStorage.removeItem(e),!0}catch{return!1}};export{r as n,n as r,i as t};

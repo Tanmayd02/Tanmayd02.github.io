@@ -1,1 +1,0 @@
-var e={},t=(t,n)=>Object.defineProperty(e,t,{get:n,configurable:!0,enumerable:!0});typeof window<`u`&&(window.__t=e);export{t};

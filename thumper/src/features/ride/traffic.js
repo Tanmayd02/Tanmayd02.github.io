@@ -3,6 +3,9 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { parse } from '../../models/detail.js';
+import { rough, unseen } from '../../models/join.js';
+import { average, disc } from '../../models/spin.js';
+import { reduce } from '../../core/stage.js';
 import { night } from './looks.js';
 
 /* half length, half width, height, what to call it when you hit it */
@@ -13,6 +16,12 @@ export const SIZE = {
   bus: [4.76, 1.24, 3.05, 'a bus'],
   truck: [3.36, 1.22, 2.95, 'a lorry'],
   scooter: [0.92, 0.36, 1.2, 'a scooter'],
+};
+/* wheels with spokes: along, out from the middle, height of the axle, radius of the rim. Steel ones look the same turning */
+const WHEELS = {
+  hatch: [1.16, 0.862, 0.3, 0.186, -1.14, 0.862],
+  suv: [1.34, 0.962, 0.36, 0.223, -1.3, 0.962],
+  scooter: [0.62, 0.052, 0.235, 0.141, -0.6, 0.052],
 };
 export const PAINTS = [0xf1f1ee, 0xe4e4e0, 0xaeb3b7, 0x565b60, 0x7c1a18, 0x20324c, 0xc9c2b2, 0x18191b, 0x8f9aa3, 0x5a2a1c];
 let mats = null;
@@ -31,7 +40,7 @@ const materials = () => {
     s.uniforms.night = night;
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float night;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * (0.12 + night * 2.4);');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * (0.12 + night * 4.0);');
   };
   return mats;
 };
@@ -91,6 +100,127 @@ export function vehicle(kind, colour) {
   }
   return g;
 }
+/* All moving traffic in one go per shape and material, however many there are. Each vehicle is still an object of its own
+   that can be placed, turned and hidden; every frame the ones worth drawing are copied into the lists.
+   cars: { g } with g.userData.kind and g.userData.colour */
+export function fleet(scene, cars) {
+  const M = materials(),
+    lists = [],
+    eye = new T.Vector3(),
+    seen = new T.Frustum(),
+    view = new T.Matrix4(),
+    ball = new T.Sphere(),
+    col = new T.Color();
+  for (const kind of new Set(cars.map(c => c.g.userData.kind))) {
+    const mine = cars.filter(c => c.g.userData.kind === kind),
+      all = shapes[kind].map(([m, geo]) => {
+        const im = new T.InstancedMesh(geo, M[m] || M.dull, mine.length);
+        im.instanceMatrix.setUsage(T.DynamicDrawUsage);
+        im.receiveShadow = true;
+        im.frustumCulled = false; // the lists below already leave out what is behind you
+        if (m === 'paint') mine.forEach((_, i) => im.setColorAt(i, col));
+        scene.add(im);
+        return [m, im];
+      });
+    /* one plain shape per kind for the shadows */
+    const solid = rough(
+      mergeGeometries(
+        shapes[kind]
+          .filter(([m]) => m !== 'lamp')
+          .map(([, g]) => new T.BufferGeometry().setAttribute('position', g.attributes.position).setIndex(g.index)),
+        false,
+      ),
+      0.03,
+    );
+    const sh = new T.InstancedMesh(solid, unseen, mine.length);
+    sh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    sh.castShadow = true;
+    sh.frustumCulled = false;
+    sh.count = 0;
+    sh.onBeforeShadow = () => (sh.count = sh.userData.n);
+    sh.onAfterShadow = () => (sh.count = 0);
+    scene.add(sh);
+    lists.push([mine, all, sh]);
+  }
+  /* the wheels of whatever drives faster than a walk, as one list of soft discs over the spokes */
+  let blurs = null;
+  const one = new T.Vector3(1, 1, 1),
+    hub = new T.Matrix4();
+  if (!reduce && shapes.hatch) {
+    const [x, , y, r] = WHEELS.hatch,
+      rings = average(
+        shapes.hatch.map(([, geometry]) => ({
+          geometry,
+          matrix: new T.Matrix4().makeTranslation(-x, -y, 0),
+          keep: (a, b, c) => a.z > 0.7 && b.z > 0.7 && c.z > 0.7,
+        })),
+        r,
+      );
+    const g = disc(rings, [0, rings.length], [0.03, 0.03, 0.034]);
+    g.scale(1 / r, 1 / r, 1);
+    blurs = new T.InstancedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.7 }), cars.length * 4);
+    blurs.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    blurs.frustumCulled = false;
+    blurs.receiveShadow = true;
+    scene.add(blurs);
+  }
+  const spin = () => {
+    let n = 0;
+    for (const { g, now = 0 } of cars) {
+      const w = g.visible && now > 3 && WHEELS[g.userData.kind];
+      if (!w || g.position.distanceTo(eye) > 90) continue;
+      g.updateMatrixWorld();
+      for (const [x, out] of [
+        [w[0], w[1]],
+        [w[4], w[5]],
+      ])
+        for (const e of [-1, 1]) {
+          hub
+            .makeRotationY(e > 0 ? 0 : Math.PI)
+            .scale(one.set(w[3], w[3], 1))
+            .setPosition(x, w[2], out * e);
+          blurs.setMatrixAt(n++, hub.premultiply(g.matrixWorld));
+        }
+    }
+    blurs.count = n;
+    blurs.visible = n > 0;
+    blurs.instanceMatrix.needsUpdate = true;
+  };
+  return camera => {
+    camera.getWorldPosition(eye);
+    if (blurs) spin();
+    camera.updateMatrixWorld();
+    seen.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const [mine, all, sh] of lists) {
+      let n = 0,
+        k = 0;
+      for (const { g } of mine) {
+        if (!g.visible) continue;
+        const d = g.position.distanceTo(eye);
+        if (d > 620) continue;
+        g.updateMatrixWorld();
+        if (d < 75) sh.setMatrixAt(k++, g.matrixWorld); // further off no shadow is drawn
+        ball.center.copy(g.position).y += 1;
+        ball.radius = g.userData.half + 1;
+        if (!seen.intersectsSphere(ball)) continue;
+        for (const [m, im] of all) {
+          im.setMatrixAt(n, g.matrixWorld);
+          if (m === 'paint') im.setColorAt(n, col.set(g.userData.colour));
+        }
+        n++;
+      }
+      sh.userData.n = k;
+      sh.visible = k > 0;
+      sh.instanceMatrix.needsUpdate = true;
+      for (const [, im] of all) {
+        im.count = n;
+        im.visible = n > 0;
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      }
+    }
+  };
+}
 /* a thing that stands still beside the road, or nothing if the models are not here */
 export function prop(G, kind, [x, y, z], turn = 0, colour = 0xffffff) {
   if (!shapes?.[kind]) return;
@@ -130,12 +260,15 @@ export function parked(G, list) {
       im.castShadow = to === full && (m === 'paint' || m === 'dull');
       im.receiveShadow = true;
       to.add(im);
+      if (to === far) (G.userData.herd ??= []).push({ im, close: false });
     }
   }
   G.add(full, far);
   full.visible = false;
-  G.userData.near = v => {
+  /* between the full shapes and the ones drawn with the whole road, a stretch draws its own light ones */
+  G.userData.near = (v, listed) => {
     full.visible = v;
     far.visible = !v;
+    if (!v && !listed) far.children.forEach(im => (im.visible = true));
   };
 }
