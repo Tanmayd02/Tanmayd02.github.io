@@ -7,6 +7,9 @@ import { machine } from '../../physics/machine.js';
 import { lerp, clamp, fuse, box, cyl } from '../../models/procedural/kit.js';
 import * as S from '../../core/stage.js';
 import * as A from '../../audio/engine.js';
+import { PATHS, TO } from '../../data/gurgaon.js';
+import { layRoad, zoneAt } from './roads.js';
+import { createCity, DIVIDED, farSide } from './city.js';
 
 export const ROUTES = {
   ghat: {
@@ -62,6 +65,26 @@ export const ROUTES = {
     tree: 'scrub',
     col: [0x8d7a55, 0xa38a62, 0x7d6b4e],
     traffic: 3,
+  },
+  /* a real place: the shape comes from data/gurgaon.js instead of from noise */
+  city: {
+    name: 'Gurgaon',
+    note: 'Real roads at real distances, from the sectors to Sohna Road',
+    city: true,
+    w: 9,
+    k: 0,
+    kf: 0,
+    grade: 0.004,
+    bump: 0.0032,
+    wave: 9,
+    holes: 0.006,
+    grip: 1,
+    rough: 0.08,
+    breaker: 260,
+    sides: 'city',
+    tree: 'round',
+    col: [0x6f7048, 0x9a8a68, 0xa39878],
+    traffic: 9,
   },
 };
 export const TIMES = {
@@ -176,7 +199,11 @@ export function Ride(hud) {
     on = false,
     chase = false,
     manual = false,
-    seed = 3;
+    seed = 3,
+    way = 's32-s31',
+    road = null, // laid out when the city is chosen
+    STALL = 20 + GOAL,
+    town = null;
   const st = {
     s: 20,
     d: -1.6,
@@ -215,6 +242,16 @@ export function Ride(hud) {
         const i = pts.length,
           q = pts[i - 1] || { x: 0, y: 0, z: 0, h: 0, k: 0, g: 0 },
           s = i * DS;
+        if (R.city) {
+          const e = road.pts[i],
+            a = pts[i - 1],
+            g = noise(s * 0.004 + 11) * R.grade,
+            y = q.y + g * DS;
+          /* past the end the last street simply goes on */
+          if (e) pts.push({ x: e[0], z: e[1], y, h: e[2], k: e[3], g });
+          else pts.push({ x: a.x + Math.cos(a.h) * DS, z: a.z + Math.sin(a.h) * DS, y, h: a.h, k: 0, g });
+          continue;
+        }
         let k = noise(s * R.kf + seed) * 1.5;
         k = Math.sign(k) * Math.min(1, Math.pow(Math.abs(k), 1.3)) * R.k * clamp((s - 60) / 120, 0, 1);
         const g = noise(s * 0.0032 + seed * 7) * R.grade;
@@ -239,7 +276,7 @@ export function Ride(hud) {
     };
   };
   const brkAt = s => {
-    if (!R.breaker) return 0;
+    if (!R.breaker || (R.city && zoneAt(road, s).kind !== 'sector')) return 0;
     const n = Math.round(s / R.breaker),
       c = n * R.breaker + 30 * noise(n * 3.3);
     if (n < 1) return 0;
@@ -384,12 +421,13 @@ export function Ride(hud) {
   const treeM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
   const EVERY = 750,
     village = s => {
+      if (R.city) return [0, STALL, Math.abs(s - STALL)];
       const n = Math.round((s - 20 - GOAL) / EVERY),
         c = 20 + GOAL + n * EVERY;
       return c > 200 ? [n, c, Math.abs(s - c)] : [0, 0, 1e9];
-    },
-    STALL = 20 + GOAL;
+    };
   const land = (s, off) => {
+    if (R.city) return Math.abs(off) - R.w / 2 < 45 ? -0.07 : -0.07 + noise(s * 0.02 + off * 0.03) * 1.2;
     const y = land0(s, off),
       a = Math.abs(off) - R.w / 2;
     if (off > 0 || a > 34) return y;
@@ -418,6 +456,25 @@ export function Ride(hud) {
     cB = new T.Color(),
     cC = new T.Color(),
     cq = new T.Color();
+  /* speed breakers in this stretch */
+  function humps(G, s0) {
+    if (!R.breaker) return;
+    for (let k = Math.max(1, Math.floor(s0 / R.breaker)); k <= Math.ceil((s0 + 100) / R.breaker); k++) {
+      const c = k * R.breaker + 30 * noise(k * 3.3);
+      if (c < s0 || c >= s0 + 100 || !brkAt(c)) continue;
+      const p = at(c);
+      for (let j = 0; j < 8; j++) {
+        const o = ((j - 3.5) / 8) * R.w,
+          g = cyl(0.55, 0.55, R.w / 8, 'z', 28);
+        g.scale(1, 0.13, 1);
+        g.rotateY(-p.h);
+        g.translate(p.x - Math.sin(p.h) * o, p.y - 0.004, p.z + Math.cos(p.h) * o);
+        const m = new T.Mesh(g, j % 2 ? brkM : roadDark);
+        m.receiveShadow = true;
+        G.add(m);
+      }
+    }
+  }
   function chunk(n) {
     const G = new T.Group(),
       s0 = n * 100,
@@ -503,6 +560,16 @@ export function Ride(hud) {
       lm.receiveShadow = true;
       G.add(lm);
     }
+    if (R.city) {
+      town ??= createCity({ join, solidM, board, glowM, treeM, treeGeo: TREES.round });
+      town.night(TM.night ? 1 : TM === TIMES.dusk ? 0.55 : TM === TIMES.dawn ? 0.15 : 0);
+      town.chunk(G, n, { at, w: R.w, road, end: STALL, asphalt: roadM });
+      humps(G, s0);
+      if (STALL >= s0 && STALL < s0 + 100) settle(G, STALL, true);
+      world.add(G);
+      chunks.set(n, G);
+      return;
+    }
     const near = village(s0 + 50),
       cnt = R.tree === 'pine' ? 62 : R.tree === 'round' ? 22 : 46,
       im = new T.InstancedMesh(TREES[R.tree], treeM, cnt),
@@ -578,22 +645,7 @@ export function Ride(hud) {
       m.castShadow = true;
       G.add(m);
     }
-    if (R.breaker)
-      for (let k = Math.max(1, Math.floor(s0 / R.breaker)); k <= Math.ceil((s0 + 100) / R.breaker); k++) {
-        const c = k * R.breaker + 30 * noise(k * 3.3);
-        if (c < s0 || c >= s0 + 100) continue;
-        const p = at(c);
-        for (let j = 0; j < 8; j++) {
-          const o = ((j - 3.5) / 8) * R.w,
-            g = cyl(0.55, 0.55, R.w / 8, 'z', 28);
-          g.scale(1, 0.13, 1);
-          g.rotateY(-p.h);
-          g.translate(p.x - Math.sin(p.h) * o, p.y - 0.004, p.z + Math.cos(p.h) * o);
-          const m = new T.Mesh(g, j % 2 ? brkM : roadDark);
-          m.receiveShadow = true;
-          G.add(m);
-        }
-      }
+    humps(G, s0);
     /* tufts along the verge */
     {
       const c = R.tree === 'scrub' ? 60 : 110,
@@ -774,7 +826,7 @@ export function Ride(hud) {
         a = 6 + hash(i * 5 + n0) * 3,
         h = 3 + (hash(i * 7 + n0) > 0.6 ? 2.8 : 0),
         k = wall[(i + n0) % 5];
-      if (Math.abs(x) < 8) continue;
+      if (Math.abs(x) < 8 || R.city) continue; // the city has its own houses
       L.push(
         bx(a, h, 5.5, x, h / 2, z, k),
         bx(a + 0.5, 0.16, 6, x, h + 0.08, z, 0x9a948a),
@@ -818,7 +870,7 @@ export function Ride(hud) {
     m.castShadow = m.receiveShadow = true;
     g.add(m);
     const s = board(
-      end ? 'CHAI' : ['DHABA', 'PUNCTURE', 'CHAI', 'COLD DRINKS'][Math.abs(n0) % 4],
+      R.city ? TO[way.split('-')[1]].board : end ? 'CHAI' : ['DHABA', 'PUNCTURE', 'CHAI', 'COLD DRINKS'][Math.abs(n0) % 4],
       4.6,
       1.15,
       end ? '#b3261e' : '#1f5a7a',
@@ -999,6 +1051,7 @@ export function Ride(hud) {
       c.g.visible = i < R.traffic;
       c.s = st.s + 110 + i * 105;
       c.v = SPD[c.k] * (R === ROUTES.highway ? 1.55 : R === ROUTES.trail ? 0.7 : 1);
+      c.lane = i % 4 === 2 ? -1 : 1;
     });
 
   function dress() {
@@ -1026,6 +1079,7 @@ export function Ride(hud) {
         .lerp(new T.Color(TM.top), 0.28 + k * 0.14)
         .multiplyScalar(TM.night ? 0.8 : 1);
       m.position.y = -14 - k * 6;
+      m.visible = !R.city; // no hills there
     });
     roadM && roadM.map.dispose();
     roadM = new T.MeshStandardMaterial({
@@ -1049,6 +1103,8 @@ export function Ride(hud) {
     [...chunks.keys()].forEach(drop);
     pts = [];
     seed = 3 + Object.values(ROUTES).indexOf(R) * 5;
+    road = R.city ? layRoad(PATHS[way], DS) : null;
+    STALL = R.city ? Math.round(road.length) - 6 : 20 + GOAL;
     Object.assign(st, {
       s: 20,
       d: -R.w * 0.24,
@@ -1115,8 +1171,7 @@ export function Ride(hud) {
   const UNF = ['front-tyre', 'front-wheel', 'front-disc', 'front-caliper', 'front-mudguard'],
     UNR = ['rear-tyre', 'rear-wheel', 'rear-disc', 'rear-caliper', 'rear-sprocket'];
   const vq = new T.Vector3(),
-    vw = new T.Vector3(),
-    qa = new T.Quaternion();
+    vw = new T.Vector3();
   let dialT = 0,
     lc = new T.Vector3();
   const api = {
@@ -1150,8 +1205,9 @@ export function Ride(hud) {
           reset();
         }
       }
-      if (o.route) {
-        R = ROUTES[o.route];
+      if (o.way) way = o.way;
+      if (o.route || (o.way && R.city)) {
+        if (o.route) R = ROUTES[o.route];
         if (b) reset();
       }
       if (o.time) {
@@ -1362,7 +1418,7 @@ export function Ride(hud) {
         if (offr) st.off += dt;
       }
       st.la += (M.acc - st.la) * Math.min(1, dt * 6);
-      if (on && goal && !st.done && st.s >= STALL - 5 - (v * v) / 13) st.done = true;
+      if (on && (goal || R.city) && !st.done && st.s >= STALL - 5 - (v * v) / 13) st.done = true;
       if (st.done && !st.told && v < 0.3) {
         st.told = true;
         hud.finish(st);
@@ -1419,14 +1475,16 @@ export function Ride(hud) {
       for (const k of [...chunks.keys()]) if (k < n - 1 || k > n + far + 1) drop(k);
       cars.forEach((c, i) => {
         if (!c.g.visible) return;
-        c.s += c.v * c.dir * dt;
+        const zone = R.city ? zoneAt(road, clamp(c.s, 0, STALL)).kind : '',
+          split = DIVIDED.has(zone); // their side of the divider
+        c.s += c.v * c.dir * (split ? 1.4 : 1) * dt;
         if (c.s < st.s - 70 || c.s > st.s + 760) {
           c.s = c.dir > 0 ? (v > c.v ? st.s + 430 + hash(i + st.s) * 260 : st.s - 60) : st.s + 520 + hash(i * 3 + st.s) * 200;
           if (c.dir > 0 && c.s < st.s) c.s = st.s + 380 + hash(i + st.s) * 200;
         }
         c.s = Math.max(4, c.s);
         const q = at(c.s),
-          o = -R.w * 0.25 * c.dir;
+          o = split && c.dir < 0 ? farSide(R.w) + R.w * 0.25 * c.lane : -R.w * 0.25 * c.dir * (split ? c.lane : 1);
         c.g.position.set(q.x - Math.sin(q.h) * o, q.y, q.z + Math.cos(q.h) * o);
         c.g.rotation.set(0, -q.h + (c.dir < 0 ? Math.PI : 0), 0);
         const ds = Math.abs(c.s - st.s),
@@ -1460,7 +1518,17 @@ export function Ride(hud) {
         .add(vw.set(Math.cos(TM.az) * Math.cos(TM.el), Math.sin(TM.el), Math.sin(TM.az) * Math.cos(TM.el)).multiplyScalar(34));
       if (snd) snd.set(M.rpm + (M.cut ? -200 : 0), M.cut ? 0 : st.thr, 0.95);
       if (wind) wind.set(v, offr ? 0.9 : R.rough);
-      hud.goal(goal ? Math.max(0, STALL - st.s) : -1);
+      if (R.city) {
+        const e = road.turns.find(q => q.s > st.s - 4);
+        hud.way(
+          p.x,
+          p.z,
+          p.h,
+          e && e.s - st.s < 400 ? { m: Math.max(0, e.s - st.s), side: e.side, name: e.name } : null,
+          zoneAt(road, st.s).name,
+        );
+      }
+      hud.goal(goal || R.city ? Math.max(0, STALL - st.s) : -1);
       hud.tick(v * 3.6, on ? M.rpm : 0, v < 0.3 && st.thr < 0.05 ? 0 : M.gear, st, sp);
     },
   };

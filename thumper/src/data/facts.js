@@ -1,6 +1,7 @@
 /* What is known about a part on a particular bike, in one line, taken from that bike's own figures. */
 import { BIKES } from './bikes.js';
 const DO = { R: 'Replace', I: 'Inspect', C: 'Clean', L: 'Lubricate', A: 'Adjust' };
+const r3 = n => +n.toFixed(3);
 const nf = n => Number(n).toLocaleString('en-IN');
 
 export function factFor(id, part, geo) {
@@ -34,7 +35,7 @@ export function factFor(id, part, geo) {
     'front-sprocket': () => geo && `${geo.sprF} teeth on this model`,
     'rear-sprocket': () => geo && `${geo.sprR} teeth on this model`,
     'gearbox-input': () => `${s.gears} speeds`,
-    'gearbox-output': () => `${s.gears} speeds: ${ratios.g.join(', ')}${ratios.est ? ' (estimated)' : ''}`,
+    'gearbox-output': () => `${s.gears} speeds: ${ratios.g.map(r3).join(', ')}${ratios.est ? ' (estimated)' : ''}`,
     radiator: () => fluid('coolant') && `${fluid('coolant')[1]}, every 4 years`,
     battery: () => fluid('battery')?.[1] || '12 V',
     frame: () => `${s.wb} mm wheelbase, ${s.rake}° rake`,
@@ -70,8 +71,8 @@ export function sheetFor(id) {
       'Gearbox',
       [
         ['Gears', s.gears],
-        ['Ratios', r.g.join(', ') + est],
-        ['Primary, final', `${r.primary}, ${r.final}${est}`],
+        ['Ratios', r.g.map(r3).join(', ') + est],
+        ['Primary, final', `${r3(r.primary)}, ${r3(r.final)}${est}`],
       ],
     ],
     [

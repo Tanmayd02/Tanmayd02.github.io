@@ -5,6 +5,7 @@
    So both kinds have the same parts, the same paint areas and the same methods, and no page needs to know which it has. */
 import * as T from 'three';
 import { buildBike } from './procedural/models.js';
+import { addNames } from './names.js';
 import { checkContents, checkManifest } from './manifest.js';
 
 const MANIFESTS = import.meta.glob('../assets/models/*/manifest.json', { eager: true, import: 'default' });
@@ -134,6 +135,7 @@ export function dress(id, gltf, manifest, lod = 0) {
     }
   if (manifest.dial) b.dialAt.set(...manifest.dial.at);
   for (const [pid, c] of Object.entries(manifest.tint || {})) b.parts[pid].traverse(o => o.isMesh && o.material.color.set(c));
+  addNames(b);
   b.zones = b.zoneOrder.filter(z => manifest.paint[z]);
   Object.assign(b.base, Object.fromEntries(Object.entries(manifest.factory || {}).map(([k, v]) => [k, new T.Color(v).getHex()])));
   b.setPaint();

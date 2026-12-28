@@ -2,9 +2,10 @@
 
 An interactive garage built around the Honda CB350RS (Rebel Red), Royal Enfield Meteor 350 (Fireball Grey) and Triumph Scrambler 400 X (Matt Khaki Green). Also in 3D: H'ness CB350, Classic 350, Bullet 350, Hunter 350 and Speed 400.
 
-- **Garage:** 3D bikes with 60 to 70 named parts each. The CB350RS is a detailed model made in Blender. Pull them apart in stages, show only the engine or brakes, turn covers to glass and watch the four strokes, measure them, paint seven areas in four finishes, or load your own `.glb`.
+- **Garage:** 3D bikes with 60 to 73 named parts each. The CB350RS is a detailed model made in Blender. Pull them apart in stages, show only the engine or brakes, turn covers to glass, pick a gear and follow the power from piston to tyre, measure them, paint seven areas in four finishes, or load your own `.glb`.
+- **Blueprint:** the three engines drawn to one scale, long stroke next to short stroke. How the clutch, gears, chain and tyre connect, with real tooth counts, and what makes each of the eight bikes different.
 - **Sit on it:** riding position worked out from your height.
-- **Ride:** first-person simulator using each bike's torque, gearing, weight and suspension travel. Three roads, four times of day, monsoon, traffic, and a scored 3 km run to a chai stall.
+- **Ride:** first-person simulator using each bike's torque, gearing, weight and suspension travel. A chai run through Gurgaon on real road shapes, from Sector 32, Sector 39 or Cyber City to Sector 31 market or Shri Ram Dhaba on Sohna Road. Three more roads, four times of day, monsoon and traffic.
 - **Sound:** engine notes synthesised from real firing orders, plus a guess-the-engine game.
 - **Which bike are you?**, 24 more bikes, sales figures, manual lookup, service planner, history and wallpapers.
 
@@ -35,7 +36,9 @@ The free-form manual Q&A uses Claude when the site is opened as a Claude artifac
 
 ## Notes
 
-Fan project, not connected to Honda, Royal Enfield or Triumph. The 3D models are made for this site from published dimensions and by looking at pictures. None is scanned or copied from another model, and makers' logos are left off. Triumph's internal gear ratios and the five extra bikes' gear ratios are estimated. Check safety-critical figures against the printed manual.
+Fan project, not connected to Honda, Royal Enfield or Triumph. The 3D models are made for this site from published dimensions and by looking at pictures. None is scanned or copied from another model, and makers' logos are left off: names on the bikes are set in this site's own font. Tooth counts say whether they are published, worked out or only drawn. Check safety-critical figures against the printed manual.
+
+Gurgaon's roads are simplified from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors, ODbL). The buildings, shops and traffic are invented.
 
 Studio lighting: `studio` HDRI from [pmndrs/assets](https://github.com/pmndrs/assets) (CC0). Sketchfab models and YouTube clips are shown in their own players and are not copied here.
 

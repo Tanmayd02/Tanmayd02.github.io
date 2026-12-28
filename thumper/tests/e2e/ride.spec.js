@@ -34,3 +34,56 @@ test('ride: buttons work by touch', async ({ page, isMobile }) => {
   expect(await page.evaluate(() => __t.RD.inp.thr)).toBe(0);
   clean(errors);
 });
+
+test('ride: Gurgaon has two sectors to leave from, two places for chai, and a map that follows', async ({ page }) => {
+  const errors = await open(page, { hash: 'ride' });
+  await expect(page.locator('[data-route=city]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#r-map')).toContainText('OpenStreetMap');
+  const seen = new Set();
+  for (const from of ['s32', 's39', 'cyber'])
+    for (const to of ['s31', 'dhaba']) {
+      await page.locator(`[data-from=${from}]`).click();
+      await page.locator(`[data-to=${to}]`).click();
+      seen.add(await page.locator('#r-map .go').getAttribute('d'));
+      await step(page, 2);
+    }
+  expect(seen.size).toBe(6);
+  await page.locator('[data-from=s32]').click();
+  await page.locator('[data-to=s31]').click();
+  await page.locator('#go').click();
+  await page.evaluate(() => (__t.RD.inp.thr = 0.6));
+  await step(page, 120);
+  const at = () => page.locator('#h-m [data-me]').getAttribute('transform');
+  const a = await at();
+  expect(a).toMatch(/translate/);
+  await expect(page.locator('#h-n')).toContainText(/Left|Right/);
+  await step(page, 60);
+  expect(await at()).not.toBe(a);
+  await expect(page.locator('#h-d')).toContainText('to chai');
+  /* roll up to the stall */
+  await page.evaluate(() => {
+    __t.RD.inp.thr = 0;
+    __t.RD.inp.brk = 0;
+    __t.RD.st.s = 1290;
+    __t.RD.st.v = 6;
+  });
+  await step(page, 400);
+  await expect(page.locator('#r-h')).toContainText('Chai in');
+  await expect(page.locator('#r-sum')).toContainText('Sector 32 to Sector 31 market, 1.3 km');
+  clean(errors);
+});
+
+test('ride: the choice of start and finish is kept, and other roads do not show it', async ({ page }) => {
+  const errors = await open(page, { hash: 'ride' });
+  await page.locator('[data-from=s39]').click();
+  await page.locator('[data-to=dhaba]').click();
+  await page.locator('[data-route=ghat]').click();
+  await expect(page.locator('#r-from')).toBeHidden();
+  await expect(page.locator('#r-map')).toBeEmpty();
+  await expect(page.locator('#r-goal')).toBeVisible();
+  await page.reload();
+  await page.waitForFunction(() => window.__t?.router?.current === 'ride');
+  await expect(page.locator('[data-from=s39]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-to=dhaba]')).toHaveAttribute('aria-pressed', 'true');
+  clean(errors);
+});

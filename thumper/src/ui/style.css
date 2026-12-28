@@ -944,6 +944,91 @@ input[type='range']::-moz-range-thumb {
   color: var(--ink);
   text-decoration-color: var(--amber);
 }
+.gearbar {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0;
+}
+.gearbar button {
+  flex: 1;
+  min-height: 40px;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--soft);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.16s var(--ease);
+}
+.gearbar button:hover {
+  background: var(--up);
+}
+.gearbar button[aria-pressed='true'] {
+  border-color: var(--amber);
+  color: var(--ink);
+}
+.flow {
+  list-style: none;
+  margin: 16px 0 12px;
+  padding: 0;
+}
+.flow li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 0 16px 20px;
+  border-left: 2px solid var(--amber);
+  position: relative;
+}
+.flow li::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 7px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+.flow li:last-child {
+  border-color: transparent;
+  padding-bottom: 0;
+}
+.flow b {
+  font-weight: 500;
+}
+.flow p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--soft);
+}
+.flow span {
+  flex: none;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.flow li.off {
+  border-color: var(--hair2);
+  color: var(--mute);
+}
+.flow li.off::before {
+  background: var(--mute);
+}
+.flow li.off p {
+  color: var(--mute);
+}
+.title {
+  transition: opacity 0.2s var(--ease);
+}
+.garage.glass .title {
+  opacity: 0;
+  pointer-events: none;
+}
 .four {
   list-style: none;
   margin: 12px 0 0;
@@ -2279,5 +2364,623 @@ details ul {
   }
   .garage.tool .pane {
     max-height: none;
+  }
+}
+
+/* ---------- blueprint ----------
+   Drawing-office paper: one deep blue, pale lines, and amber only where power flows. */
+.bp {
+  --line: #cfe0f0;
+  --thin: #cfe0f066;
+  --amb: #f0a63c;
+}
+.sheet {
+  background-color: #0e1a29;
+  background-image: linear-gradient(#cfe0f00d 1px, transparent 1px), linear-gradient(90deg, #cfe0f00d 1px, transparent 1px);
+  background-size: 24px 24px;
+  border: 1px solid #cfe0f033;
+  border-radius: 12px;
+  padding: 24px;
+  color: var(--line);
+}
+.sheet.scroll {
+  overflow-x: auto;
+}
+.sheet svg.draw {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.cap {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--soft);
+}
+.bpctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  margin: 24px 0;
+}
+.bpctl .gearbar {
+  margin: 0;
+  flex: 0 1 340px;
+}
+.bpctl .slide {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+.bpctl .slide input {
+  flex: 1;
+}
+.against {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.against select {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--hair2);
+  border-radius: 8px;
+  background: var(--card);
+}
+.bpnote {
+  margin-top: 40px;
+}
+.sheet svg.chart {
+  max-width: 900px;
+}
+.bp .split > div > :is(p, .btn):not(.lede) {
+  margin-top: 16px;
+}
+#b-whn p {
+  margin-top: 12px;
+}
+.bpnote p {
+  margin-top: 8px;
+}
+.engines {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding: 0;
+}
+.eng {
+  padding: 24px;
+  border-left: 1px solid #cfe0f026;
+}
+.eng:first-child {
+  border-left: 0;
+}
+.eng header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.eng header p {
+  margin: 0;
+  color: var(--amb);
+  white-space: nowrap;
+}
+.eng .now {
+  margin: 4px 0 16px;
+  text-align: center;
+  color: #cfe0f0b3;
+}
+.eng dl {
+  margin: 0 0 16px;
+}
+.eng dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  border-top: 1px solid #cfe0f01f;
+  font-size: 15px;
+}
+.eng dt {
+  color: #cfe0f0a6;
+}
+.eng dd {
+  margin: 0;
+  text-align: right;
+}
+.eng .soft {
+  color: #cfe0f0b3;
+  font-size: 15px;
+  line-height: 22px;
+}
+.draw :is(line, path, rect, circle) {
+  vector-effect: non-scaling-stroke;
+}
+.draw .ln {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.25;
+}
+.draw .th {
+  fill: none;
+  stroke: var(--thin);
+  stroke-width: 1;
+}
+.draw .dash {
+  stroke-dasharray: 4 4;
+}
+.draw .cl {
+  stroke: #cfe0f04d;
+  stroke-width: 1;
+  stroke-dasharray: 14 4 3 4;
+}
+.draw .ht {
+  stroke: #cfe0f04d;
+  stroke-width: 0.8;
+}
+.draw .ar {
+  fill: #cfe0f0b3;
+}
+.draw .mt {
+  stroke: var(--line);
+  stroke-width: 1.25;
+}
+.draw .st {
+  fill: #22384f;
+  stroke: var(--line);
+  stroke-width: 1.25;
+}
+.draw .st.dim {
+  opacity: 0.45;
+}
+.draw .rodf {
+  fill: #35536f;
+}
+.draw .pt {
+  fill: #54789a;
+  stroke: var(--line);
+  stroke-width: 1.25;
+}
+.draw .rg {
+  fill: #0e1a29;
+}
+.draw .pn {
+  fill: #0e1a29;
+  stroke: var(--line);
+  stroke-width: 1.25;
+}
+.draw .wt {
+  fill: #3f8fd066;
+  stroke: #6fb4ea;
+  stroke-width: 1;
+}
+.draw .in {
+  fill: #0e1a29;
+  stroke: var(--line);
+}
+.draw .ex {
+  fill: #0e1a29;
+  stroke: var(--line);
+}
+.draw .dot {
+  fill: var(--line);
+}
+.draw .tx {
+  fill: var(--line);
+  font-size: 15px;
+}
+.draw.engine .tx {
+  font-size: 9.6px;
+}
+.draw .tx.sm {
+  font-size: 13px;
+  fill: #cfe0f0a6;
+}
+.draw .tx.big {
+  font-size: 18px;
+}
+.draw .old {
+  stroke: #cfe0f099;
+  stroke-dasharray: 3 3;
+}
+.draw text.old {
+  stroke: none;
+  fill: #cfe0f0b3;
+}
+.draw .gas {
+  stroke: none;
+}
+.draw .g0 {
+  fill: #f0a63cb3;
+}
+.draw .g1 {
+  fill: #a7a9ad4d;
+}
+.draw .g2 {
+  fill: #6fb4ea4d;
+}
+.draw .g3 {
+  fill: #6fb4ea99;
+}
+.draw .spark {
+  fill: #fff2c9;
+}
+.draw .sh {
+  fill: #35536f;
+  stroke: var(--line);
+  stroke-width: 1.25;
+}
+.draw .br {
+  fill: #0e1a29;
+  stroke: var(--thin);
+}
+.draw .gb {
+  fill: #1b3046;
+  stroke: var(--line);
+  stroke-width: 1.25;
+}
+.draw .gt {
+  fill: none;
+  stroke: #cfe0f066;
+  stroke-width: 1;
+}
+.draw .gh {
+  fill: none;
+}
+.draw .live .gb {
+  fill: #5b4320;
+  stroke: var(--amb);
+}
+.draw .live .gt {
+  stroke: #f0a63c99;
+}
+.draw .bk {
+  fill: #274058;
+  stroke: var(--line);
+}
+.draw .hb {
+  fill: #35536f;
+  stroke: var(--line);
+}
+.draw .fp {
+  fill: #a8763f;
+  stroke: #0e1a29;
+  stroke-width: 0.6;
+}
+.draw .sp {
+  fill: #b9cbdc;
+  stroke: #0e1a29;
+  stroke-width: 0.6;
+}
+.draw .rb {
+  fill: #a8763f;
+  stroke: #0e1a29;
+}
+.draw .rgd {
+  fill: #d8b46a;
+  stroke: #0e1a29;
+}
+.draw .rgn {
+  fill: #d8b46a;
+  stroke: #0e1a29;
+}
+.draw .fk {
+  stroke: #d8b46a;
+  stroke-width: 3;
+  fill: none;
+}
+.draw .fkd {
+  fill: #d8b46a;
+}
+.draw .fillq {
+  fill: #cfe0f00f;
+}
+.draw .gr {
+  fill: none;
+  stroke: #d8b46a;
+  stroke-width: 2;
+}
+.draw .ch {
+  stroke: var(--line);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+  fill: #35536f;
+}
+.draw .ty {
+  fill: #16222f;
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.draw .tr {
+  fill: none;
+  stroke: #cfe0f033;
+  stroke-width: 2;
+}
+.draw .gn.on {
+  fill: var(--amb);
+  font-weight: 600;
+}
+.draw .pw {
+  fill: none;
+  stroke: var(--amb);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-dasharray: 14 8;
+  animation: flow 0.9s linear infinite;
+}
+.draw .pw.off {
+  stroke: #cfe0f04d;
+  stroke-width: 2;
+  animation: none;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .draw .pw {
+    animation: none;
+  }
+}
+.draw .gd {
+  stroke: #cfe0f01f;
+}
+.draw .mk {
+  stroke: #f0a63c66;
+  stroke-dasharray: 4 4;
+}
+.draw .gl {
+  stroke-width: 2.5;
+  stroke: var(--line);
+}
+.draw .gl.two {
+  stroke-width: 1.25;
+  stroke: #cfe0f059;
+}
+.stages {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 0;
+}
+.stages li {
+  display: grid;
+  padding: 0 24px;
+  border-left: 1px solid var(--hair2);
+}
+.stages li:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.stages b {
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--soft);
+}
+.stages span {
+  font-size: 20px;
+}
+.diff {
+  border-collapse: collapse;
+  min-width: 1240px;
+  margin-top: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.diff :is(th, td) {
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 22px;
+  padding: 10px 16px 10px 0;
+  border-top: 1px solid var(--hair);
+}
+.diff thead th {
+  font-weight: 500;
+  border-top: 0;
+}
+.diff tbody th {
+  color: var(--soft);
+  position: sticky;
+  left: 0;
+  background: var(--bg);
+  min-width: 132px;
+}
+.diff .mine {
+  color: var(--mark);
+}
+.diff .same {
+  color: var(--mute);
+}
+.diff .say td {
+  color: var(--soft);
+  min-width: 168px;
+}
+@media (max-width: 1000px) {
+  .engines {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: min(320px, 84vw);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+  .eng {
+    scroll-snap-align: start;
+  }
+  .sheet:not(.engines) {
+    padding: 16px;
+  }
+  .sheet.scroll svg.power {
+    width: 980px;
+  }
+  .sheet.scroll svg:is(.clutch, .wheel, .chart) {
+    width: 640px;
+  }
+  .stages li {
+    padding: 0 16px;
+  }
+}
+
+/* on a night road the dark buttons would vanish */
+.ride :is(.pad, .acts) button {
+  box-shadow: inset 0 0 0 1px var(--hair2);
+}
+
+/* ---------- the Gurgaon map ---------- */
+.ride .seg button {
+  text-align: left;
+}
+.ride .setup:has(#r-map svg) {
+  background: linear-gradient(#11111259, #111112e6 60%);
+}
+.ride .seg small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--mute);
+}
+.map {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.map path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.map .rd {
+  stroke: #ededeb38;
+  stroke-width: calc(3.2 * var(--u));
+}
+.map .go {
+  stroke: var(--amber);
+  stroke-width: calc(5 * var(--u));
+}
+.map text {
+  fill: var(--ink);
+  font-family: Archivo, sans-serif;
+  font-weight: 500;
+  paint-order: stroke;
+  stroke: #111112cc;
+  stroke-width: calc(4 * var(--u));
+  stroke-linejoin: round;
+}
+.map .sub,
+.map .mk {
+  fill: var(--soft);
+  font-weight: 400;
+}
+.map .mkd {
+  fill: var(--soft);
+}
+.map .a circle {
+  fill: var(--ink);
+}
+.map .b circle {
+  fill: var(--amber);
+}
+.map [data-me] path {
+  fill: #fff;
+  stroke: #111112;
+  stroke-width: calc(1.5 * var(--u));
+}
+#r-map:empty {
+  display: none;
+}
+#r-map {
+  background: #111112d9;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  overflow: hidden;
+}
+#r-map p {
+  margin: 0;
+  padding: 8px 16px 12px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.hud .nav {
+  position: absolute;
+  left: 50%;
+  top: 72px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: #0c5c35;
+  color: #fff;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.hud .nav.near {
+  background: #a86400;
+}
+.hud .mini {
+  position: absolute;
+  left: var(--gut);
+  top: 160px;
+  width: 168px;
+  border-radius: 12px;
+  background: #111112cc;
+  overflow: hidden;
+}
+/* a calm strip behind the readouts, so they hold up against pale buildings */
+.hud::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 240px;
+  background: linear-gradient(#111112b3, #11111200);
+}
+@media (min-width: 1100px) {
+  #r-map {
+    position: absolute;
+    right: var(--gut);
+    bottom: 40px;
+    width: min(38vw, 520px);
+  }
+  .ride .setup:has(#r-map svg) :is(.opts, #r-best, .row) {
+    max-width: calc(100% - min(38vw, 520px) - 48px);
+  }
+}
+@media (max-width: 759px) {
+  .hud .nav {
+    left: auto;
+    right: 16px;
+    top: 212px;
+    transform: none;
+    max-width: calc(100% - 152px);
+    white-space: normal;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .hud .mini {
+    width: 104px;
+    top: 212px;
+  }
+  /* more choices than one screen holds, so the panel scrolls */
+  .ride .setup {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    background: #111112b3;
+  }
+  .ride .setup > :first-child {
+    margin-top: auto;
+  }
+  .ride .setup > * {
+    flex: none;
+  }
+  .ride .setup .opts {
+    gap: 8px 20px;
+  }
+  .ride .setup .seg {
+    gap: 4px 16px;
   }
 }

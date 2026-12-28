@@ -1,6 +1,6 @@
 import { cur } from './state.js';
 
-/* The nine sections, in menu order. Each loads its own code the first time it is opened. */
+/* The ten sections, in menu order. Each loads its own code the first time it is opened. */
 export const HOME = 'garage';
 /* riding and sitting start with the bike already chosen, so wait for its model along with the code */
 const withBike = load => async () => {
@@ -10,6 +10,7 @@ const withBike = load => async () => {
 };
 export const SECTIONS = {
   garage: { nav: 'Garage', load: () => import('../features/garage/index.js') },
+  blueprint: { nav: 'Blueprint', load: () => import('../features/blueprint/index.js') },
   sit: { nav: 'Sit', load: withBike(() => import('../features/sit/index.js')) },
   ride: { nav: 'Ride', load: withBike(() => import('../features/ride/index.js')) },
   sound: { nav: 'Sound', load: () => import('../features/sound/index.js') },

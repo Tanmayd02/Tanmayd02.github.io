@@ -1,7 +1,7 @@
 /* Drawing over the 3D view: numbers on loose parts, names on loose assemblies, and measurements. */
 import * as T from 'three';
 import { PARTS } from '../../data/parts.js';
-import { ASSEMBLIES, partsOf } from '../../data/assemblies.js';
+import { ASSEMBLIES, PATH, partsOf } from '../../data/assemblies.js';
 import { BIKES } from '../../data/bikes.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -19,7 +19,8 @@ export function createOverlay(host, { onPart, onAssembly }) {
   const svg = el('svg', { class: 'call', 'aria-hidden': 'true' }), // the parts list says the same in words
     pins = {},
     tags = {},
-    lines = {};
+    lines = {},
+    steps = [];
   for (const id of Object.keys(PARTS)) {
     const title = el('title');
     title.textContent = PARTS[id][0];
@@ -32,6 +33,12 @@ export function createOverlay(host, { onPart, onAssembly }) {
       (tags[a.id] = el('g', { class: 'tag', 'data-a': a.id, display: 'none' }, [el('line'), el('rect', { rx: 4, height: 26 }), t])),
     );
   }
+  PATH.forEach((p, i) => {
+    const t = el('text');
+    t.textContent = `${i + 1}  ${p.name}`;
+    steps.push(el('g', { class: 'tag step', 'data-c': p.parts[0], display: 'none' }, [el('line'), el('rect', { rx: 4, height: 26 }), t]));
+  });
+  svg.append(...steps);
   for (const k of ['wb', 'seat', 'gc', 'rake'])
     svg.append((lines[k] = el('g', { class: 'dim', display: 'none' }, [el('path'), el('text')])));
   host.append(svg);
@@ -123,6 +130,34 @@ export function createOverlay(host, { onPart, onAssembly }) {
           set(g.children[1], { x: X - half, y: Y - 13, width: half * 2 });
           set(g.children[2], { x: X, y: Y });
         }
+      /* the way of the power, numbered from the piston to the road */
+      const way = G.path && G.glass && !busy && !G.sel && t < 0.02;
+      if (!way) none(steps);
+      else {
+        const B = G.bike,
+          c = B.drive.centres;
+        PATH.forEach((p, i) => {
+          const q =
+              p.at === 'piston'
+                ? v.copy(B.parts.piston.children[0].position)
+                : p.at === 'road'
+                  ? v.set(-B.geo.wb / 2, 0.02, 0)
+                  : p.at === 'chain'
+                    ? v.set((c.output[0] - B.geo.wb / 2) / 2, (c.output[1] + B.geo.Rr) / 2 + 0.066, c.sprocketZ)
+                    : p.at === 'rear-sprocket'
+                      ? v.set(-B.geo.wb / 2 + 0.05, B.geo.Rr + 0.05, c.sprocketZ)
+                      : v.set(...c[p.at]),
+            [x, y, front] = at(G, q),
+            off = x < 0 || y < 0 || x > w || y > h,
+            half = (p.name.length + 3) * 3.9 + 8,
+            [X, Y, bad] = off ? [0, 0, true] : lay(x, y, 78, half, used),
+            g = steps[i];
+          set(g, { display: bad || !front ? 'none' : 'inline' });
+          set(g.children[0], { x1: x, y1: y, x2: X, y2: Y });
+          set(g.children[1], { x: X - half, y: Y - 13, width: half * 2 });
+          set(g.children[2], { x: X, y: Y });
+        });
+      }
       /* numbers when parts are apart, or on the one that is picked */
       const nums = !busy && !dims && (t > 0.72 || G.sel);
       if (!nums) none(pins);

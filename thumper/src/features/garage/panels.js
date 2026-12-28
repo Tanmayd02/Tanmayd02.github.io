@@ -7,7 +7,8 @@ import { ASSEMBLIES, ONLY, GLASS, assemblyOf } from '../../data/assemblies.js';
 import { factFor, sheetFor } from '../../data/facts.js';
 import { paints, repaint } from '../../models/bikes.js';
 import { icon } from '../../ui/icons.js';
-import { $, $$, links, say } from '../../ui/dom.js';
+import { $, $$, links, nf, say } from '../../ui/dom.js';
+import { chainOf } from '../../data/drivetrain.js';
 
 /* parts are numbered in tree order; the same number is on the callout */
 export const numbered = parts => {
@@ -169,7 +170,54 @@ const STROKES = [
   ['Intake', 'The piston drops and draws in fresh air and petrol through the intake valve.'],
   ['Compression', 'Both valves shut. The piston squeezes the mixture to about a tenth of its volume.'],
 ];
-export const inside = (G, pace, clear) => `<button class="back" id="pback">${icon('chevron-right')}All parts</button><h3>See inside</h3>
+/* what each stage does to speed and turning force, with the engine at its strongest */
+export function powerPath(G, id) {
+  const { spec: s, ratios: r } = BIKES[id],
+    d = G.bike.drive,
+    n = d.gear,
+    open = d.clutch > 0.5,
+    c = chainOf(r, open ? 0 : n, s.tRpm, s.nm, G.bike.geo.Rr),
+    row = (name, note, a, off) =>
+      `<li${off ? ' class="off"' : ''}><div><b>${name}</b><p>${note}</p></div><span>${off ? 'Still' : `${nf(Math.round(a.rpm))} rpm<br>${nf(Math.round(a.nm))} Nm`}</span></li>`;
+  return (
+    [
+      row('Crankshaft', 'The piston pushes it round', c.crank),
+      row(
+        'Clutch',
+        open ? 'Plates apart: nothing passes' : `Plates pressed together, geared down ${r.primary.toFixed(2)} to 1`,
+        c.input,
+        open,
+      ),
+      row('Gearbox', n ? `Gear ${n}: ${r.g[n - 1].toFixed(2)} to 1` : 'Neutral: no gear is locked to its shaft', c.output, open || !n),
+      row('Rear tyre', `The chain gears it down ${r.final.toFixed(2)} to 1`, c.wheel, open || !n),
+    ].join('') +
+    (c.push
+      ? `<li class="sum"><div><b>Push on the road</b></div><span>${nf(Math.round(c.push))} N at ${Math.round(c.kmh)} km/h</span></li>`
+      : '')
+  );
+}
+/* places to look from: name, middle (from a point the drivetrain knows, plus a nudge), direction, distance */
+export const SIGHTS = [
+  ['path', 'Piston to tyre', 'output', [-0.2, 0.06, 0], [-0.32, 0.5, -1], 2.7],
+  ['clutch', 'Clutch', 'clutch', [0.04, 0, 0], [0.75, 0.3, 1], 0.95],
+  ['gearbox', 'Gearbox', 'output', [0, 0.01, 0], [-0.55, 0.75, -0.75], 0.75],
+  ['wheel', 'Rear wheel', 'axle', [0.05, 0.02, 0], [0.45, 0.3, -1], 1.55],
+  ['engine', 'Whole engine', 'crank', [-0.02, 0.14, 0], [0.5, 0.22, 1], 1.9],
+];
+export const inside = (
+  G,
+  pace,
+  clear,
+  id,
+  see,
+) => `<button class="back" id="pback">${icon('chevron-right')}All parts</button><h3>See inside</h3>
+<h4>Follow the power</h4><p class="soft">Pick a gear. The lit pair is the one carrying the drive.</p>
+<div class="gearbar" role="group" aria-label="Gear">${['N', ...BIKES[id].ratios.g.map((_, i) => i + 1)].map((g, i) => `<button data-gear="${i}" aria-pressed="${G.bike.drive.gear === i}">${g}</button>`).join('')}</div>
+<button class="btn ghost" id="lever" aria-pressed="false">Pull the clutch</button>
+<h4>Look at</h4><div class="pills" role="group" aria-label="Look at">${SIGHTS.map(([k, n]) => `<button data-see="${k}" aria-pressed="${see === k}">${n}</button>`).join('')}</div>
+<ol class="flow" id="flow" aria-live="polite">${powerPath(G, id)}</ol>
+<p class="soft">With the engine at ${nf(BIKES[id].spec.tRpm)} rpm, its strongest. Friction is left out.</p>
+<p><a href="#blueprint">Open the full blueprint</a></p>
 <h4>Turn to glass</h4><div class="pills">${GLASS.map(g => `<button data-glass="${g.id}" aria-pressed="${G.glass?.includes(g.id) || false}">${g.name}</button>`).join('')}</div>
 <div class="slide"><label for="clr">Clearness</label><input type="range" id="clr" min="0" max="100" value="${Math.round(clear * 100)}"></div>
 <h4>Four strokes</h4><p class="soft">Two turns of the crank for every push</p><ol class="four">${STROKES.map(([a, b]) => `<li><b>${a}</b><p>${b}</p></li>`).join('')}</ol>
