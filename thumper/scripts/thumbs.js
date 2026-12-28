@@ -16,13 +16,15 @@ const page = await browser.newPage();
 await page.goto('http://localhost:5199/#manual');
 await page.waitForFunction(() => window.__t?.router?.current === 'manual');
 const all = await page.evaluate(async () => {
-  const [{ side }, { GARAGE }, S, { ready }] = await Promise.all([
+  const [{ side }, { GARAGE }, S, { ready }, { loadNames }] = await Promise.all([
     import('/ui/pieces.js'),
     import('/data/garage.js'),
     import('/core/stage.js'),
     import('/models/bikes.js'),
+    import('/models/names.js'),
   ]);
   await S.loadLight();
+  await loadNames();
   await Promise.all(GARAGE.map(id => ready(id)));
   return Object.fromEntries(GARAGE.map(id => [id, side(id, 264, 148)]));
 });

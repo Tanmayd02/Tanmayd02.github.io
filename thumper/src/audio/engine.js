@@ -335,6 +335,88 @@ export function hit(kind) {
   o.stop(t + 0.5);
 }
 
+/* metal, glass and plastic meeting something hard. v is how hard, in metres a second */
+export function smash(v = 8) {
+  audio();
+  const t = ctx.currentTime,
+    k = Math.min(1, 0.25 + v / 16),
+    g = ctx.createGain();
+  g.gain.value = 0.9 * k;
+  g.connect(out);
+  /* the thump */
+  const o = ctx.createOscillator(),
+    og = ctx.createGain();
+  o.frequency.setValueAtTime(95, t);
+  o.frequency.exponentialRampToValueAtTime(34, t + 0.22);
+  og.gain.setValueAtTime(0.9, t);
+  og.gain.setTargetAtTime(0, t + 0.03, 0.09);
+  o.connect(og).connect(g);
+  o.start(t);
+  o.stop(t + 0.7);
+  /* the crunch: noise that closes down in uneven steps */
+  const n = noise(),
+    f = ctx.createBiquadFilter(),
+    ng = ctx.createGain();
+  f.type = 'lowpass';
+  f.frequency.setValueAtTime(5200, t);
+  f.frequency.exponentialRampToValueAtTime(320, t + 0.5);
+  ng.gain.setValueAtTime(0, t);
+  for (let i = 0; i < 7; i++) {
+    const a = t + i * i * 0.011;
+    ng.gain.setValueAtTime((0.75 * k) / (1 + i * 0.55), a);
+    ng.gain.setTargetAtTime(0.02, a + 0.006, 0.02);
+  }
+  ng.gain.setTargetAtTime(0, t + 0.6, 0.08);
+  n.connect(f).connect(ng).connect(g);
+  n.start(t);
+  n.stop(t + 1.1);
+  /* sheet metal rings, glass a moment later */
+  const ring = (hz, a, at, d) => {
+    const q = ctx.createOscillator(),
+      qg = ctx.createGain();
+    q.type = 'triangle';
+    q.frequency.value = hz;
+    qg.gain.setValueAtTime(0, at);
+    qg.gain.linearRampToValueAtTime(a * k, at + 0.002);
+    qg.gain.setTargetAtTime(0, at + 0.004, d);
+    q.connect(qg).connect(g);
+    q.start(at);
+    q.stop(at + d * 7);
+  };
+  [212, 347, 531, 818, 1290].forEach((hz, i) => ring(hz * (0.94 + Math.random() * 0.12), 0.1 / (1 + i * 0.4), t, 0.11 - i * 0.014));
+  if (v > 5)
+    for (let i = 0; i < 9; i++) ring(2600 + Math.random() * 4200, 0.045, t + 0.06 + Math.random() * 0.5, 0.03 + Math.random() * 0.03);
+}
+/* metal dragged along tarmac, for as long as it slides */
+export function grind() {
+  audio();
+  const n = noise(),
+    a = ctx.createBiquadFilter(),
+    b = ctx.createBiquadFilter(),
+    g = ctx.createGain();
+  a.type = 'bandpass';
+  a.frequency.value = 1500;
+  a.Q.value = 1.4;
+  b.type = 'peaking';
+  b.frequency.value = 3100;
+  b.Q.value = 6;
+  b.gain.value = 14;
+  g.gain.value = 0;
+  n.connect(a).connect(b).connect(g).connect(out);
+  n.start();
+  return {
+    set(speed) {
+      const t = ctx.currentTime;
+      g.gain.setTargetAtTime(Math.min(0.34, speed * 0.03), t, 0.03);
+      a.frequency.setTargetAtTime(700 + Math.min(16, speed) * 90, t, 0.05);
+    },
+    stop() {
+      g.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+      setTimeout(() => n.stop(), 500);
+    },
+  };
+}
+
 export function rain() {
   audio();
   const n = noise(),

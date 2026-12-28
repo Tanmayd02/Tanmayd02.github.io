@@ -108,6 +108,9 @@ test('every part can be chosen from the list, and a tap on the bike picks what i
     scrollTo(0, 0);
     const G = __t.G,
       t = G.bike.parts['fuel-tank'];
+    /* the steps above draw nothing, so bring every position up to date */
+    G.camera.updateMatrixWorld(true);
+    G.bike.root.updateWorldMatrix(true, true);
     let box = null;
     t.traverse(o => {
       if (!o.isMesh) return;

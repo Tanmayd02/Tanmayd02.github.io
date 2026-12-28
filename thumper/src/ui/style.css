@@ -2830,6 +2830,88 @@ details ul {
   box-shadow: inset 0 0 0 1px var(--hair2);
 }
 
+/* ---------- steering pad and the fall ---------- */
+.steer {
+  position: relative;
+  width: min(46vw, 220px);
+  height: 72px;
+  border-radius: 8px;
+  background: #111112b8;
+  box-shadow: inset 0 0 0 1px var(--hair2);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: ew-resize;
+}
+.steer i {
+  position: absolute;
+  left: calc(50% - 26px);
+  top: 10px;
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  background: #ededeb2e;
+}
+.pad .hands {
+  flex-direction: column;
+  align-items: stretch;
+}
+.pad .shift {
+  display: flex;
+  gap: 8px;
+}
+.pad .shift button {
+  flex: 1;
+  min-height: 48px;
+  min-width: 0;
+  padding: 0 8px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.steer.on i {
+  background: var(--ink);
+}
+.steer span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  color: #fff;
+  text-shadow: none;
+  pointer-events: none;
+}
+.steer.on span {
+  opacity: 0;
+}
+.hud.falling > :not(.fallen) {
+  visibility: hidden;
+}
+.hud.falling::before {
+  opacity: 0;
+}
+.fallen {
+  position: absolute;
+  left: var(--gut);
+  bottom: 40px;
+  width: min(420px, calc(100% - 2 * var(--gut)));
+  padding: 24px;
+  border-radius: 12px;
+  background: #111112eb;
+  border: 1px solid var(--hair);
+  pointer-events: auto;
+  text-shadow: none;
+}
+.fallen h2 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  line-height: 32px;
+}
+.fallen p {
+  margin: 0 0 20px;
+  color: var(--soft);
+}
+
 /* ---------- the Gurgaon map ---------- */
 .ride .seg button {
   text-align: left;

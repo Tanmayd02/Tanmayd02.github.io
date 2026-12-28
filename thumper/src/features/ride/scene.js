@@ -1,5 +1,6 @@
 /* First-person ride. Path is generated as you go; the bike's numbers decide how it feels. */
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bike, ready, showing } from '../../models/bikes.js';
 import { buildRider, drawDial } from '../../models/procedural/models.js';
 import { BIKES } from '../../data/bikes.js';
@@ -8,8 +9,14 @@ import { lerp, clamp, fuse, box, cyl } from '../../models/procedural/kit.js';
 import * as S from '../../core/stage.js';
 import * as A from '../../audio/engine.js';
 import { PATHS, TO } from '../../data/gurgaon.js';
-import { layRoad, zoneAt } from './roads.js';
+import { layRoad, widthAt, zoneAt } from './roads.js';
 import { createCity, DIVIDED, farSide } from './city.js';
+import { GRIP, TRACTION, WET, createHandling, follow, locate } from './handling.js';
+import { HURT, block, circle, strike } from './solids.js';
+import { looks, night, now, plant, settled, sky as skyPic, wet as wetness } from './looks.js';
+import { ribbon } from './ribbon.js';
+import * as Traffic from './traffic.js';
+import { createFall } from './fall.js';
 
 export const ROUTES = {
   ghat: {
@@ -24,6 +31,8 @@ export const ROUTES = {
     holes: 0.01,
     grip: 1,
     rough: 0.12,
+    edge: 0.75,
+    wall: 'the parapet',
     breaker: 420,
     sides: 'hill',
     tree: 'pine',
@@ -42,6 +51,7 @@ export const ROUTES = {
     holes: 0.001,
     grip: 1,
     rough: 0.05,
+    edge: 15,
     breaker: 0,
     sides: 'flat',
     tree: 'round',
@@ -60,6 +70,8 @@ export const ROUTES = {
     holes: 0.05,
     grip: 0.55,
     rough: 0.8,
+    edge: 2.6,
+    wall: 'the bank',
     breaker: 0,
     sides: 'dry',
     tree: 'scrub',
@@ -80,18 +92,68 @@ export const ROUTES = {
     holes: 0.006,
     grip: 1,
     rough: 0.08,
+    edge: 40,
     breaker: 260,
     sides: 'city',
     tree: 'round',
     col: [0x6f7048, 0x9a8a68, 0xa39878],
-    traffic: 9,
+    traffic: 12,
   },
 };
+/* sun height and direction must match tools/ride/sky.py, which paints the glow round the sun into the picture */
 export const TIMES = {
-  dawn: { name: 'Dawn', top: 0x5c86b5, low: 0xf6c9a4, fog: 0xe9c5ab, sun: 0xffd2a1, si: 2.4, amb: 0.9, el: 0.24, az: 0.5 },
-  noon: { name: 'Noon', top: 0x3f7fc0, low: 0xcfe2ec, fog: 0xc9dbe4, sun: 0xfff6e6, si: 3.2, amb: 1.2, el: 0.95, az: 1.2 },
-  dusk: { name: 'Dusk', top: 0x3a3f6b, low: 0xee8a5a, fog: 0xb98078, sun: 0xff9a5c, si: 2, amb: 0.7, el: 0.15, az: -0.4 },
-  night: { name: 'Night', top: 0x05070e, low: 0x141b2a, fog: 0x0b101a, sun: 0x8fa6d6, si: 0.35, amb: 0.22, el: 0.8, az: 2, night: 1 },
+  dawn: {
+    name: 'Dawn',
+    pic: 'dawn',
+    top: 0x5c86b5,
+    low: 0xf6c9a4,
+    fog: 0xe3d9cd,
+    sun: 0xffcf9c,
+    si: 4.2,
+    amb: 1.5,
+    env: 1.9,
+    el: 0.24,
+    az: 0.5,
+  },
+  noon: {
+    name: 'Noon',
+    pic: 'noon',
+    top: 0x3f7fc0,
+    low: 0xcfe2ec,
+    fog: 0xd3d4d1,
+    sun: 0xfff3df,
+    si: 5.2,
+    amb: 1.4,
+    env: 1.7,
+    el: 0.95,
+    az: 1.2,
+  },
+  dusk: {
+    name: 'Dusk',
+    pic: 'dusk',
+    top: 0x3a3f6b,
+    low: 0xee8a5a,
+    fog: 0xdcb596,
+    sun: 0xff9a55,
+    si: 3.6,
+    amb: 1.2,
+    env: 1.5,
+    el: 0.15,
+    az: -0.4,
+  },
+  night: {
+    name: 'Night',
+    top: 0x0a0d16,
+    low: 0x2b2a30,
+    fog: 0x17171d,
+    sun: 0x8fa6d6,
+    si: 0.9,
+    amb: 2.4,
+    env: 1.6,
+    el: 0.8,
+    az: 2,
+    night: 1,
+  },
 };
 const hash = n => {
     const s = Math.sin(n * 127.1) * 43758.5453;
@@ -125,10 +187,13 @@ export function Ride(hud) {
   const hemi = new T.HemisphereLight(0xffffff, 0x666655, 1),
     sun = new T.DirectionalLight(0xffffff, 2);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 70 });
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.03;
+  /* wide enough for the shade of a house across the street */
+  const REACH = S.coarse ? 24 : 36,
+    MAP = S.coarse ? 1536 : 2560;
+  sun.shadow.mapSize.set(MAP, MAP);
+  Object.assign(sun.shadow.camera, { left: -REACH, right: REACH, top: REACH, bottom: -REACH, near: 1, far: 190 });
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.05;
   scene.add(hemi, sun, sun.target);
   const beam = new T.SpotLight(0xfff0d8, 0, 110, 0.56, 0.95, 1.0);
   rig.add(beam, beam.target);
@@ -139,10 +204,14 @@ export function Ride(hud) {
   skyC.height = 256;
   const skyT = new T.CanvasTexture(skyC);
   skyT.colorSpace = T.SRGBColorSpace;
-  const sky = new T.Mesh(
-    new T.SphereGeometry(1200, 24, 16),
-    new T.MeshBasicMaterial({ map: skyT, side: T.BackSide, fog: false, depthWrite: false, toneMapped: false }),
-  );
+  const dome = new T.SphereGeometry(1200, 48, 24);
+  {
+    /* the pictures show the sky from the inside and stop just below the horizon */
+    const u = dome.attributes.uv;
+    for (let i = 0; i < u.count; i++) u.setX(i, 1 - u.getX(i));
+  }
+  const skyM = new T.MeshBasicMaterial({ map: skyT, side: T.BackSide, fog: false, depthWrite: false, toneMapped: false }),
+    sky = new T.Mesh(dome, skyM);
   scene.add(sky);
   const stars = new T.Points(
     new T.BufferGeometry().setAttribute(
@@ -200,10 +269,12 @@ export function Ride(hud) {
     chase = false,
     manual = false,
     seed = 3,
+    easy = false, // the bike follows the road by itself
     way = 's32-s31',
     road = null, // laid out when the city is chosen
     STALL = 20 + GOAL,
-    town = null;
+    town = null,
+    envs = {};
   const st = {
     s: 20,
     d: -1.6,
@@ -232,7 +303,11 @@ export function Ride(hud) {
     jerk: 0,
     la: 0,
     done: false,
+    falls: 0,
+    grip: 0,
   };
+  const hd = createHandling(),
+    fall = createFall(scene, S.reduce);
   const keys = {},
     inp = { thr: 0, brk: 0, str: 0 };
   /* ---- path ---- */
@@ -275,6 +350,7 @@ export function Ride(hud) {
       g: lerp(a.g, c.g, u),
     };
   };
+  const wide = s => (R.city ? widthAt(road, s) : R.w);
   const brkAt = s => {
     if (!R.breaker || (R.city && zoneAt(road, s).kind !== 'sector')) return 0;
     const n = Math.round(s / R.breaker),
@@ -284,80 +360,12 @@ export function Ride(hud) {
     return e < 0.55 ? 0.072 * Math.cos((e / 0.55) * 1.5708) : 0;
   };
   const surf = (s, d) => {
-    const o = Math.abs(d) > R.w / 2 ? 3.2 : 1;
+    const o = Math.abs(d) > wide(s) / 2 ? (R.city ? 1.4 : 3.2) : 1;
     const i = Math.floor(s / 1.7),
       hole = hash(i * 1.37 + seed + Math.floor(d) * 5.1) < R.holes ? -0.05 * Math.sin(clamp(s / 1.7 - i, 0, 1) * Math.PI) : 0;
     return noise(s / R.wave + seed) * R.bump * o + noise((s / R.wave) * 3.7 + 9) * R.bump * 0.5 * o + hole + brkAt(s);
   };
   /* ---- scenery ---- */
-  function turf() {
-    const c = document.createElement('canvas');
-    c.width = c.height = 256;
-    const x = c.getContext('2d');
-    x.fillStyle = '#d8d8d2';
-    x.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 9000; i++) {
-      const v = (150 + hash(i * 1.3) * 105) | 0,
-        l = 1 + hash(i + 0.4) * 4;
-      x.strokeStyle = `rgba(${v},${v},${v - 12},.5)`;
-      x.beginPath();
-      const a = hash(i) * 256,
-        b = hash(i + 0.2) * 256;
-      x.moveTo(a, b);
-      x.lineTo(a + (hash(i + 0.6) - 0.5) * 3, b - l);
-      x.stroke();
-    }
-    for (let i = 0; i < 60; i++) {
-      const a = hash(i * 7) * 256,
-        b = hash(i * 9) * 256,
-        q = 10 + hash(i) * 30,
-        g = x.createRadialGradient(a, b, 0, a, b, q),
-        d = hash(i * 3) > 0.5 ? '255,255,245' : '70,66,50';
-      g.addColorStop(0, `rgba(${d},.16)`);
-      g.addColorStop(1, `rgba(${d},0)`);
-      x.fillStyle = g;
-      x.fillRect(0, 0, 256, 256);
-    }
-    const t = new T.CanvasTexture(c);
-    t.wrapS = t.wrapT = T.RepeatWrapping;
-    t.colorSpace = T.SRGBColorSpace;
-    t.anisotropy = 4;
-    return t;
-  }
-  const tex = () => {
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 256;
-    const x = c.getContext('2d'),
-      tr = R === ROUTES.trail;
-    x.fillStyle = tr ? '#93805f' : R === ROUTES.highway ? '#55575a' : '#4b4c4e';
-    x.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 5200; i++) {
-      const v = hash(i * 1.7),
-        g = tr ? [150 + v * 40, 128 + v * 34, 92 + v * 30] : [62 + v * 46, 63 + v * 46, 65 + v * 46];
-      x.fillStyle = `rgba(${g.map(Math.round)},.5)`;
-      const r = tr ? 1 + v * 3 : 1;
-      x.fillRect(hash(i) * 256, hash(i + 0.5) * 256, r, r);
-    }
-    if (tr) {
-      x.fillStyle = 'rgba(92,74,50,.35)';
-      x.fillRect(56, 0, 34, 256);
-      x.fillRect(168, 0, 34, 256);
-    } else {
-      x.fillStyle = 'rgba(30,30,32,.25)';
-      x.fillRect(50, 0, 26, 256);
-      x.fillRect(178, 0, 26, 256);
-      x.fillStyle = '#e9e7df';
-      x.fillRect(5, 0, 4, 256);
-      x.fillRect(247, 0, 4, 256);
-      x.fillRect(126, 0, 4, 120);
-    }
-    const t = new T.CanvasTexture(c);
-    t.wrapS = t.wrapT = T.RepeatWrapping;
-    t.colorSpace = T.SRGBColorSpace;
-    t.anisotropy = 8;
-    return t;
-  };
   const RN = 420,
     rp = new Float32Array(RN * 6),
     rg = new T.BufferGeometry();
@@ -368,7 +376,7 @@ export function Ride(hud) {
   scene.add(drops);
   const rd = Array.from({ length: RN }, (_, i) => [hash(i) * 18 - 9, hash(i + 0.3) * 9, hash(i + 0.6) * 18 - 9, 8 + hash(i + 0.9) * 4]);
   let roadM,
-    landM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: turf() }),
+    landM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: looks().earth, color: new T.Color(1.9, 1.9, 1.9) }),
     wallM = new T.MeshStandardMaterial({ color: 0xe8e2d2, roughness: 0.9 }),
     wallY = new T.MeshStandardMaterial({ color: 0xd9a21b, roughness: 0.9 }),
     brkM = new T.MeshStandardMaterial({ color: 0xf0d25a, roughness: 0.8 }),
@@ -400,25 +408,6 @@ export function Ride(hud) {
     }
     return o;
   };
-  const TREES = {
-    pine: join([
-      [new T.CylinderGeometry(0.14, 0.2, 2, 5).translate(0, 1, 0), 0x4a3a2a],
-      [new T.ConeGeometry(1.7, 3.4, 7).translate(0, 3, 0), 0x2f4a32],
-      [new T.ConeGeometry(1.35, 3, 7).translate(0, 4.8, 0), 0x37573a],
-      [new T.ConeGeometry(0.9, 2.6, 7).translate(0, 6.5, 0), 0x416443],
-    ]),
-    round: join([
-      [new T.CylinderGeometry(0.16, 0.24, 2.4, 6).translate(0, 1.2, 0), 0x5b4632],
-      [new T.IcosahedronGeometry(1.9, 1).translate(0, 3.7, 0), 0x55702f],
-      [new T.IcosahedronGeometry(1.3, 1).translate(1, 4.7, 0.5), 0x647f38],
-      [new T.IcosahedronGeometry(1.2, 1).translate(-1.1, 4.2, -0.6), 0x4a6429],
-    ]),
-    scrub: join([
-      [new T.IcosahedronGeometry(0.6, 0).scale(1.3, 0.7, 1.1).translate(0, 0.35, 0), 0x74713f],
-      [new T.IcosahedronGeometry(0.4, 0).translate(0.6, 0.3, 0.3), 0x837b45],
-    ]),
-  };
-  const treeM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
   const EVERY = 750,
     village = s => {
       if (R.city) return [0, STALL, Math.abs(s - STALL)];
@@ -427,7 +416,7 @@ export function Ride(hud) {
       return c > 200 ? [n, c, Math.abs(s - c)] : [0, 0, 1e9];
     };
   const land = (s, off) => {
-    if (R.city) return Math.abs(off) - R.w / 2 < 45 ? -0.07 : -0.07 + noise(s * 0.02 + off * 0.03) * 1.2;
+    if (R.city) return Math.abs(off) < 50 ? -0.07 : -0.07 + noise(s * 0.02 + off * 0.03) * 1.2;
     const y = land0(s, off),
       a = Math.abs(off) - R.w / 2;
     if (off > 0 || a > 34) return y;
@@ -462,10 +451,11 @@ export function Ride(hud) {
     for (let k = Math.max(1, Math.floor(s0 / R.breaker)); k <= Math.ceil((s0 + 100) / R.breaker); k++) {
       const c = k * R.breaker + 30 * noise(k * 3.3);
       if (c < s0 || c >= s0 + 100 || !brkAt(c)) continue;
-      const p = at(c);
+      const p = at(c),
+        W_ = wide(c);
       for (let j = 0; j < 8; j++) {
-        const o = ((j - 3.5) / 8) * R.w,
-          g = cyl(0.55, 0.55, R.w / 8, 'z', 28);
+        const o = ((j - 3.5) / 8) * W_,
+          g = cyl(0.55, 0.55, W_ / 8, 'z', 28);
         g.scale(1, 0.13, 1);
         g.rotateY(-p.h);
         g.translate(p.x - Math.sin(p.h) * o, p.y - 0.004, p.z + Math.cos(p.h) * o);
@@ -480,40 +470,26 @@ export function Ride(hud) {
       s0 = n * 100,
       N = 25;
     grow((s0 + 110) / DS + 2);
-    const P = [],
-      U = [],
-      I = [],
-      w = R.w / 2;
-    for (let i = 0; i <= N; i++) {
-      const s = s0 + i * DS,
-        p = at(s),
-        rx = -Math.sin(p.h),
-        rz = Math.cos(p.h);
-      for (const [j, e] of [
-        [0, -1],
-        [1, 0],
-        [2, 1],
-      ]) {
-        P.push(p.x + rx * w * e, p.y + 0.0, p.z + rz * w * e);
-        U.push(j / 2, s / 8);
-      }
-      if (i < N) {
-        const o = i * 3;
-        for (const j of [0, 1]) I.push(o + j, o + j + 3, o + j + 1, o + j + 1, o + j + 3, o + j + 4);
-      }
-    }
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-    g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
-    g.setIndex(I.map((_, i) => I[i - (i % 3) + [0, 2, 1][i % 3]]));
-    g.computeVertexNormals();
-    if (g.attributes.normal.getY(0) < 0) {
-      g.setIndex(I);
-      g.computeVertexNormals();
-    }
-    const rm = new T.Mesh(g, roadM);
+    const w = wide(s0 + 50) / 2,
+      hits = (G.userData.solids = []),
+      edge = s => wide(s) / 2;
+    const rm = new T.Mesh(
+      ribbon(at, s0, s0 + 100, s => -edge(s), edge, 0, 0, { size: R === ROUTES.trail ? 4.2 : 1.7, lane: true }),
+      roadM,
+    );
     rm.receiveShadow = true;
     G.add(rm);
+    if (!R.city && R !== ROUTES.trail) {
+      const l = [],
+        mark = (a, wd, from = s0, to = s0 + 100, step = 4) =>
+          l.push(ribbon(at, from, to, a - wd / 2, a + wd / 2, 0.012, 0.012, { size: 0.9, step }));
+      for (const e of [-1, 1]) mark(e * (w - 0.22), 0.12);
+      for (const a of R === ROUTES.highway ? [-w / 3, w / 3] : [0])
+        for (let s = Math.ceil(s0 / 9) * 9; s < s0 + 97; s += 9) mark(a, 0.11, s, s + 3, 3);
+      const m = new T.Mesh(mergeGeometries(l, false), looks().line);
+      m.receiveShadow = true;
+      G.add(m);
+    }
     cA.set(R.col[0]);
     cB.set(R.col[1]);
     cC.set(R.col[2]);
@@ -537,8 +513,9 @@ export function Ride(hud) {
           cq.copy(j < 2 ? cC : cA)
             .lerp(cB, v * 0.35 + 0.25 * (noise((s0 + i * DS) * 0.03 + j * 2 + side * 9) * 0.5 + 0.5))
             .multiplyScalar(1.02 + v * 0.16);
+          if (R.city) cq.setRGB(0.5, 0.49, 0.45).multiplyScalar(0.92 + v * 0.16);
           C.push(cq.r, cq.g, cq.b);
-          UV.push(Q[Q.length - 3] / 5, (Q[Q.length - 1] + Q[Q.length - 2] * 0.8) / 5);
+          UV.push((Q[Q.length - 3] % 1000) / 5, ((Q[Q.length - 1] % 1000) + Q[Q.length - 2] * 0.8) / 5);
           if (i < N && j < m - 1) {
             const a = i * m + j,
               t = [a, a + 1, a + m, a + 1, a + m + 1, a + m];
@@ -561,21 +538,24 @@ export function Ride(hud) {
       G.add(lm);
     }
     if (R.city) {
-      town ??= createCity({ join, solidM, board, glowM, treeM, treeGeo: TREES.round });
-      town.night(TM.night ? 1 : TM === TIMES.dusk ? 0.55 : TM === TIMES.dawn ? 0.15 : 0);
-      town.chunk(G, n, { at, w: R.w, road, end: STALL, asphalt: roadM });
+      town ??= createCity({ join, solidM, board, glowM, parked });
+      town.night(TM.night ? 1 : TM === TIMES.dusk ? 0.5 : 0);
+      hits.push(...town.chunk(G, n, { at, road, end: STALL, name: [TO[way.split('-')[1]].board, 'You have arrived'] }));
       humps(G, s0);
-      if (STALL >= s0 && STALL < s0 + 100) settle(G, STALL, true);
+      if (STALL >= s0 && STALL < s0 + 100 && (TM.night || TM === TIMES.dusk)) {
+        const p = at(STALL),
+          o = -wide(STALL) / 2 - 3,
+          pl = new T.PointLight(0xffc27a, 55, 24, 1.7);
+        pl.position.set(p.x - Math.sin(p.h) * o, p.y + 2.5, p.z + Math.cos(p.h) * o);
+        G.add(pl);
+      }
       world.add(G);
       chunks.set(n, G);
       return;
     }
     const near = village(s0 + 50),
-      cnt = R.tree === 'pine' ? 62 : R.tree === 'round' ? 22 : 46,
-      im = new T.InstancedMesh(TREES[R.tree], treeM, cnt),
-      mt = new T.Matrix4(),
-      q = new T.Quaternion(),
-      V3 = T.Vector3;
+      cnt = R.tree === 'pine' ? 58 : R.tree === 'round' ? 20 : 46,
+      grove = { a: [], b: [] };
     for (let i = 0; i < cnt; i++) {
       const s = s0 + hash(n * 91 + i) * 100,
         side = village(s)[2] < 60 ? 1 : hash(n * 17 + i * 3) > 0.5 ? 1 : -1,
@@ -583,16 +563,21 @@ export function Ride(hud) {
         p = at(s),
         lim = side * p.k > 0 ? 0.8 / Math.abs(p.k) : 1e9,
         o = Math.min(w + a, lim),
-        k = 0.7 + hash(i * 3 + n) * 0.8;
-      mt.compose(
-        new V3(p.x - Math.sin(p.h) * o * side, p.y + land(s, side * (w + a)) - 0.15, p.z + Math.cos(p.h) * o * side),
-        q.setFromAxisAngle(new V3(0, 1, 0), hash(i) * 6),
-        new V3(k, k * (0.85 + hash(i + n) * 0.4), k),
-      );
-      im.setMatrixAt(i, mt);
+        k = 0.7 + hash(i * 3 + n) * 0.7,
+        x = p.x - Math.sin(p.h) * o * side,
+        z = p.z + Math.cos(p.h) * o * side;
+      grove[hash(i * 11 + n) > 0.8 ? 'b' : 'a'].push([
+        x,
+        p.y + land(s, side * (w + a)) - 0.15,
+        z,
+        hash(i) * 6,
+        R.tree === 'scrub' ? k * 1.1 : k,
+      ]);
+      if (R.tree === 'round' && a < R.edge) hits.push(circle(x, z, 0.26 * k, 'a tree', 5));
     }
-    im.castShadow = false;
-    G.add(im);
+    const [k1, k2] = { pine: ['pine', 'fig'], round: ['neem', 'fig'], scrub: ['shrub', 'shrub'] }[R.tree];
+    plant(G, k1, grove.a);
+    plant(G, k2, grove.b);
     if (R.sides === 'hill') {
       const l = [[], []];
       for (let i = 0; i < N; i++) {
@@ -762,7 +747,7 @@ export function Ride(hud) {
     if (!G) return;
     world.remove(G);
     G.traverse(o => {
-      if (o.isMesh && !o.isInstancedMesh) o.geometry.dispose();
+      if (o.isMesh && !o.isInstancedMesh && !o.userData.shared) o.geometry.dispose();
       if (o.isInstancedMesh) o.dispose();
     });
     chunks.delete(n);
@@ -785,23 +770,31 @@ export function Ride(hud) {
     solidM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
     glowM = new T.MeshBasicMaterial({ color: 0xffd58a });
   const board = (txt, w, h, bg, fg, sub) => {
-    const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = Math.round((512 * h) / w);
-    const x = c.getContext('2d');
+    const c = document.createElement('canvas'),
+      W = (c.width = w / h > 4 ? 1024 : 512),
+      H = (c.height = Math.round((W * h) / w)),
+      x = c.getContext('2d'),
+      e = Math.max(3, H * 0.035);
     x.fillStyle = bg;
-    x.fillRect(0, 0, 512, c.height);
+    x.fillRect(0, 0, W, H);
+    /* sun and rain have been at it */
+    const g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(255,255,255,.10)');
+    g.addColorStop(0.6, 'rgba(255,255,255,0)');
+    g.addColorStop(1, 'rgba(0,0,0,.16)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, W, H);
     x.strokeStyle = fg;
-    x.lineWidth = 8;
-    x.strokeRect(10, 10, 492, c.height - 20);
+    x.lineWidth = e;
+    x.strokeRect(e * 1.6, e * 1.6, W - e * 3.2, H - e * 3.2);
     x.fillStyle = fg;
     x.textAlign = 'center';
     x.textBaseline = 'middle';
-    x.font = `600 ${c.height * (sub ? 0.46 : 0.6)}px Archivo,sans-serif`;
-    x.fillText(txt, 256, c.height * (sub ? 0.4 : 0.53), 460);
+    x.font = `650 ${H * (sub ? 0.44 : 0.56)}px Archivo,sans-serif`;
+    x.fillText(txt, W / 2, H * (sub ? 0.4 : 0.53), W * 0.9);
     if (sub) {
-      x.font = `500 ${c.height * 0.2}px Archivo,sans-serif`;
-      x.fillText(sub, 256, c.height * 0.76, 460);
+      x.font = `500 ${H * 0.19}px Archivo,sans-serif`;
+      x.fillText(sub, W / 2, H * 0.755, W * 0.9);
     }
     const t = new T.CanvasTexture(c);
     t.colorSpace = T.SRGBColorSpace;
@@ -815,7 +808,7 @@ export function Ride(hud) {
   function settle(G, c, end) {
     const p = at(c),
       g = new T.Group(),
-      w = R.w / 2,
+      w = wide(c) / 2,
       bx = (a, b, d, x, y, z, col) => [box(a, b, d, 0.02).translate(x, y, z), col],
       L = [],
       wall = [0xd9c7a3, 0x9fc0c4, 0xd98f73, 0xe8e2d0, 0xb7c48d],
@@ -826,7 +819,7 @@ export function Ride(hud) {
         a = 6 + hash(i * 5 + n0) * 3,
         h = 3 + (hash(i * 7 + n0) > 0.6 ? 2.8 : 0),
         k = wall[(i + n0) % 5];
-      if (Math.abs(x) < 8 || R.city) continue; // the city has its own houses
+      if (Math.abs(x) < 8) continue;
       L.push(
         bx(a, h, 5.5, x, h / 2, z, k),
         bx(a + 0.5, 0.16, 6, x, h + 0.08, z, 0x9a948a),
@@ -870,7 +863,7 @@ export function Ride(hud) {
     m.castShadow = m.receiveShadow = true;
     g.add(m);
     const s = board(
-      R.city ? TO[way.split('-')[1]].board : end ? 'CHAI' : ['DHABA', 'PUNCTURE', 'CHAI', 'COLD DRINKS'][Math.abs(n0) % 4],
+      end ? 'CHAI' : ['DHABA', 'PUNCTURE', 'CHAI', 'COLD DRINKS'][Math.abs(n0) % 4],
       4.6,
       1.15,
       end ? '#b3261e' : '#1f5a7a',
@@ -892,6 +885,7 @@ export function Ride(hud) {
     g.position.set(p.x, p.y, p.z);
     g.rotation.y = -p.h;
     G.add(g);
+    G.userData.solids.push(block(p.x + Math.sin(p.h) * (w + 5.4), p.z - Math.cos(p.h) * (w + 5.4), p.h, 3.1, 2, 'the chai stall', 2.7));
   }
   /* ---- lorries ---- */
   const lampM = new T.MeshBasicMaterial({ color: 0xff3a24 }),
@@ -977,7 +971,7 @@ export function Ride(hud) {
         };
       },
       i => {
-        const C = [0xd8d8d6, 0x9b1c1c, 0x3a4a5c, 0xe6e2d6][i % 4],
+        const C = 0xf4f4f2,
           q = [
             B_(3.6, 0.62, 1.6, 0, 0.68, 0, C, 0.2),
             B_(2.1, 0.56, 1.42, -0.25, 1.2, 0, 0x1a2126, 0.18),
@@ -1010,6 +1004,24 @@ export function Ride(hud) {
         return { q, y: 0.8, z: 0, x0: -0.75, x1: 0.64, hy: 0.92, half: 1.0, wide: 0.4 };
       },
     ];
+  /* parked cars share one shape and differ in paint */
+  let hatch = null;
+  const PAINTS = [0xf2f2ef, 0xe9e9e6, 0xb4b8bb, 0x5f6468, 0x7a1b19, 0x24364f, 0xcfc9bb, 0x1c1d1f].map(c => new T.Color(c)),
+    parked = (G, list) => {
+      if (Traffic.ready()) return Traffic.parked(G, list);
+      hatch ??= join(KIND[3](0).q);
+      const im = new T.InstancedMesh(hatch, solidM, list.length),
+        mt = new T.Matrix4(),
+        qt = new T.Quaternion(),
+        up = new T.Vector3(0, 1, 0),
+        one = new T.Vector3(1, 1, 1);
+      list.forEach(({ a, r: q, turn }, i) => {
+        im.setMatrixAt(i, mt.compose(new T.Vector3(a[0], a[1], a[2]), qt.setFromAxisAngle(up, turn), one));
+        im.setColorAt(i, PAINTS[Math.floor(q * 97) % PAINTS.length]);
+      });
+      im.castShadow = im.receiveShadow = true;
+      G.add(im);
+    };
   const vehicle = (kind, i) => {
     const g = new T.Group(),
       v = KIND[kind](i),
@@ -1030,43 +1042,101 @@ export function Ride(hud) {
       s.rotation.y = -Math.PI / 2;
       g.add(s);
     }
-    g.userData = v;
+    g.userData = Object.assign(v, {
+      name: ['a truck', 'an auto', 'a bus', 'a car', 'another bike'][kind],
+      tall: [2.9, 1.8, 3.1, 1.45, 1.1][kind],
+    });
     scene.add(g);
     return g;
   };
+  /* kinds: 0 lorry, 1 auto, 2 bus, 3 car, 4 scooter */
   const cars = [
-      [0, 1],
+      [3, 1],
       [4, -1],
       [1, 1],
-      [0, -1],
+      [3, -1],
       [4, 1],
       [2, -1],
-      [3, 1],
+      [0, 1],
       [1, -1],
       [3, -1],
+      [3, 1],
+      [4, 1],
+      [0, -1],
     ].map(([k, dir], i) => ({ k, g: vehicle(k, i), s: 0, dir, v: 9, hit: 0 })),
     SPD = [8.5, 8, 9.5, 12, 11];
+  /* swap the simple ones for the modelled ones, in place, and rebuild the street with better parked cars */
+  Traffic.load().then(ok => {
+    if (!ok) return;
+    cars.forEach((c, i) => {
+      const kind = ['truck', 'auto', 'bus', i % 3 ? 'hatch' : 'suv', 'scooter'][c.k],
+        [half, wd, tall, name] = Traffic.SIZE[kind],
+        g = Traffic.vehicle(kind, c.k === 2 ? 0xe9e6dc : Traffic.PAINTS[(i * 7 + 3) % Traffic.PAINTS.length]),
+        old = c.g;
+      if (c.k === 0) {
+        const s = board('HORN OK', 1.46, 0.46, '#f2dfa6', '#8c1c13', 'PLEASE');
+        s.position.set(-3.3, 2.05, 0);
+        s.rotation.y = -Math.PI / 2;
+        g.add(s);
+      }
+      g.userData = { half, wide: wd, tall, name };
+      g.position.copy(old.position);
+      g.rotation.copy(old.rotation);
+      g.visible = old.visible;
+      scene.remove(old);
+      old.traverse(o => o.isMesh && o.geometry.dispose());
+      scene.add(g);
+      c.g = g;
+    });
+    if (R.city && b) [...chunks.keys()].forEach(drop);
+  });
   const seedCars = () =>
     cars.forEach((c, i) => {
       c.g.visible = i < R.traffic;
       c.s = st.s + 110 + i * 105;
       c.v = SPD[c.k] * (R === ROUTES.highway ? 1.55 : R === ROUTES.trail ? 0.7 : 1);
+      c.v0 = c.v;
+      c.wait = 0;
       c.lane = i % 4 === 2 ? -1 : 1;
     });
 
+  /* what paint, chrome and glass mirror: this sky over this ground */
+  function around() {
+    const k = (TM.pic || 'night') + wet;
+    if (!envs[k]) {
+      const e = new T.Scene(),
+        g = new T.Mesh(
+          new T.CircleGeometry(60, 24).rotateX(-Math.PI / 2),
+          new T.MeshBasicMaterial({ color: scene.fog.color.clone().multiplyScalar(TM.night ? 0.6 : 0.34) }),
+        );
+      g.position.y = -2;
+      const s = new T.Mesh(dome, skyM);
+      s.scale.setScalar(0.05);
+      e.add(s, g);
+      const pm = new T.PMREMGenerator(S.R);
+      envs[k] = pm.fromScene(e, 0, 0.1, 100).texture;
+      pm.dispose();
+      g.geometry.dispose();
+    }
+    scene.environment = envs[k];
+    scene.environmentIntensity = TM.env * (wet ? 0.8 : 1);
+  }
+  /* rain brings its own flat grey sky, whatever the hour */
+  const GREY = { dawn: [0x7f868d, 0xb4b4b2, 0xaaaba9], noon: [0x8d959b, 0xc0c4c6, 0xb4b8b9], dusk: [0x6b6a74, 0xa79a92, 0x99908b] };
   function dress() {
+    const [top, low, haze] = (wet && GREY[TM.pic]) || [TM.top, TM.low, TM.fog];
     const x = skyC.getContext('2d'),
       g = x.createLinearGradient(0, 0, 0, 256),
       h = c => '#' + new T.Color(c).getHexString();
-    g.addColorStop(0, h(TM.top));
-    g.addColorStop(0.36, h(TM.top));
-    g.addColorStop(0.5, h(TM.low));
-    g.addColorStop(1, h(TM.fog));
+    g.addColorStop(0, h(top));
+    g.addColorStop(0.36, h(top));
+    g.addColorStop(0.5, h(low));
+    g.addColorStop(1, h(haze));
     x.fillStyle = g;
     x.fillRect(0, 0, 4, 256);
     skyT.needsUpdate = true;
-    scene.fog = new T.Fog(TM.fog, TM.night ? 30 : 90, TM.night ? 330 : 760);
-    hemi.color.set(TM.low);
+    scene.fog = new T.FogExp2(haze, TM.night ? 0.0052 : R.city ? 0.0034 : 0.0021);
+    hemi.color.set(low);
     hemi.groundColor.set(R.col[1]);
     hemi.intensity = TM.amb;
     sun.color.set(TM.sun);
@@ -1081,22 +1151,31 @@ export function Ride(hud) {
       m.position.y = -14 - k * 6;
       m.visible = !R.city; // no hills there
     });
-    roadM && roadM.map.dispose();
-    roadM = new T.MeshStandardMaterial({
-      map: tex(),
-      roughness: wet && R !== ROUTES.trail ? 0.28 : 0.95,
-      metalness: wet && R !== ROUTES.trail ? 0.15 : 0,
-      color: wet ? 0x9a9ea4 : 0xffffff,
-    });
+    roadM = R === ROUTES.trail ? looks().track : looks().road;
+    wetness.value = wet && R !== ROUTES.trail ? 1 : 0;
+    night.value = TM.night ? 1.5 : TM === TIMES.dusk ? 0.55 : 0;
     drops.visible = wet;
     if (wet) {
-      scene.fog.near *= 0.35;
-      scene.fog.far *= 0.55;
-      sun.intensity *= 0.35;
+      scene.fog.density *= 1.7;
+      sun.intensity *= 0.12;
       hemi.intensity *= 0.9;
     }
-    scene.environment = S.studio(new T.Color(TM.low).lerp(new T.Color(TM.top), 0.5).getHex(), true);
-    scene.environmentIntensity = TM.night ? (wet ? 0.2 : 0.1) : 0.62;
+    const p = TM.pic && !wet && skyPic(TM.pic);
+    skyM.map = p || skyT;
+    if (p) {
+      /* the picture covers the upper 552 of 1024 rows */
+      p.repeat.y = 1024 / 552;
+      p.offset.y = -472 / 552;
+    }
+    skyM.needsUpdate = true;
+    around();
+    const asked = TM;
+    settled().then(() => {
+      if (asked !== TM) return;
+      for (const k in envs) envs[k].dispose();
+      envs = {};
+      around();
+    });
     glowM.color.set(TM.night || TM === TIMES.dusk ? 0xffd58a : 0xfff1d2);
   }
   function reset() {
@@ -1107,9 +1186,11 @@ export function Ride(hud) {
     STALL = R.city ? Math.round(road.length) - 6 : 20 + GOAL;
     Object.assign(st, {
       s: 20,
-      d: -R.w * 0.24,
+      d: homeLine(20),
+      line: homeLine(20),
       vd: 0,
       lean: 0,
+      str: 0,
       f: [0, 0],
       fv: [0, 0],
       jolt: 0,
@@ -1126,7 +1207,13 @@ export function Ride(hud) {
       la: 0,
       done: false,
       told: false,
+      falls: 0,
+      down: null,
+      missed: 0,
+      cool: 0,
     });
+    mend();
+    stand(20);
     if (M) {
       M.v = 0;
       M.gear = 1;
@@ -1135,6 +1222,121 @@ export function Ride(hud) {
     seedCars();
     dress();
   }
+  /* metres right of the middle where you belong: the left half of a two-way street, the left lanes of a divided one */
+  function homeLine(s) {
+    return -wide(s) * (R.city && DIVIDED.has(zoneAt(road, s).kind) ? 0.17 : 0.24);
+  }
+  /* upright on the road at s, facing the way the road goes */
+  function stand(s) {
+    const p = at(s),
+      d = homeLine(s);
+    st.s = s;
+    st.d = st.line = d;
+    hd.place(p.x - Math.sin(p.h) * d, p.z + Math.cos(p.h) * d, p.h);
+    lc.set(0, 0, 0);
+  }
+  /* whatever a fall broke is whole again */
+  function mend() {
+    fall.clear();
+    st.gone = [];
+    st.bent = 0;
+    if (b) for (const k of ['mirrors', 'indicators']) if (b.parts[k]) b.parts[k].visible = true;
+  }
+  /* control is gone: hand the bike and the rider over to the fall */
+  function crash(why, q) {
+    if (fall.on || !on) return;
+    const v = M.v,
+      p = at(st.s),
+      fx = Math.cos(hd.psi),
+      fz = Math.sin(hd.psi),
+      floor = (x, z) => p.y + p.g * ((x - p.x) * Math.cos(p.h) + (z - p.z) * Math.sin(p.h));
+    const near = solidsNear(st.s, 70);
+    for (const c of cars) if (c.g.visible && Math.abs(c.s - st.s) < 60) near.push(carBlock(c));
+    if (R.wall)
+      for (const e of [-1, 1])
+        for (let i = -3; i < 9; i++) {
+          const a = at(Math.max(0, st.s + i * 6)),
+            o = e * (wide(st.s + i * 6) / 2 + R.edge + 0.35);
+          near.push(block(a.x - Math.sin(a.h) * o, a.z + Math.cos(a.h) * o, a.h, 3.2, 0.35, R.wall, e * a.k > 0 ? 3 : 0.8));
+        }
+    st.falls++;
+    st.down = { v, why, what: q?.o.kind || '', t: 0, told: false };
+    if (q?.o.car) {
+      q.o.car.v = 0;
+      q.o.car.wait = 1e9;
+    }
+    rider.pose(b.geo, api.cm);
+    rider.root.updateMatrixWorld(true);
+    view(true);
+    fall.begin({
+      rig,
+      rider,
+      b,
+      kg: BIKES[id].spec.kg,
+      paint: b.M?.paint?.color?.getHex?.() ?? 0x9a1b1b,
+      joints: rider.pose(b.geo, api.cm).joints,
+      floor,
+      solids: near,
+      vel: new T.Vector3(fx * v, 0, fz * v),
+      psi: hd.psi,
+      lean: hd.lean,
+      why,
+      strike: q,
+    });
+    M.v = 0;
+    try {
+      navigator.vibrate && navigator.vibrate([60, 40, 90]);
+    } catch {}
+    /* the outside camera starts behind and to the side that has the road, not the wall */
+    const sd = st.d > 0 ? -1 : 1;
+    lc.set(rig.position.x - fx * 5.2 - fz * 2.4 * sd, rig.position.y + 2.1, rig.position.z - fz * 5.2 + fx * 2.4 * sd);
+    hud.crash();
+  }
+  /* back on your feet, on the road, with what is left of the bike */
+  function pick() {
+    if (!st.down) return;
+    const { broken } = fall.damage();
+    fall.end();
+    if (broken.some(n => /mirror/.test(n)) && b.parts.mirrors) b.parts.mirrors.visible = false;
+    if (broken.some(n => /indicator/.test(n)) && b.parts.indicators) b.parts.indicators.visible = false;
+    if (broken.length) st.bent = clamp(st.bent + (hash(st.falls + st.s) > 0.5 ? 0.05 : -0.05), -0.08, 0.08);
+    st.gone = [...new Set([...st.gone, ...broken])];
+    st.down = null;
+    const s = clamp(st.s, 8, R.city || goal ? Math.max(8, STALL - 30) : 1e9);
+    stand(s);
+    cars.forEach((c, i) => {
+      if (c.wait > 1e6) c.wait = 0;
+      if (Math.abs(c.s - s) < 24) c.s = s + (c.dir > 0 ? 60 : 130) + i * 18;
+      c.v = c.v0;
+    });
+    M.v = 0;
+    M.gear = 1;
+    st.f = [0, 0];
+    st.fv = [0, 0];
+    st.foot = null;
+    rider.pose(b.geo, api.cm);
+    view();
+    A.hit('crank');
+    clearTimeout(st.fire);
+    st.fire = setTimeout(() => {
+      if (on && !snd && !st.down) snd = A.engine(A.MAIN_SOUND[id]);
+    }, 480);
+  }
+  /* everything standing within reach of a stretch of road */
+  const solidsNear = (s, far = 30) => {
+    const out = [];
+    for (let i = Math.floor((s - far) / 100); i <= Math.floor((s + far) / 100); i++) out.push(...(chunks.get(i)?.userData.solids || []));
+    return out;
+  };
+  const carBlock = c => {
+    const q = c.g.userData,
+      h = -c.g.rotation.y;
+    return Object.assign(block(c.g.position.x, c.g.position.z, h, q.half, q.wide, q.name, q.tall || 1.4), {
+      car: c,
+      vx: Math.cos(h) * (c.now || 0),
+      vz: Math.sin(h) * (c.now || 0),
+    });
+  };
   function mount() {
     if (b) rig.remove(b.root);
     b = bike(id);
@@ -1163,8 +1365,8 @@ export function Ride(hud) {
       snd = A.engine(A.MAIN_SOUND[id]);
     }
   }
-  const view = () => {
-    const fp = !chase;
+  const view = outside => {
+    const fp = !chase && !outside;
     for (const k of ['torso', 'chest', 'neck', 'hips']) rider.limb[k].visible = !fp;
     rider.head.visible = !fp;
   };
@@ -1174,13 +1376,74 @@ export function Ride(hud) {
     vw = new T.Vector3();
   let dialT = 0,
     lc = new T.Vector3();
+  /* the parts of the world that move or have to be built, whoever is in control */
+  function surroundings(dt, v) {
+    const n = Math.floor(st.s / 100),
+      far = TM.night ? 4 : R.city ? (S.coarse ? 4 : 5) : 8;
+    let made = 0;
+    for (let i = Math.max(0, n - 1); i <= n + far; i++)
+      if (!chunks.has(i) && (made < 1 || chunks.size < 3 || i <= n + 1)) {
+        chunk(i);
+        made++;
+      }
+    for (const k of [...chunks.keys()]) if (k < n - 1 || k > n + far + 1) drop(k);
+    chunks.forEach((g, k) => g.userData.near?.(k === n || (st.s % 100 > 55 ? k === n + 1 : k === n - 1)));
+    cars.forEach((c, i) => {
+      if (!c.g.visible) return;
+      const zone = R.city ? zoneAt(road, clamp(c.s, 0, STALL)).kind : '',
+        split = DIVIDED.has(zone); // their side of the divider
+      const W_ = wide(c.s);
+      /* nobody drives into you from behind: they slow down, and stop behind a fallen bike */
+      const gap = (st.s - c.s) * c.dir,
+        same = Math.abs((c.o ?? 0) - st.d) < 1.7,
+        yours = v * Math.cos(hd.psi - at(st.s).h) * c.dir,
+        want = c.wait > 1e6 ? 0 : same && gap > 0 && gap < 9 + c.v * 1.6 ? clamp(yours * 0.95 + (gap - 8) * 0.4, 0, c.v0) : c.v0;
+      c.v += clamp(want - c.v, -9 * dt, 2.2 * dt);
+      c.now = c.v * (split ? 1.4 : 1);
+      c.s += c.now * c.dir * dt;
+      if (c.s < st.s - 70 || c.s > st.s + 760) {
+        c.s = c.dir > 0 ? (v > c.v ? st.s + 430 + hash(i + st.s) * 260 : st.s - 60) : st.s + 520 + hash(i * 3 + st.s) * 200;
+        if (c.dir > 0 && c.s < st.s) c.s = st.s + 380 + hash(i + st.s) * 200;
+      }
+      c.s = Math.max(4, c.s);
+      const q = at(c.s),
+        o = split && c.dir < 0 ? farSide(W_) + W_ * 0.25 * c.lane : -W_ * 0.25 * c.dir * (split ? c.lane : 1);
+      c.o = o;
+      c.g.position.set(q.x - Math.sin(q.h) * o, q.y, q.z + Math.cos(q.h) * o);
+      c.g.rotation.set(0, -q.h + (c.dir < 0 ? Math.PI : 0), 0);
+      if (on && c.dir < 0 && c.s - st.s < 45 && c.s > st.s && st.d > 0.2 && !c.horn) {
+        c.horn = 3;
+        A.hit('horn');
+      }
+      c.horn = Math.max(0, (c.horn || 0) - dt);
+    });
+    sky.position.copy(camera.position);
+    stars.position.copy(camera.position);
+    ranges.forEach(m => {
+      m.position.x = camera.position.x;
+      m.position.z = camera.position.z;
+      m.position.y = camera.position.y - 34;
+    });
+    now.value += dt;
+    /* aim the shadow a little ahead, in whole steps of its own grid, or its edges would crawl */
+    const g = (REACH * 2) / MAP,
+      fx = rig.position.x + Math.cos(hd.psi) * REACH * 0.55,
+      fz = rig.position.z + Math.sin(hd.psi) * REACH * 0.55;
+    sun.target.position.set(Math.round(fx / g) * g, Math.round(rig.position.y), Math.round(fz / g) * g);
+    sun.position
+      .copy(sun.target.position)
+      .add(vw.set(Math.cos(TM.az) * Math.cos(TM.el), Math.sin(TM.el), Math.sin(TM.az) * Math.cos(TM.el)).multiplyScalar(95));
+  }
   const api = {
     scene,
     camera,
     cars,
     at,
+    get stall() {
+      return STALL;
+    },
     get w() {
-      return R.w;
+      return wide(st.s);
     },
     cm: 175,
     get on() {
@@ -1196,6 +1459,16 @@ export function Ride(hud) {
     get manual() {
       return manual;
     },
+    get easy() {
+      return easy;
+    },
+    get road() {
+      return hd;
+    },
+    fall,
+    crash,
+    pick,
+    solidsNear,
     inp,
     set(o) {
       if (o.bike && o.bike !== id) {
@@ -1230,6 +1503,7 @@ export function Ride(hud) {
         chase = o.chase;
         if (rider) view();
       }
+      if (o.easy !== undefined) easy = o.easy;
       if (o.manual !== undefined) {
         manual = o.manual;
         if (M) M.auto = !manual;
@@ -1250,6 +1524,13 @@ export function Ride(hud) {
       }, 480);
     },
     stop() {
+      if (fall.on) {
+        st.down = null;
+        fall.end();
+        rider.pose(b.geo, api.cm);
+        view();
+        stand(st.s);
+      }
       on = false;
       snd && snd.stop();
       wind && wind.stop();
@@ -1268,6 +1549,7 @@ export function Ride(hud) {
     },
     leave() {
       api.stop();
+      mend();
       removeEventListener('keydown', kd);
       removeEventListener('keyup', ku);
       if (b) {
@@ -1280,6 +1562,38 @@ export function Ride(hud) {
       camera.fov = camera.aspect < 0.8 ? 84 : 74;
     },
     update(dt) {
+      if (fall.on) {
+        /* slow for a moment, so you see it happen */
+        const D = st.down;
+        D.t += dt;
+        const slow = S.reduce ? 1 : D.t < 0.7 ? 0.3 : Math.min(1, 0.3 + (D.t - 0.7) * 1.1),
+          over = fall.update(dt * slow);
+        if (snd) {
+          snd.set(Math.max(BIKES[id].spec.idle, M.rpm * Math.max(0.3, 1 - D.t * 1.4)), 0, 0.8);
+          if (D.t > 0.9) {
+            snd.stop(0.25);
+            snd = null;
+          }
+        }
+        wind?.set(0, 0);
+        const m = fall.mid;
+        camera.position.lerp(vw.copy(lc).lerp(vq.copy(m).setY(m.y + 1.5), 0.12), D.t < 0.05 ? 1 : Math.min(1, dt * 3));
+        /* keep up with a long slide, but never closer than you would stand */
+        vq.copy(lc).sub(m).setY(0);
+        const far = vq.length();
+        if (far > 6.5) {
+          vq.multiplyScalar(6.5 / far);
+          lc.lerp(vw.set(m.x + vq.x, m.y + 1.6, m.z + vq.z), Math.min(1, dt * 2.6));
+        }
+        camera.lookAt(m.x, m.y + 0.1, m.z);
+        Object.assign(st, locate(at, m.x, m.z, st.s));
+        if (over && !D.told) {
+          D.told = true;
+          hud.down({ ...D, kmh: D.v * 3.6, ...fall.damage() });
+        }
+        surroundings(dt * slow, 0);
+        return;
+      }
       const kT = keys.arrowup || keys.w ? 1 : 0,
         kB = keys.arrowdown || keys.s || keys[' '] ? 1 : 0,
         kS = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
@@ -1288,13 +1602,18 @@ export function Ride(hud) {
         S_ = clamp(kS + inp.str, -1, 1);
       st.thr += (T_ - st.thr) * Math.min(1, dt * 5);
       st.brk += (B_ - st.brk) * Math.min(1, dt * 7);
-      st.str += (S_ - st.str) * Math.min(1, dt * 4.5);
-      const p = at(st.s),
-        offr = Math.abs(st.d) > R.w / 2,
-        grip = (offr ? 0.5 : R.grip) * (wet ? 0.74 : 1);
-      M.step(dt, st.thr, st.brk * 0.85, p.g, grip, offr ? 0.06 : R.rough * 0.02);
-      const v = M.v;
-      st.s += v * dt;
+      /* a key is all or nothing, so holding it leans you further bit by bit; a finger on the pad is followed at once */
+      const rate = !kS && inp.str ? 7 : !S_ || S_ * st.str < 0 ? 4.2 : 1.25;
+      st.str += clamp(S_ - st.str, -rate * dt, rate * dt);
+      let p = at(st.s);
+      const W_ = wide(st.s),
+        offr = Math.abs(st.d) > W_ / 2,
+        mu = (offr ? (R.city ? GRIP.kerb : GRIP.verge) : R === ROUTES.trail ? GRIP.trail : GRIP.road) * (wet ? WET : 1),
+        head = Math.atan2(Math.sin(hd.psi - p.h), Math.cos(hd.psi - p.h)),
+        free = easy ? 1 : hd.left();
+      M.step(dt, st.thr, st.brk * 0.95, p.g * Math.cos(head), mu * free, offr ? (R.city ? 0.02 : 0.07) : R.rough * 0.02);
+      let v = M.v;
+      st.abs = st.brk > 0.8 && v > 4 && mu * free < 0.85;
       st.top = Math.max(st.top, v * 3.6);
       if (v < 0.2) st.run = 0;
       else if (st.run === 0) {
@@ -1306,28 +1625,77 @@ export function Ride(hud) {
         if (!st.t60 && v > 60 / 3.6) st.t60 = st.run;
         if (!st.t100 && v > 100 / 3.6) st.t100 = st.run;
       }
-      /* lateral: the road asks for a lean; past the grip limit you run wide */
-      const ask = Math.atan((v * v * p.k) / 9.81),
-        mx = Math.atan(0.86 * grip),
-        hold = clamp(ask, -mx, mx),
-        wide = ask - hold;
-      st.vd += (st.str * Math.min(4.6, v * 0.3) - st.vd) * Math.min(1, dt * 3.2);
-      st.d += (st.vd - Math.tan(wide) * 9) * dt;
-      const lim = R.w / 2 + 1.0;
-      if (Math.abs(st.d) > lim) {
-        st.d = clamp(st.d, -lim, lim);
-        if (v > 6) {
-          M.v *= Math.pow(0.25, dt);
-          if (Math.random() < dt * 5) {
-            st.jolt += 0.5;
-            A.hit('thud');
+      /* you steer. Only the easy setting knows where the road goes */
+      const bend = Math.sign(st.str) * Math.pow(Math.abs(st.str), 1.35);
+      if (easy) {
+        const lim = W_ / 2 - 0.5;
+        st.line = clamp(st.line + st.str * Math.min(4.6, v * 0.3) * dt, -lim, lim);
+        hd.step(dt, { v, mu, guide: follow(at(st.s + 1 + v * 0.22), st.line, st.d, hd.psi, v) });
+      } else {
+        hd.step(dt, { v, mu, steer: bend + st.bent * 0.12, acc: M.acc });
+        /* no traction control: full throttle while leaned over on a loose road and the back steps out */
+        if (!TRACTION.has(id) && mu < 0.66 && st.thr > 0.85 && Math.abs(hd.lean) > 0.24 && M.gear < 3) hd.slide += dt * 1.5;
+      }
+      Object.assign(st, locate(at, hd.x, hd.z, st.s));
+      p = st.p;
+      st.lean = hd.lean;
+      st.grip = Math.min(1.2, hd.use);
+      st.maxLean = Math.max(st.maxLean, Math.abs(st.lean));
+      st.cool = Math.max(0, st.cool - dt);
+      if (on && hd.scrape && st.cool <= 0) {
+        st.cool = 0.4;
+        st.jolt += 0.35;
+        A.hit('gear');
+        hud.say('Footpeg down. That is as far as it leans');
+      }
+      if (on && hd.down) crash(hd.down);
+      /* what is in the way */
+      if (!fall.on && v > 0.05) {
+        const list = solidsNear(st.s, 6);
+        for (const c of cars) if (c.g.visible && Math.abs(c.s - st.s) < 14) list.push(carBlock(c));
+        let q = strike(list, hd, v);
+        const lim = wide(st.s) / 2 + R.edge;
+        if (!q && Math.abs(st.d) > lim) {
+          const e = Math.sign(st.d),
+            nx = Math.sin(p.h) * e,
+            nz = -Math.cos(p.h) * e;
+          q = {
+            nx,
+            nz,
+            depth: Math.abs(st.d) - lim,
+            closing: R.wall ? -v * (Math.cos(hd.psi) * nx + Math.sin(hd.psi) * nz) : 0.4,
+            front: true,
+            o: { kind: R.wall || '' },
+          };
+        }
+        if (q) {
+          hd.x += q.nx * q.depth;
+          hd.z += q.nz * q.depth;
+          if (on && q.closing > HURT.down * (easy ? 1.5 : 1)) crash('hit', q);
+          else if (q.closing > 0.15) {
+            /* glance off: lose the speed that went into it and turn along it */
+            const fx = Math.cos(hd.psi),
+              fz = Math.sin(hd.psi),
+              n = fx * q.nx + fz * q.nz,
+              tx = fx - q.nx * n * 1.08,
+              tz = fz - q.nz * n * 1.08,
+              turn = Math.atan2(fx * tz - fz * tx, fx * tx + fz * tz);
+            M.v = Math.max(0, v - q.closing * Math.abs(n) * 0.95);
+            if (q.front) hd.knock(q.closing * 0.28 * Math.sign(fx * q.nz - fz * q.nx || 1), turn * 0.6);
+            if (st.cool <= 0 && q.closing > 0.5) {
+              st.cool = 0.5;
+              st.jolt += Math.min(1.6, q.closing * 0.6);
+              on && A.hit('thud');
+              if (q.o.car) {
+                st.hits++;
+                hud.say('Too close. Leave more room when you pass');
+              }
+            }
+            v = M.v;
           }
         }
-        st.vd = 0;
       }
-      const L = hold + Math.atan((st.vd * 1.1) / Math.max(4, v)) * 1.5 * clamp(v / 5, 0, 1);
-      st.lean += (L - st.lean) * Math.min(1, dt * 7);
-      st.maxLean = Math.max(st.maxLean, Math.abs(st.lean));
+      if (fall.on) return;
       /* two quarter-cars using each bike's real travel */
       const sp = BIKES[id].spec,
         wb = sp.wb / 2000,
@@ -1338,7 +1706,7 @@ export function Ride(hud) {
         [-wb, sp.travelR, -1],
       ].forEach(([o, tv, sg], i) => {
         const t = tv / 1000,
-          z = surf(st.s + o, st.d),
+          z = surf(st.s + o * Math.cos(head), st.d),
           K = (7.2 / t) * 1.25,
           C = 2 * 0.34 * Math.sqrt(K * 1),
           g0 = st.pz ? (z - st.pz[i]) / Math.max(dt, 0.004) : 0;
@@ -1366,16 +1734,20 @@ export function Ride(hud) {
           st.fv[i] *= -0.1;
         }
       });
-      st.abs = st.brk > 0.8 && v > 4 && grip < 0.8;
-      const rx = -Math.sin(p.h),
-        rz = Math.cos(p.h),
-        gy = surf(st.s, st.d);
-      rig.position.set(p.x + rx * st.d, p.y + gy * 0.5, p.z + rz * st.d);
-      const yaw = p.h + (st.vd / Math.max(6, v)) * 0.7;
+      const gy = surf(st.s, st.d),
+        yaw = hd.psi,
+        step = R.city && offr ? 0.14 * clamp((Math.abs(st.d) - wide(st.s) / 2) / 0.3, 0, 1) : 0; // up on the footpath
+      rig.position.set(hd.x, p.y + gy * 0.5 + step, hd.z);
       rig.rotation.set(0, 0, 0);
       rig.rotateY(-yaw);
-      rig.rotateZ(Math.atan(p.g));
+      rig.rotateZ(Math.atan(p.g) * Math.cos(head));
       rig.rotateX(st.lean);
+      /* a foot goes down when you stop */
+      const foot = v < 0.7 && on;
+      if (foot !== st.foot) {
+        st.foot = foot;
+        rider.pose(b.geo, api.cm, foot ? { down: 1 } : {});
+      }
       const body = b.root;
       const fF = st.f[0],
         fR = st.f[1];
@@ -1389,7 +1761,7 @@ export function Ride(hud) {
       st.wheel += (v * dt) / b.geo.Rr;
       st.crank += on ? (M.rpm / 60) * 6.283 * dt : 0;
       b.setSpin(st.wheel % 1e5, undefined);
-      b.setSteer(clamp(-(Math.atan(p.k * 1.45) + st.vd * 0.012) * 1, -0.3, 0.3) * 1);
+      b.setSteer(clamp(-Math.atan(hd.k * 2 * wb) - hd.leanV * 0.02 + st.bent, -0.5, 0.5));
       if ((dialT += dt) > 0.06) {
         dialT = 0;
         drawDial(b, v * 3.6, on ? M.rpm : 0, v < 0.3 && st.thr < 0.05 ? 0 : M.gear, { abs: st.abs });
@@ -1404,10 +1776,10 @@ export function Ride(hud) {
             q[0] = hash(i + st.s) * 18 - 9;
           }
           if (q[0] < -9) q[0] += 18;
-          const cx = camera.position.x + q[0] * Math.cos(p.h) - q[2] * Math.sin(p.h),
-            cz = camera.position.z + q[0] * Math.sin(p.h) + q[2] * Math.cos(p.h),
+          const cx = camera.position.x + q[0] * Math.cos(yaw) - q[2] * Math.sin(yaw),
+            cz = camera.position.z + q[0] * Math.sin(yaw) + q[2] * Math.cos(yaw),
             y = camera.position.y + q[1] - 2.5;
-          rp.set([cx, y, cz, cx + Math.cos(p.h) * v * 0.018, y + 0.34, cz + Math.sin(p.h) * v * 0.018], i * 6);
+          rp.set([cx, y, cz, cx + Math.cos(yaw) * v * 0.018, y + 0.34, cz + Math.sin(yaw) * v * 0.018], i * 6);
         });
         rg.attributes.position.needsUpdate = true;
       }
@@ -1418,7 +1790,15 @@ export function Ride(hud) {
         if (offr) st.off += dt;
       }
       st.la += (M.acc - st.la) * Math.min(1, dt * 6);
-      if (on && (goal || R.city) && !st.done && st.s >= STALL - 5 - (v * v) / 13) st.done = true;
+      if (on && (goal || R.city) && !st.done) {
+        const to = STALL - st.s;
+        /* nobody brakes for you: stop within reach of the stall */
+        if (easy ? to <= 5 + (v * v) / 13 : Math.abs(to) < 13 && v < 0.6 && st.time > 3) st.done = true;
+        else if (to < -26 && !st.missed) {
+          st.missed = 1;
+          hud.say('You rode past it. Turn round');
+        } else if (to > 0) st.missed = 0;
+      }
       if (st.done && !st.told && v < 0.3) {
         st.told = true;
         hud.finish(st);
@@ -1438,7 +1818,9 @@ export function Ride(hud) {
         camera.position.copy(rig.localToWorld(vq));
         const a = at(st.s + 9 + v * 0.9);
         st.head +=
-          (clamp(Math.atan2(Math.sin(a.h - p.h), Math.cos(a.h - p.h)) * 1.15 + (keys.q ? 0 : 0), -0.7, 0.7) - st.head) *
+          (clamp(Math.atan2(Math.sin(a.h - yaw), Math.cos(a.h - yaw)) * 0.5 + hd.k * v * 0.5, -0.65, 0.65) *
+            (Math.abs(head) > 1.6 ? 0 : 1) -
+            st.head) *
           Math.min(1, dt * 3);
         camera.quaternion.copy(rig.quaternion);
         camera.rotateX(-st.lean * 0.45 * 1);
@@ -1449,7 +1831,11 @@ export function Ride(hud) {
         camera.rotateZ(st.lean * -0.0);
       } else {
         vq.set(-4.1, 1.75, 0.0);
-        vw.set(rig.position.x - Math.cos(yaw) * 4.3 + rx * 0.5, rig.position.y + 1.65, rig.position.z - Math.sin(yaw) * 4.3 + rz * 0.5);
+        vw.set(
+          rig.position.x - Math.cos(yaw) * 4.3 - Math.sin(yaw) * 0.5,
+          rig.position.y + 1.65,
+          rig.position.z - Math.sin(yaw) * 4.3 + Math.cos(yaw) * 0.5,
+        );
         lc.lengthSq() === 0 || lc.distanceTo(vw) > 14 ? lc.copy(vw) : lc.lerp(vw, Math.min(1, dt * 9));
         camera.position.copy(lc);
         camera.position.y += st.jolt * 0.02;
@@ -1463,68 +1849,16 @@ export function Ride(hud) {
           camera.updateProjectionMatrix();
         }
       }
-      /* world */
-      const n = Math.floor(st.s / 100),
-        far = TM.night ? 4 : 8;
-      let made = 0;
-      for (let i = Math.max(0, n - 1); i <= n + far; i++)
-        if (!chunks.has(i) && (made < 1 || chunks.size < 3 || i <= n + 1)) {
-          chunk(i);
-          made++;
-        }
-      for (const k of [...chunks.keys()]) if (k < n - 1 || k > n + far + 1) drop(k);
-      cars.forEach((c, i) => {
-        if (!c.g.visible) return;
-        const zone = R.city ? zoneAt(road, clamp(c.s, 0, STALL)).kind : '',
-          split = DIVIDED.has(zone); // their side of the divider
-        c.s += c.v * c.dir * (split ? 1.4 : 1) * dt;
-        if (c.s < st.s - 70 || c.s > st.s + 760) {
-          c.s = c.dir > 0 ? (v > c.v ? st.s + 430 + hash(i + st.s) * 260 : st.s - 60) : st.s + 520 + hash(i * 3 + st.s) * 200;
-          if (c.dir > 0 && c.s < st.s) c.s = st.s + 380 + hash(i + st.s) * 200;
-        }
-        c.s = Math.max(4, c.s);
-        const q = at(c.s),
-          o = split && c.dir < 0 ? farSide(R.w) + R.w * 0.25 * c.lane : -R.w * 0.25 * c.dir * (split ? c.lane : 1);
-        c.g.position.set(q.x - Math.sin(q.h) * o, q.y, q.z + Math.cos(q.h) * o);
-        c.g.rotation.set(0, -q.h + (c.dir < 0 ? Math.PI : 0), 0);
-        const ds = Math.abs(c.s - st.s),
-          dd = Math.abs(o - st.d);
-        c.hit = Math.max(0, c.hit - dt);
-        const U = c.g.userData;
-        if (ds < U.half + 0.5 && dd < U.wide + 0.35 && !c.hit) {
-          c.hit = 2;
-          st.hits++;
-          M.v = Math.max(0, c.dir > 0 ? c.v * 0.7 : 2);
-          st.jolt += 1.6;
-          on && A.hit('thud');
-          st.d += Math.sign(st.d - o || 1) * 0.8;
-          hud.say('Too close. Leave more room when you pass');
-        } else if (on && c.dir < 0 && c.s - st.s < 45 && c.s > st.s && st.d > 0.2 && !c.horn) {
-          c.horn = 3;
-          A.hit('horn');
-        }
-        c.horn = Math.max(0, (c.horn || 0) - dt);
-      });
-      sky.position.copy(camera.position);
-      stars.position.copy(camera.position);
-      ranges.forEach(m => {
-        m.position.x = camera.position.x;
-        m.position.z = camera.position.z;
-        m.position.y = camera.position.y - 34;
-      });
-      sun.target.position.copy(rig.position);
-      sun.position
-        .copy(rig.position)
-        .add(vw.set(Math.cos(TM.az) * Math.cos(TM.el), Math.sin(TM.el), Math.sin(TM.az) * Math.cos(TM.el)).multiplyScalar(34));
+      surroundings(dt, v);
       if (snd) snd.set(M.rpm + (M.cut ? -200 : 0), M.cut ? 0 : st.thr, 0.95);
       if (wind) wind.set(v, offr ? 0.9 : R.rough);
       if (R.city) {
         const e = road.turns.find(q => q.s > st.s - 4);
         hud.way(
-          p.x,
-          p.z,
-          p.h,
-          e && e.s - st.s < 400 ? { m: Math.max(0, e.s - st.s), side: e.side, name: e.name } : null,
+          hd.x,
+          hd.z,
+          hd.psi,
+          Math.abs(head) > 2 ? { back: true } : e && e.s - st.s < 400 ? { m: Math.max(0, e.s - st.s), side: e.side, name: e.name } : null,
           zoneAt(road, st.s).name,
         );
       }
@@ -1542,6 +1876,7 @@ export function Ride(hud) {
       if (!on) return;
       if (k === 'e' || k === 'shift') api.gear(1);
       if (k === 'q' || k === 'control') api.gear(-1);
+      if (st.down && st.down.told && (k === 'enter' || k === 'r')) hud.up();
       if (k === 'h') A.hit('horn');
       if (k === 'c') {
         api.set({ chase: !chase });

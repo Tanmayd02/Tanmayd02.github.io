@@ -1,104 +1,189 @@
-/* The maker's name on the tank and the model's name on the side panel, wrapped onto the surface that is there.
-   Set in this site's own typeface. They name the bike; they are not copies of the makers' logos. */
+/* The maker's name on the tank and the model's on the side panel, as raised metal letters that follow the surface.
+   Cut from this site's own typeface by tools/models/names.py. They name the bike; they are not the makers' badges. */
 import * as T from 'three';
-import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
-import { BIKES } from '../data/bikes.js';
 
-/* where along the part (0 back, 1 front), how high (0 bottom, 1 top), letter height in metres, slope in degrees */
-const PLACE = {
-  cb350rs: { tank: [0.6, 0.56, 0.03, 0], panel: [0.47, 0.2, 0.0125, 0] },
-  hness: { tank: [0.62, 0.74, 0.024, 0], panel: [0.495, 0.755, 0.012, 0] },
-  meteor350: { tank: [0.6, 0.55, 0.022, 0], panel: [0.5, 0.62, 0.016, 0] },
-  classic350: { tank: [0.58, 0.55, 0.021, 0], panel: [0.5, 0.62, 0.016, 0], gold: true },
-  bullet350: { tank: [0.58, 0.55, 0.021, 0], panel: [0.5, 0.62, 0.016, 0], gold: true },
-  hunter350: { tank: [0.37, 0.5, 0.021, 0], panel: [0.5, 0.62, 0.016, 0] },
-  scrambler400x: { tank: [0.24, 0.52, 0.02, 0], panel: [0.5, 0.6, 0.011, 0] },
-  speed400: { tank: [0.38, 0.5, 0.024, 0], panel: [0.5, 0.6, 0.014, 0] },
+const FINISH = {
+  chrome: [0xe3e6e9, 1, 0.16],
+  brass: [0xd0a65a, 1, 0.24],
+  black: [0x1b1c1e, 0.7, 0.3], // on white panels
 };
-/* letters on a clear plate that is exactly as wide as the word */
-function plate(text, colour) {
-  const c = document.createElement('canvas'),
-    x = c.getContext('2d'),
-    PX = 128,
-    face = () => {
-      x.fontStretch = 'expanded';
-      x.font = `700 ${PX}px Archivo, Arial, sans-serif`;
-    };
-  face();
-  c.width = Math.min(2048, Math.ceil(x.measureText(text).width * 1.12) + 24);
-  c.height = Math.round(PX * 1.1);
-  const map = new T.CanvasTexture(c);
-  const draw = () => {
-    x.clearRect(0, 0, c.width, c.height);
-    face();
-    x.fillStyle = '#fff';
-    x.textAlign = 'center';
-    x.textBaseline = 'middle';
-    x.fillText(text, c.width / 2, c.height * 0.53, c.width - 8);
-    map.needsUpdate = true;
-  };
-  draw();
-  document.fonts?.load?.('700 100px Archivo').then(draw, () => {}); // drawn again once the typeface is in
-  map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 8;
-  const m = new T.MeshStandardMaterial({
-    map,
-    color: colour,
-    transparent: true,
-    depthWrite: false,
-    side: T.DoubleSide,
-    metalness: 0.5,
-    roughness: 0.38,
-    polygonOffset: true,
-    polygonOffsetFactor: -4,
-    polygonOffsetUnits: -4,
-  });
-  /* letter height is about 0.7 of the plate's */
-  m.userData.shape = [c.width / c.height / 0.64, 1 / 0.64];
-  return m;
-}
+/* where along the part (0 back, 1 front), how high (0 bottom, 1 top), letter height in millimetres, slope in degrees */
+export const PLACE = {
+  cb350rs: { tank: ['honda', 0.6, 0.56, 21, 0], panel: [0.47, 0.2, 9.5, 0] },
+  hness: { tank: ['honda', 0.62, 0.75, 18, 0], panel: [0.5, 0.755, 8.5, 0] },
+  meteor350: { tank: ['royal-enfield', 0.6, 0.55, 13, 0], panel: [0.5, 0.62, 10.5, 0] },
+  classic350: { tank: ['royal-enfield', 0.58, 0.55, 13, 0], panel: [0.5, 0.62, 10.5, 0], finish: 'brass' },
+  bullet350: { tank: ['royal-enfield', 0.58, 0.55, 13, 0], panel: [0.5, 0.62, 10.5, 0], finish: 'brass' },
+  hunter350: { tank: ['royal-enfield', 0.42, 0.5, 13, 0], panel: [0.5, 0.62, 10.5, 0] },
+  scrambler400x: { tank: ['triumph', 0.25, 0.52, 15, 0], panel: [0.5, 0.6, 8, 0] },
+  speed400: { tank: ['triumph', 0.4, 0.5, 16, 0], panel: [0.5, 0.6, 9.5, 0] },
+};
+let words = null,
+  job = null;
+export const loadNames = () =>
+  (job ??= (async () => {
+    const [{ default: uri }, { parse }] = await Promise.all([import('../assets/models/names.glb?inline'), import('./detail.js')]),
+      g = await parse(Uint8Array.from(atob(uri.slice(uri.indexOf(',') + 1)), c => c.charCodeAt(0)).buffer),
+      out = {};
+    g.scene.updateMatrixWorld(true);
+    g.scene.traverse(o => {
+      if (!o.isMesh) return;
+      const { position: p, normal: n } = o.geometry.attributes,
+        P = new Float32Array(p.count * 3),
+        N = new Float32Array(p.count * 3),
+        v = new T.Vector3();
+      let half = 0;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i)
+          .applyMatrix4(o.matrixWorld)
+          .toArray(P, i * 3);
+        half = Math.max(half, Math.abs(P[i * 3]));
+        v.fromBufferAttribute(n, i)
+          .transformDirection(o.matrixWorld)
+          .toArray(N, i * 3);
+      }
+      const name = o.userData.name || o.name || o.parent.name;
+      out[name] = { P, N, half, index: o.geometry.index };
+    });
+    return (words = out);
+  })().catch(e => {
+    console.warn('Names not loaded', e);
+    return null;
+  }));
 
 const ray = new T.Raycaster(),
-  box = new T.Box3();
-function stick(P, pid, side, [u, v, h, slope], make) {
-  P.updateWorldMatrix(true, true);
-  box.setFromObject(P);
-  if (box.isEmpty()) return;
-  const at = new T.Vector3(T.MathUtils.lerp(box.min.x, box.max.x, u), T.MathUtils.lerp(box.min.y, box.max.y, v), side * 2);
-  ray.set(at, new T.Vector3(0, 0, -side));
-  const solid = [];
-  P.traverse(o => o.isMesh && !o.isInstancedMesh && !o.userData.decal && solid.push(o));
-  const hit = ray.intersectObjects(solid, false).find(h => h.face && Math.sign(h.point.z) === side);
-  if (!hit) return;
-  /* light letters on dark paint, dark ones on light */
-  const under = hit.object.material.color,
-    material = make(under && under.r * 0.3 + under.g * 0.6 + under.b * 0.1 > 0.42),
-    [kw, kh] = material.userData.shape;
-  const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
-  if (n.z * side < 0) n.negate();
-  n.x *= 0.5; // follow the tank's lean, but keep the name level from front to back
-  const look = new T.Matrix4().lookAt(n.normalize(), new T.Vector3(), new T.Vector3(0, 1, 0)),
-    turn = new T.Euler().setFromRotationMatrix(look.multiply(new T.Matrix4().makeRotationZ((side * slope * Math.PI) / 180))),
-    geo = new DecalGeometry(hit.object, hit.point, turn, new T.Vector3(h * kw, h * kh, 0.07));
-  if (!geo.attributes.position.count) return;
-  const inner = P.children[0];
-  geo.applyMatrix4(inner.matrixWorld.clone().invert());
-  const m = new T.Mesh(geo, material);
-  m.userData = { pid, decal: true };
-  m.renderOrder = 1;
-  inner.add(m);
-}
-export function addNames(b) {
-  const { maker, name } = BIKES[b.id],
-    place = PLACE[b.id];
-  if (!place) return;
-  for (const [pid, text, where] of [
-    ['fuel-tank', maker.toUpperCase(), place.tank],
-    ['side-panels', name.toUpperCase(), place.panel],
-  ]) {
-    if (!b.parts[pid]) continue;
-    const made = {};
-    for (const side of [1, -1])
-      stick(b.parts[pid], pid, side, where, dark => (made[dark] ??= plate(text, dark ? 0x17181a : place.gold ? 0xe0bd6b : 0xf0f1f3)));
+  mats = {};
+const finish = k => {
+  const [c, metalness, roughness] = FINISH[k];
+  return (mats[k] ??= new T.MeshStandardMaterial({ color: c, metalness, roughness, envMapIntensity: 1.3 }));
+};
+/* least squares for z = a + bx + cy + dx² + exy + fy². A cast badge is one smooth piece, whatever is under it */
+function smooth(pts) {
+  const n = 6,
+    A = Array.from({ length: n }, () => new Float64Array(n + 1)),
+    row = (x, y) => [1, x, y, x * x, x * y, y * y];
+  for (const [x, y, z] of pts) {
+    const r = row(x, y);
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) A[i][j] += r[i] * r[j];
+      A[i][n] += r[i] * z;
+    }
   }
+  for (let i = 0; i < n; i++) {
+    let p = i;
+    for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[p][i])) p = k;
+    [A[i], A[p]] = [A[p], A[i]];
+    if (Math.abs(A[i][i]) < 1e-14) return null;
+    for (let k = 0; k < n; k++) {
+      if (k === i) continue;
+      const f = A[k][i] / A[i][i];
+      for (let j = i; j <= n; j++) A[k][j] -= f * A[i][j];
+    }
+  }
+  const c = A.map((r, i) => r[n] / r[i]);
+  return {
+    z: (x, y) => row(x, y).reduce((s, v, i) => s + v * c[i], 0),
+    dx: (x, y) => c[1] + 2 * c[3] * x + c[4] * y,
+    dy: (x, y) => c[2] + c[4] * x + 2 * c[5] * y,
+  };
+}
+/* one word on one side of one part. Works in the part's own space, so it does not matter where the bike is standing */
+function stick(P, pid, side, word, [u, v, mm, slope], look) {
+  const W = words[word];
+  if (!W) return;
+  P.updateWorldMatrix(true, true);
+  const back = P.matrixWorld.clone().invert(),
+    solid = [],
+    box = new T.Box3(),
+    one = new T.Box3(),
+    m = new T.Matrix4();
+  P.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.userData.decal) return;
+    solid.push(o);
+    o.geometry.boundingBox || o.geometry.computeBoundingBox();
+    box.union(one.copy(o.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(back, o.matrixWorld)));
+  });
+  if (box.isEmpty()) return;
+  const h = mm / 1000,
+    cx = T.MathUtils.lerp(box.min.x, box.max.x, u),
+    cy = T.MathUtils.lerp(box.min.y, box.max.y, v),
+    a = (side * slope * Math.PI) / 180,
+    ca = Math.cos(a),
+    sa = Math.sin(a),
+    at = (x, y) => [cx + side * (x * ca - y * sa), cy + x * sa + y * ca],
+    o = new T.Vector3(),
+    d = new T.Vector3(0, 0, -side).transformDirection(P.matrixWorld),
+    pts = [];
+  let under = null;
+  for (let i = 0; i <= 14; i++)
+    for (let j = 0; j <= 3; j++) {
+      const x = (i / 14 - 0.5) * 2 * W.half * h,
+        y = (j / 3 - 0.5) * h * 1.2,
+        [px, py] = at(x, y);
+      ray.set(o.set(px, py, side * 1.5).applyMatrix4(P.matrixWorld), d);
+      const q = ray.intersectObjects(solid, false).find(k => k.face);
+      if (!q) continue;
+      const z = o.copy(q.point).applyMatrix4(back).z * side;
+      if (z <= 0) continue;
+      pts.push([x, y, z]);
+      if (i === 7 && j === 1) under = [].concat(q.object.material)[0].color;
+    }
+  if (pts.length < 42) return;
+  const f = smooth(pts);
+  if (!f) return;
+  /* rest on the highest point underneath, so no letter sinks in */
+  const lift = Math.max(0, ...pts.map(([x, y, z]) => z - f.z(x, y))) * 0.6,
+    n = W.P.length / 3,
+    pos = new Float32Array(n * 3),
+    nor = new Float32Array(n * 3),
+    X = new T.Vector3(),
+    Y = new T.Vector3(),
+    Z = new T.Vector3(),
+    q = new T.Vector3();
+  for (let i = 0; i < n; i++) {
+    const x = W.P[i * 3] * h,
+      y = W.P[i * 3 + 1] * h,
+      t = W.P[i * 3 + 2] * h,
+      [px, py] = at(x, y);
+    X.set(side * ca, sa, side * f.dx(x, y)).normalize();
+    Y.set(-side * sa, ca, side * f.dy(x, y)).normalize();
+    Z.crossVectors(X, Y).normalize();
+    Y.crossVectors(Z, X);
+    q.set(px, py, side * (f.z(x, y) + lift)).addScaledVector(Z, t);
+    q.toArray(pos, i * 3);
+    q.set(0, 0, 0)
+      .addScaledVector(X, W.N[i * 3])
+      .addScaledVector(Y, W.N[i * 3 + 1])
+      .addScaledVector(Z, W.N[i * 3 + 2])
+      .normalize()
+      .toArray(nor, i * 3);
+  }
+  const inner = P.children[0],
+    g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new T.BufferAttribute(nor, 3));
+  g.setIndex(W.index);
+  g.applyMatrix4(m.multiplyMatrices(back, inner.matrixWorld).invert());
+  const light = under && under.r * 0.3 + under.g * 0.6 + under.b * 0.1 > 0.42,
+    mesh = new T.Mesh(g, finish(light ? 'black' : look));
+  mesh.userData = { pid, decal: true };
+  mesh.castShadow = mesh.receiveShadow = true;
+  inner.add(mesh);
+}
+function put(b) {
+  const p = PLACE[b.id];
+  if (!p) return;
+  const [maker, ...tank] = p.tank;
+  for (const [pid, word, where] of [
+    ['fuel-tank', maker, tank],
+    ['side-panels', b.id, p.panel],
+  ]) {
+    if (b.parts[pid]) for (const side of [1, -1]) stick(b.parts[pid], pid, side, word, where, p.finish || 'chrome');
+  }
+}
+/* at once if the letters are here, otherwise as soon as they are */
+export function addNames(b) {
+  if (words) return put(b);
+  const { id, parts } = b;
+  loadNames().then(ok => ok && !b.gone && put({ id, parts: { ...parts } }));
 }

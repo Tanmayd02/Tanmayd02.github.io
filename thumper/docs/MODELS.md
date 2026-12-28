@@ -51,6 +51,19 @@ Needs Python with `bpy` (Blender as a module, 5.x), `numpy` and `pillow`. A norm
 
 Wheels, brakes, bolts, tubes and controls in `kit.py` can be reused. The tank, seat, panels, frame and engine covers have to be made again for each bike.
 
+## Letters, vehicles and streets
+
+Three more scripts use the same Blender module, and their results are committed.
+
+    python tools/models/names.py src/assets/font/archivo.woff2 letters.glb
+    node scripts/pack.js letters.glb models/names.glb   # -> src/assets/models/names.glb
+    python tools/ride/cars.py raw.glb                # vehicles, people, stall
+    node scripts/pack.js raw.glb                     # -> src/assets/ride/cars.glb
+    python tools/ride/sky.py src/assets/ride         # and ground.py, walls.py, leaves.py
+
+- **Letters:** the words are cut from Archivo, this site's own font. `src/models/names.js` finds the surface under each word and bends the word to fit. `PLACE` says where it goes.
+- **Vehicles:** none copies a real make. The names in `cars.glb` are checked by a unit test.
+
 ## CB350RS: what is and is not accurate
 
 | | |
@@ -60,6 +73,6 @@ Wheels, brakes, bolts, tubes and controls in `kit.py` can be reused. The tank, s
 | Higher than published | Seat 825 mm (800), lowest point 184 (168), height 1,124 (1,097). Honda's own pictures show the bike standing tall, probably with nobody on it, so this sits halfway |
 | Estimated | Black mudguards and silver stripes on Rebel Red, wall thicknesses, frame tubes under the tank |
 | Schematic | Everything inside the engine except bore and stroke |
-| Left out on purpose | Honda's own lettering and wing. The name on the tank is set in this site's font by `src/models/names.js` |
+| Left out on purpose | Honda's own lettering and wing. The raised name on the tank is set in this site's font by `src/models/names.js` |
 
 The measurements shown on the site are always the published ones.

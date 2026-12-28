@@ -147,4 +147,37 @@ features/ride/map.js            the map, from the same points
 | CB350RS, computer, finest | 4.8 MB | 228,000 | 210 | 21 MB | 153 MB |
 | Meteor 350, drawn, computer | 0.7 MB | 370,000 | 172 | 35 MB | 4 MB |
 
-The Gurgaon ride draws 90,000 to 190,000 triangles, bike included.
+The Gurgaon ride drew 90,000 to 190,000 triangles then. Milestone 5 has the figures of today.
+
+## Milestone 5: a real ride
+
+```text
+features/ride/
+  handling.js   the bike on two wheels: lean, steering, grip, sliding, falling. No drawing, so tests run it alone
+  solids.js     circles and boxes you can hit, seen from above, and how fast you closed on them
+  tumble.js     the bike as one stiff body, the rider as a limp one
+  fall.js       a crash from first touch to standing up: sparks, marks, broken parts, sound
+  looks.js      shared textures and materials, one big batch per stretch of road, trees, sky
+  ribbon.js     anything long and flat that follows the road: surface, kerb, footpath, paint
+  city.js       what stands beside each kind of street. Returns its solids with its shapes
+  traffic.js    cars, autos, buses and people, near and far versions
+  scene.js      puts it together: physics, camera, traffic, stops
+tools/ride/     the Blender and Python scripts that make every picture and vehicle in assets/ride
+scripts/pack.js compresses a raw .glb into the site
+```
+
+- **The bike has a place, not a distance.** Until now it slid along the road's middle line and could not leave it. Now `handling.js` holds x, z and heading, and `locate()` works out how far along the road that is. Map, score, turns and chai still read the distance.
+- **Steering is asking for lean.** More speed needs more lean for the same corner. Lean stops at what the grip gives. Past that the tyre slides, and a slide that is not caught ends on the ground.
+- **Easy is the same bike with a hand on the bars.** `follow()` adds steering toward the lane. Physics does not change.
+- **Hitting something is judged by closing speed.** Under 1.2 m/s you lean on it. Above 3.4 m/s you go down. In between you are knocked aside.
+- **A fall never leaves anything behind.** `clear()` puts every broken part back, and a test leaves the page in the middle of one.
+- **Everything beside the road is drawn in a few batches.** Walls, shops and signs share one picture, so a street costs about 300 draw calls. Cars further than one stretch away use a light version.
+- **No map or photo is copied.** Road shapes are OpenStreetMap's. Google's terms do not allow copying or tracing its pictures, so they were not used. All surfaces are made by `tools/ride`.
+- **A robot rides the whole way in a test.** It steers, brakes and changes gear with the same three inputs a person has, from Sector 39 to the market, without falling.
+
+| Gurgaon ride, 28 December 2026 | Triangles drawn | Draw calls | Textures |
+|---|---|---|---|
+| Computer | 143,000 to 351,000 | 281 to 323 in the sectors | 127 MB |
+| Phone | 154,000 to 311,000 | | 70 MB |
+
+Opening the ride first downloads 3.8 MB. The CB350RS is 1.5 MB of that, the city 1.6 MB.

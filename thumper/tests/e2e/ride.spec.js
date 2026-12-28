@@ -23,6 +23,22 @@ test('ride: pull away, brake, stop, and leave without a trace', async ({ page })
   clean(errors);
 });
 
+/* puts the bike somewhere along the road, facing the way it goes */
+const stand = (page, s, v = 0) =>
+  page.evaluate(
+    ([s, v]) => {
+      const R = __t.RD,
+        p = R.at(s),
+        d = -R.w * 0.22;
+      R.st.s = s;
+      R.road.place(p.x - Math.sin(p.h) * d, p.z + Math.cos(p.h) * d, p.h);
+      R.m.v = v;
+      R.cars.forEach((c, i) => (c.s = s + 200 + i * 40));
+    },
+    [s, v],
+  );
+const real = (page, easy = 0) => page.locator(`[data-easy="${easy}"]`).click();
+
 test('ride: buttons work by touch', async ({ page, isMobile }) => {
   test.skip(!isMobile);
   const errors = await open(page, { hash: 'ride' });
@@ -32,6 +48,151 @@ test('ride: buttons work by touch', async ({ page, isMobile }) => {
   expect(await page.evaluate(() => __t.RD.inp.thr)).toBe(1);
   await b.dispatchEvent('pointerup', { pointerId: 1 });
   expect(await page.evaluate(() => __t.RD.inp.thr)).toBe(0);
+  /* the steering pad follows the finger, and lets go with it */
+  const pad = page.locator('#r-str'),
+    x = (await pad.boundingBox()).x + 60;
+  await pad.dispatchEvent('pointerdown', { pointerId: 2, clientX: x });
+  await pad.dispatchEvent('pointermove', { pointerId: 2, clientX: x + 30 });
+  const half = await page.evaluate(() => __t.RD.inp.str);
+  expect(half).toBeGreaterThan(0.2);
+  expect(half).toBeLessThan(0.9);
+  await pad.dispatchEvent('pointerup', { pointerId: 2 });
+  expect(await page.evaluate(() => __t.RD.inp.str)).toBe(0);
+  /* every control is on the screen */
+  for (const s of ['#r-str', '#p-up', '#p-dn', '[data-p=brk]', '[data-p=thr]']) {
+    const q = await page.locator(s).boundingBox();
+    expect(q.x, s).toBeGreaterThanOrEqual(0);
+    expect(q.x + q.width, s).toBeLessThanOrEqual(page.viewportSize().width);
+  }
+  clean(errors);
+});
+
+test('ride: nobody steers for you, unless you ask', async ({ page }) => {
+  const errors = await open(page, { hash: 'ride' });
+  await page.locator('[data-route=city]').click();
+  const off = async easy => {
+    await real(page, easy);
+    await page.locator('#go').click();
+    await stand(page, 380, 9);
+    await page.evaluate(() => {
+      const R = __t.RD;
+      R.inp.thr = 0.25;
+      for (let i = 0; i < 260 && !R.fall.on && R.st.s < 480; i++) __t.S.step(0.033, i * 0.033, true);
+    });
+    const r = await page.evaluate(() => ({ d: Math.abs(__t.RD.st.d) / (__t.RD.w / 2), down: __t.RD.fall.on, falls: __t.RD.st.falls }));
+    await page.evaluate(() => (__t.RD.inp.thr = 0));
+    await page.locator('#r-end').click({ force: true });
+    return r;
+  };
+  const easy = await off(1);
+  expect(easy.falls).toBe(0);
+  expect(easy.d).toBeLessThan(1);
+  const own = await off(0);
+  expect(own.down || own.d > 1, 'the bike went round the corner by itself').toBe(true);
+  clean(errors);
+});
+
+test('ride: a crash is a crash, and you can carry on', async ({ page }) => {
+  const errors = await open(page, { hash: 'ride' });
+  await page.locator('#go').click();
+  await stand(page, 700, 14);
+  /* a car stopped in your lane */
+  await page.evaluate(() => {
+    const c = __t.RD.cars[0];
+    Object.assign(c, { dir: 1, v: 0, v0: 0, lane: 1 });
+    c.s = __t.RD.st.s + 16;
+  });
+  await step(page, 60);
+  expect(await page.evaluate(() => ({ on: __t.RD.fall.on, why: __t.RD.st.down.why, falls: __t.RD.st.falls }))).toEqual({
+    on: true,
+    why: 'hit',
+    falls: 1,
+  });
+  await step(page, 260);
+  await expect(page.locator('#r-fall')).toBeVisible();
+  await expect(page.locator('#f-h')).toHaveText(/^You hit an? /);
+  await expect(page.locator('#f-p')).toContainText('km/h');
+  await expect(page.locator('#f-p')).toContainText('Broken');
+  /* it lies on the road, not in it and not in the sky */
+  const lie = await page.evaluate(() => {
+    const R = __t.RD,
+      r = R.scene.children.find(o => o.children.includes(R.fall.on && R.scene.children[1]?.children[0])) ?? R.scene.children[1];
+    return { y: r.position.y - R.at(R.st.s).y, up: Math.abs(R.fall.mid.y - R.at(R.st.s).y) };
+  });
+  expect(lie.up).toBeLessThan(1.2);
+  await page.locator('#f-up').click();
+  await expect(page.locator('#r-fall')).toBeHidden();
+  expect(await page.evaluate(() => ({ on: __t.RD.fall.on, down: __t.RD.st.down, v: __t.RD.m.v }))).toEqual({ on: false, down: null, v: 0 });
+  /* and it still rides */
+  await page.evaluate(() => (__t.RD.inp.thr = 0.8));
+  await step(page, 90);
+  expect(await page.evaluate(() => __t.RD.m.v)).toBeGreaterThan(3);
+  await page.evaluate(() => (__t.RD.inp.thr = 0));
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#r-sum')).toContainText('went down once');
+  clean(errors);
+});
+
+test('ride: leave in the middle of a crash without a trace', async ({ page }) => {
+  const errors = await open(page, { hash: 'ride' });
+  await page.locator('#go').click();
+  await stand(page, 700, 17);
+  await page.evaluate(() => (__t.RD.inp.str = 1));
+  await step(page, 70);
+  expect(await page.evaluate(() => __t.RD.fall.on)).toBe(true);
+  await go(page, 'garage');
+  /* the bike is whole and upright again for the next page */
+  const r = await page.evaluate(() => {
+    const b = __t.G.bike;
+    return { on: __t.RD.fall.on, x: b.root.rotation.x, mirrors: b.parts.mirrors.visible };
+  });
+  expect(r).toEqual({ on: false, x: 0, mirrors: true });
+  clean(errors);
+});
+
+test('ride: a careful rider gets from Sector 39 to the chai with no help at all', async ({ page }) => {
+  test.slow();
+  const errors = await open(page, { hash: 'ride' });
+  await page.locator('[data-from=s39]').click();
+  await page.locator('[data-to=s31]').click();
+  await page.locator('#go').click();
+  const r = await page.evaluate(() => {
+    const R = __t.RD,
+      h = R.road;
+    for (let T = 0; T < 260 && !(R.st.done && R.st.told) && !R.fall.on; T += 1 / 30) {
+      const s = R.st.s,
+        v = R.m.v,
+        left = R.stall - s;
+      let want = 13;
+      for (let q = 4; q < 60; q += 4) {
+        const k = Math.abs(R.at(s + q).k);
+        if (k > 0.004) want = Math.min(want, Math.sqrt(3.2 / k) + q * 0.09);
+      }
+      want = Math.min(want, Math.max(0, left * 0.35));
+      for (const c of R.cars) {
+        const g = c.s - s;
+        if (g > 0 && g < 30 && Math.abs((c.o ?? 0) - R.st.d) < 1.5) want = Math.min(want, Math.max(0, (g - 9) * 0.6));
+      }
+      R.inp.thr = Math.max(0, Math.min(1, (want - v) * 0.5));
+      R.inp.brk = v < 0.3 && Math.abs(left) < 12 ? 1 : Math.max(0, Math.min(0.7, (v - want) * 0.35 - 0.1));
+      const L = 4 + v * 0.7,
+        a = R.at(s + L),
+        d = -R.w * 0.2,
+        x = a.x - Math.sin(a.h) * d - h.x,
+        z = a.z + Math.cos(a.h) * d - h.z,
+        e = Math.atan2(z, x) - h.psi,
+        k = (2 * Math.sin(e)) / Math.hypot(x, z),
+        u = k / Math.min(1 / 3.1, 12.56 / Math.max(0.01, v * v));
+      R.inp.str = Math.max(-1, Math.min(1, Math.sign(u) * Math.abs(u) ** 0.74));
+      if (R.m.rpm > 5200) R.gear(1);
+      if (R.m.rpm < 1900 && R.m.gear > 1) R.gear(-1);
+      __t.S.step(1 / 30, T, true);
+    }
+    return { done: R.st.done, falls: R.st.falls, hits: R.st.hits };
+  });
+  expect(r).toEqual({ done: true, falls: 0, hits: 0 });
+  await expect(page.locator('#r-h')).toContainText('Chai in');
+  await expect(page.locator('#r-sum')).toContainText('Sector 39 to Sector 31 market, 0.9 km');
   clean(errors);
 });
 
@@ -60,16 +221,6 @@ test('ride: Gurgaon has two sectors to leave from, two places for chai, and a ma
   await step(page, 60);
   expect(await at()).not.toBe(a);
   await expect(page.locator('#h-d')).toContainText('to chai');
-  /* roll up to the stall */
-  await page.evaluate(() => {
-    __t.RD.inp.thr = 0;
-    __t.RD.inp.brk = 0;
-    __t.RD.st.s = 1290;
-    __t.RD.st.v = 6;
-  });
-  await step(page, 400);
-  await expect(page.locator('#r-h')).toContainText('Chai in');
-  await expect(page.locator('#r-sum')).toContainText('Sector 32 to Sector 31 market, 1.3 km');
   clean(errors);
 });
 

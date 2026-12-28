@@ -1,1 +1,0 @@
-export{c as ready}from"./bikes-yCFc2TES.js";
