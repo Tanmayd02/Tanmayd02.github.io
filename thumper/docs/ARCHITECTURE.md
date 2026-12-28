@@ -62,3 +62,32 @@ thumper/
 - **No TypeScript, state library or GSAP yet.** Nothing in this milestone needed them.
 - **`#hash` routes stay**, so old links work and Pages needs no redirect rules.
 - **The code inside each section is unchanged**, apart from imports, listener handling and formatting. Rewriting it belongs to the milestones that redesign each section.
+
+## Milestone 2: the garage
+
+```text
+features/garage/
+  index.js      the page: controls, side panel, what each button does
+  scene.js      the bike in 3D. Knows nothing about buttons; index.js drives it through the object it returns
+  studio.js     lights, floor, mirror and backdrop
+  looks.js      picked, dimmed, glass and outline versions of any material
+  explode.js    where each part goes when the bike comes apart (plain maths)
+  panels.js     parts tree, part card, paint, figures, see inside
+  swatches.js   colours, finishes and paint areas
+  overlay.js    numbers, names and measurements drawn over the bike
+  starter.js    engine sound and slowed-down movement
+  below.js      the reading below the studio, and .glb save and load
+core/flight.js              a camera move that goes round its subject, not through it
+data/assemblies.js          assembly -> group -> parts, the show-only sets and the glass layers
+data/facts.js               one figure for a part, and the figures sheet, both from the bike's own data
+models/procedural/paint.js  finishes, paint areas and the metallic flake
+```
+
+- **Three stops on one slider.** 0 is whole, 0.5 is assemblies, 1 is every part. Positions are worked out from the slider each time, never added up, so a bike always goes back together exactly.
+- **Bike changes happen in the dark.** The old bike rolls out as the lights drop, the new one is built and swapped in, and it rolls in as they rise. Choosing again on the way only changes which bike arrives. With reduced motion the change is instant.
+- **Highlighting is done in the last step of each material's shader**, because chrome and black rubber hardly react to colour or light changes.
+- **Paint format.** `paint[bike]` gained `panel`, `guard`, `rim` and `caliper`, all optional. Panels and mudguards follow the tank until they are given their own colour, so paint saved by older versions looks the same. No migration was needed.
+- **The mouse wheel scrolls the page** until the bike is clicked, then it zooms. Otherwise nobody could scroll past the studio.
+- **The floor mirror is only drawn on devices with a mouse, and only while they keep up.**
+- **The font is served from this site** (Archivo, OFL, licence beside it). It needs its width axis for the condensed bike names.
+- **Strip pictures are drawn from the models** by `npm run thumbs`. Run it after changing a bike's shape.

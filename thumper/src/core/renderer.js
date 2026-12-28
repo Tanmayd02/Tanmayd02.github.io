@@ -12,7 +12,7 @@ export const phone = () => innerWidth < 760;
 export let R = null,
   canvas,
   failed = false;
-const coarse = matchMedia('(pointer:coarse)').matches;
+export const coarse = matchMedia('(pointer:coarse)').matches;
 if (coarse) DETAIL.k = 0.62;
 
 let view = null,
@@ -43,6 +43,8 @@ const pace = ms => {
   else if (fast > 420 && pr < top) setPr(Math.min(top, pr * 1.12));
 };
 export const quality = () => pr;
+/* true while the device is keeping up; extras such as the floor mirror ask before they draw */
+export const crisp = () => pr >= top * 0.72;
 
 const loop = createLoop((dt, t, ms) => {
   if (ms < 120) pace(ms);
@@ -76,7 +78,7 @@ export function init() {
   return R;
 }
 
-function fit() {
+export function fit() {
   if (!view || !host) return;
   const w = host.clientWidth,
     h = host.clientHeight;

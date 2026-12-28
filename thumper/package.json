@@ -1,7 +1,7 @@
 {
   "name": "thumper",
   "private": true,
-  "version": "2.0.0-m1",
+  "version": "2.0.0-m2",
   "description": "Interactive motorcycle site: eight 3D bikes to pull apart, sit on, ride and hear.",
   "type": "module",
   "engines": {
@@ -11,6 +11,7 @@
     "dev": "vite",
     "build": "node scripts/build.js",
     "preview": "node scripts/serve.js",
+    "thumbs": "node scripts/thumbs.js",
     "check": "eslint . && prettier --check src tests scripts *.js",
     "format": "prettier --write src tests scripts *.js",
     "test": "vitest run",

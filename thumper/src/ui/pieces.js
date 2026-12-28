@@ -1,9 +1,8 @@
 /* Bits of markup and pictures used by more than one section. */
-import { PARTS, SYSTEMS } from '../data/parts.js';
 import { GARAGE } from '../data/garage.js';
 import { REAL } from '../data/owners.js';
 import { BIKES } from '../data/bikes.js';
-import { bike, paints } from '../models/bikes.js';
+import { paints } from '../models/bikes.js';
 import { press } from '../features/wallpapers/press.js';
 import * as S from '../core/stage.js';
 import { icon } from './icons.js';
@@ -11,18 +10,6 @@ import { $$ } from './dom.js';
 
 export const chips = (sel, ids = GARAGE, attr = 'bike') =>
   `<div class="chips">${ids.map(i => `<button class="chip" data-${attr}="${i}" aria-pressed="${i === sel}" style="--m:${BIKES[i].mark}">${BIKES[i].name}</button>`).join('')}</div>`;
-/* the number each part carries in the garage list and on its callout */
-export const numbers = id => {
-  const has = bike(id).parts,
-    m = {};
-  let n = 0;
-  SYSTEMS.forEach(s =>
-    Object.entries(PARTS).forEach(([k, p]) => {
-      if (p[1] === s && has[k]) m[k] = ++n;
-    }),
-  );
-  return m;
-};
 /* a ruler of when an engine fires over two turns */
 export const fire = e =>
   `<svg class="fire" viewBox="0 0 128 24" role="img" aria-label="Fires at ${e.fire.join(', ')} degrees"><path d="M2 18.5H126M2 15v7M64 16v5M126 15v7" fill="none"/>${e.fire.map(d => `<line x1="${2 + (d / 720) * 124}" x2="${2 + (d / 720) * 124}" y1="4" y2="18"/>`).join('')}</svg>`;

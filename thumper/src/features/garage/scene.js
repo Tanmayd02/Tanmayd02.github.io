@@ -1,45 +1,42 @@
-/* The garage: turn it, pull it apart, see inside, load a real scan. */
+/* The garage in 3D: one bike in a studio. Turn it, take it apart, look through it, swap it for another.
+   This file knows nothing about buttons or panels; index.js drives it through the object it returns. */
 import * as T from 'three';
 import { bike, showing } from '../../models/bikes.js';
 import { disposeObject } from '../../core/assets.js';
+import { flight } from '../../core/flight.js';
 import { PARTS } from '../../data/parts.js';
+import { GLASS, INNER } from '../../data/assemblies.js';
 import * as S from '../../core/stage.js';
-const BODY = ['Bodywork'],
-  GHOST = [
-    'crankcase',
-    'clutch-cover',
-    'alternator-cover',
-    'cylinder',
-    'cylinder-head',
-    'head-cover',
-    'frame',
-    'airbox',
-    'exhaust-header',
-    'sump-guard',
-    'fuel-tank',
-    'side-panels',
-    'radiator',
-    'silencer',
-    'starter-motor',
-    'horn',
-    'cables',
-    'throttle-body',
-    'throttle-cover',
-    'battery',
-  ];
-export function Garage(cb) {
+import { createStudio } from './studio.js';
+import { createLooks } from './looks.js';
+import { placeAt, ranks } from './explode.js';
+
+const VIEWS = {
+  right: [0, 0.06, 1],
+  left: [0, 0.06, -1],
+  front: [1, 0.14, 0.12],
+  rear: [-1, 0.16, 0.1],
+  three: [0.72, 0.26, 0.82],
+  top: [0.02, 1, 0.25],
+};
+const MIDDLE = 0.6, // height the camera looks at
+  OUT = 0.42, // seconds for the old bike to leave
+  IN = 0.8, // and for the new one to arrive
+  REST = 9; // seconds without a touch before the turntable starts again
+const Y = new T.Vector3(0, 1, 0);
+
+export function Garage() {
   S.init();
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(28, 1, 0.05, 60);
   camera.position.set(3.6, 1.35, 4.4);
-  const key = S.keyLight(S.phone() ? 1024 : 2048),
-    fl = S.room();
-  scene.add(key, fl);
-  S.rims(scene);
-  const ctl = S.orbit(camera);
-  ctl.target.set(0, 0.56, 0);
+  const studio = createStudio(scene, camera),
+    looks = createLooks(),
+    ctl = S.orbit(camera, { enablePan: true, screenSpacePanning: true });
+  ctl.target.set(0, MIDDLE, 0);
   ctl.enabled = false;
-  let idle = !S.reduce;
+  const rig = new T.Group(); // what rolls in and out; the bike inside it never moves
+  scene.add(rig);
   const burn = new T.Mesh(
     new T.SphereGeometry(0.034, 20, 14),
     new T.MeshBasicMaterial({
@@ -51,59 +48,101 @@ export function Garage(cb) {
       toneMapped: false,
     }),
   );
-  burn.scale.y = 0.5;
-  scene.add(burn);
-  const ghost = new T.MeshPhysicalMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.1,
-      roughness: 0.15,
-      depthWrite: false,
-      side: T.DoubleSide,
-    }),
-    hiCache = new Map();
-  let moved = false,
-    b = null,
+  rig.add(burn);
+
+  let b = null,
     custom = null,
     amount = 0,
     target = 0,
+    pace = 0, // above 0 while the take-apart is playing by itself
     sel = null,
     mode = 'turn',
-    xray = false,
-    bare = false,
+    only = null,
+    glassOn = null,
     run = 0,
     th = 0,
-    tween = null;
+    moved = false,
+    trip = null,
+    swap = null,
+    table = !S.reduce,
+    still = REST, // seconds since the last touch; starts rested so the first bike turns at once
+    drift = 0,
+    clean = false,
+    rank = {};
   const off = {},
-    cur = {};
-  const meshes = () => {
-    const l = [];
-    (custom ? custom.group : b.root).traverse(o => o.isMesh && o.visible && o.material !== ghost && l.push(o));
-    return l;
+    hidden = new Set(),
+    glassParts = new Set();
+
+  const touch = () => {
+    still = 0;
+    trip = null;
   };
-  const hi = m => {
-    if (!hiCache.has(m)) {
-      const c = m.clone();
-      if (c.emissive) {
-        c.emissive.set(0xffffff);
-        c.emissiveIntensity = 0.2;
-      }
-      hiCache.set(m, c);
-    }
-    return hiCache.get(m);
-  };
-  const paintMats = () => {
-    if (custom) return;
-    for (const id in b.parts)
+  const shown = id => !hidden.has(id) && (!only || only.has(id));
+  /* what stands in front of a part that lives inside the engine or under the tank */
+  const COVERS = new Set(GLASS.filter(g => g.id !== 'ends').flatMap(g => g.parts));
+  const dress = () => {
+    if (!b) return;
+    const deep = INNER.has(sel) && amount < 0.6 && !only;
+    for (const id in b.parts) {
+      const see = shown(id) || id === sel,
+        g = see && id !== sel && (glassParts.has(id) || (deep && COVERS.has(id)));
+      b.parts[id].visible = see || (!!only && !hidden.has(id));
       b.parts[id].traverse(o => {
         if (!o.isMesh) return;
-        o.userData.m0 = o.userData.m0 || o.material;
-        const g = xray && GHOST.includes(id) && id !== sel;
-        o.material = g ? ghost : id === sel ? hi(o.userData.m0) : o.userData.m0;
-        o.castShadow = !g && o.userData.m0.opacity === 1;
-        b.parts[id].visible = !(bare && BODY.includes(PARTS[id][1]) && id !== sel);
+        const own = (o.userData.m0 ??= o.material);
+        o.material = !see ? looks.trace : g ? looks.clear : id === sel ? looks.hi(own) : sel ? looks.dim(own) : own;
+        o.castShadow = see && !g && own.opacity === 1;
       });
+    }
   };
+  const undress = x => {
+    for (const id in x.parts) {
+      x.parts[id].position.set(0, 0, 0);
+      x.parts[id].visible = true;
+      x.parts[id].traverse(o => {
+        if (!o.isMesh || !o.userData.m0) return;
+        o.material = o.userData.m0;
+        o.castShadow = o.material.opacity === 1;
+      });
+    }
+  };
+  const box = ids => {
+    const bx = new T.Box3();
+    ids.forEach(id => b.parts[id] && bx.expandByObject(b.parts[id]));
+    return bx;
+  };
+  /* where every part should be for a take-apart of t */
+  const spread = t => {
+    const chain = Math.sign(b.geo.chain) || 1;
+    for (const id in b.parts) {
+      const e = b.parts[id].userData.ex,
+        p = placeAt(id, [e.x, e.y, e.z], t, { rank: rank[id], chain });
+      b.parts[id].position.set(p[0], p[1], p[2]).add(off[id]);
+    }
+  };
+  function put(id) {
+    if (b) {
+      undress(b);
+      rig.remove(b.root);
+    }
+    looks.reset();
+    b = bike(id);
+    showing('garage', id);
+    b.root.position.set(0, 0, 0);
+    b.root.rotation.set(0, 0, 0);
+    rig.add(b.root);
+    b.setSteer(0);
+    b.setSpin(0, 0);
+    rank = ranks(Object.fromEntries(Object.entries(b.parts).map(([k, p]) => [k, p.userData.ex.toArray()])));
+    for (const k in b.parts) (off[k] ??= new T.Vector3()).set(0, 0, 0);
+    amount = target = pace = 0;
+    sel = only = null;
+    moved = false;
+    hidden.clear();
+    scene.environment = S.studio(S.NIGHT);
+    dress();
+  }
+
   const api = {
     on: {},
     scene,
@@ -112,11 +151,23 @@ export function Garage(cb) {
     get bike() {
       return b;
     },
+    get busy() {
+      return !!swap;
+    },
     get exploded() {
       return target;
     },
+    get amount() {
+      return amount;
+    },
     get sel() {
       return sel;
+    },
+    get only() {
+      return only;
+    },
+    get hidden() {
+      return hidden;
     },
     get running() {
       return run;
@@ -124,37 +175,104 @@ export function Garage(cb) {
     get moved() {
       return moved;
     },
-    load(id) {
+    get glass() {
+      return glassOn;
+    },
+    get playing() {
+      return pace > 0;
+    },
+    get turntable() {
+      return table;
+    },
+    set turntable(v) {
+      table = v;
+      still = v ? REST : 0;
+    },
+
+    /* put a bike in the studio at once */
+    load(id, colour) {
       if (custom) api.clearCustom();
-      if (b) scene.remove(b.root);
-      b = bike(id);
-      showing('garage', id);
-      scene.add(b.root);
-      scene.environment = S.studio(S.NIGHT);
-      scene.environmentIntensity = 0.62;
-      b.setSteer(0);
-      b.setSpin(0, 0);
-      for (const k in b.parts) {
-        off[k] = off[k] || new T.Vector3();
-        off[k].set(0, 0, 0);
-        cur[k] = cur[k] || new T.Vector3();
+      swap = null;
+      rig.position.x = 0;
+      put(id);
+      studio.colour(colour || 0xffffff, true);
+      studio.dim(1);
+      studio.ground(0, 1);
+    },
+    /* lights down, old bike out, new bike in, lights up. `arrived` runs in the dark, once the new one is there.
+       Choosing again on the way simply changes which bike arrives. */
+    swap(id, colour, arrived) {
+      if (custom) api.clearCustom();
+      if (S.reduce || !b) {
+        api.load(id, colour);
+        arrived?.();
+        return;
       }
-      sel = null;
-      paintMats();
+      api.xray(false);
+      sel = only = null;
+      hidden.clear();
+      dress();
+      target = pace = 0;
+      swap = {
+        id,
+        colour,
+        arrived,
+        out: true,
+        k: swap?.out ? swap.k : 0,
+        from: swap && !swap.out ? rig.position.x : 0,
+        dark: swap && !swap.out ? 1 - studio.level : 0,
+      };
     },
     explode(v) {
       target = v;
+      pace = 0;
+      still = 0;
+    },
+    /* play the whole take-apart, or the way back */
+    play(to) {
+      target = to;
+      pace = S.reduce ? 0 : 1 / 3.4;
+      still = 0;
     },
     mode(m) {
       mode = m;
     },
+    /* which layers are glass: true for the usual set, false for none, or a list of layer ids */
     xray(v) {
-      xray = v;
-      paintMats();
+      glassOn = v === true ? GLASS.filter(g => g.on).map(g => g.id) : v || null;
+      glassParts.clear();
+      for (const g of GLASS) if (glassOn?.includes(g.id)) g.parts.forEach(p => glassParts.add(p));
+      dress();
     },
+    clearness: looks.clearness,
     bare(v) {
-      bare = v;
-      paintMats();
+      api.hide(
+        Object.keys(PARTS).filter(k => PARTS[k][1] === 'Bodywork'),
+        v,
+      );
+    },
+    hide(ids, v = true) {
+      ids.forEach(id => (v ? hidden.add(id) : hidden.delete(id)));
+      if (v && ids.includes(sel)) sel = null;
+      dress();
+    },
+    isolate(ids, fly = true) {
+      only = ids ? new Set(ids.filter(id => b.parts[id])) : null;
+      if (only) only.forEach(id => hidden.delete(id));
+      if (sel && only && !only.has(sel)) sel = null;
+      dress();
+      if (fly) only ? api.frame([...only]) : api.look('three');
+    },
+    showAll() {
+      hidden.clear();
+      only = null;
+      dress();
+    },
+    /* call after the paint changes: copies of the old colour are out of date */
+    repainted(colour) {
+      looks.reset();
+      dress();
+      if (colour) studio.colour(colour);
     },
     run(v) {
       run = v;
@@ -165,48 +283,65 @@ export function Garage(cb) {
       if (custom) custom.items.forEach(i => i.off.set(0, 0, 0));
     },
     select(id, fly = true) {
-      sel = id;
+      sel = id && b.parts[id] ? id : null;
+      still = 0;
       if (custom) return;
-      paintMats();
-      if (id && fly) {
-        const bx = new T.Box3().setFromObject(b.parts[id]),
-          c = bx.getCenter(new T.Vector3()),
-          r = Math.max(0.16, bx.getSize(new T.Vector3()).length()),
-          d = b.parts[id].userData.ex.clone();
-        const dir = camera.position.clone().sub(ctl.target).normalize();
-        if (Math.abs(d.z) > 0.15) dir.set(dir.x * 0.5, 0.28, Math.sign(d.z) * 1).normalize();
-        if (amount < 0.3 && !xray) c.lerp(new T.Vector3(0, 0.56, 0), 0.35);
-        api.fly(c, dir, Math.max(1.15, r * (S.phone() ? 4.2 : 3.4)));
-      } else if (!id && fly) api.fly(new T.Vector3(0, 0.64, 0), null, null);
+      dress();
+      if (!fly) return;
+      if (sel) {
+        const d = b.parts[sel].userData.ex,
+          dir = camera.position.clone().sub(ctl.target).normalize();
+        if (Math.abs(d.z) > 0.15) dir.set(dir.x * 0.5, 0.28, Math.sign(d.z)).normalize(); // see it from its own side
+        api.frame([sel], dir, 1.7);
+      } else if (only) api.frame([...only]);
+      else api.fly(new T.Vector3(0, MIDDLE, 0), null, null);
+    },
+    /* fill the view with some parts */
+    frame(ids, dir, least = 0.9) {
+      const bx = box(ids);
+      if (bx.isEmpty()) return;
+      const c = bx.getCenter(new T.Vector3()),
+        r = bx.getSize(new T.Vector3()).length();
+      if (ids.length === 1 && amount < 0.3 && !glassOn && !only) c.lerp(new T.Vector3(0, MIDDLE, 0), 0.35);
+      const f = Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, camera.userData.a || camera.aspect);
+      api.fly(c, dir || null, Math.max(least, ((r / 2) * (ids.length === 1 ? 2.6 : 1.3)) / f));
     },
     fly(c, dir, dist) {
       const p0 = camera.position.clone(),
         t0 = ctl.target.clone();
       dir = dir || p0.clone().sub(t0).normalize();
-      dist = dist || api.fit();
-      const p1 = c.clone().addScaledVector(dir, dist);
+      const p1 = c.clone().addScaledVector(dir, dist || api.fit());
       p1.y = Math.max(0.12, p1.y);
-      idle = false;
-      tween = { p0, t0, p1, t1: c.clone(), k: S.reduce ? 1 : 0 };
+      still = 0;
+      const f = flight(p0, t0, p1, c.clone());
+      trip = { f, k: 0, s: S.reduce ? 0 : f.seconds };
     },
     fit() {
       const a = camera.userData.a || camera.aspect,
-        w = 2.45 + target * 1.9,
-        h = 1.55 + target * 1.2,
+        room = camera.userData.free || 1,
+        w = 2.3 + Math.sqrt(target) * 1.9, // the wheels move out first
+        h = (1.3 + target * 1.15) / room,
         f = Math.tan((camera.fov * Math.PI) / 360);
-      return Math.max(w / 2 / f / a, h / 2 / f) * 1.06;
+      return Math.max(w / 2 / f / a, h / 2 / f) * 1.04;
     },
-    look(name) {
-      const D = {
-        right: [0, 0.06, 1],
-        left: [0, 0.06, -1],
-        front: [1, 0.14, 0.12],
-        rear: [-1, 0.16, 0.1],
-        three: [0.72, 0.26, 0.82],
-        top: [0.02, 1, 0.25],
-      }[name];
-      api.fly(new T.Vector3(0, 0.64 + target * 0.08, 0), new T.Vector3(...D).normalize(), api.fit());
+    look(name, room = 1) {
+      api.fly(new T.Vector3(0, MIDDLE + target * 0.08 - (room - 1) * 0.6, 0), new T.Vector3(...VIEWS[name]).normalize(), api.fit() * room);
+      if (name === 'three') still = REST - 3;
     },
+    nudge(da, de, zoom = 1) {
+      touch();
+      const p = camera.position.clone().sub(ctl.target),
+        s = new T.Spherical().setFromVector3(p);
+      s.theta += da;
+      s.phi = Math.max(ctl.minPolarAngle, Math.min(ctl.maxPolarAngle, s.phi + de));
+      s.radius = Math.max(ctl.minDistance, Math.min(ctl.maxDistance, s.radius * zoom));
+      camera.position.copy(ctl.target).add(p.setFromSpherical(s));
+    },
+    /* nothing but the bike on screen: centre it */
+    set clean(v) {
+      clean = v;
+    },
+
     /* someone's own .glb: scaled to the bike's length, exploded mesh by mesh from its centre */
     custom(gltf, len) {
       const g = gltf.scene,
@@ -234,14 +369,15 @@ export function Garage(cb) {
         const loc = q.clone().add(d).applyMatrix4(inv).sub(q.clone().applyMatrix4(inv));
         items.push({ o, base: o.position.clone(), ex: loc, off: new T.Vector3() });
       });
+      if (custom) api.clearCustom();
       if (b) b.root.visible = false;
-      scene.add(w);
+      rig.add(w);
       custom = { group: w, items, tri };
       return { meshes: items.length, tri: Math.round(tri) };
     },
     clearCustom() {
       if (custom) {
-        scene.remove(custom.group);
+        rig.remove(custom.group);
         disposeObject(custom.group);
       }
       custom = null;
@@ -250,132 +386,174 @@ export function Garage(cb) {
     get hasCustom() {
       return !!custom;
     },
+
     resize(vw, vh) {
-      if (vw > 1000) {
-        camera.setViewOffset(vw, vh, 160, -vh * 0.02, vw, vh);
-        camera.userData.a = (vw - 380) / vh;
+      if (vw > 1000 && !clean) {
+        const tight = vw < 1280; // keeps the mirrors clear of the figures under the name
+        camera.setViewOffset(vw, vh, 170, vh * (tight ? 0.03 : 0.055), vw, vh);
+        camera.userData.a = (vw - (tight ? 470 : 380)) / vh;
+        camera.userData.free = (vh - 240) / vh;
       } else {
-        camera.clearViewOffset();
+        /* on a phone the name sits over the picture, so the bike sits a little lower */
+        if (vw < 1000 && vh > 420 && !clean) camera.setViewOffset(vw, vh, 0, vh * -0.075, vw, vh);
+        else camera.clearViewOffset();
         camera.userData.a = 0;
+        camera.userData.free = vw > 1000 ? 0.84 : 0.86;
       }
-      if (!tween) {
+      if (!trip) {
         const d = camera.position.clone().sub(ctl.target).normalize();
-        camera.position.copy(ctl.target).addScaledVector(d, sel ? camera.position.distanceTo(ctl.target) : api.fit());
+        camera.position.copy(ctl.target).addScaledVector(d, sel || only || glassOn ? camera.position.distanceTo(ctl.target) : api.fit());
       }
     },
     enter() {
       ctl.enabled = true;
       bind(1);
+      still = REST;
       if (b) {
-        if (!scene.children.includes(b.root)) scene.add(b.root);
+        rig.add(b.root);
         b.setSteer(0);
-        paintMats();
         b.root.position.set(0, 0, 0);
         b.root.rotation.set(0, 0, 0);
+        dress();
       }
     },
     leave() {
       ctl.enabled = false;
       bind(0);
-      sel = null;
-      xray = false;
-      bare = false;
-      target = amount = 0;
-      run = 0;
+      swap = trip = null;
+      sel = only = null;
+      hidden.clear();
+      api.xray(false);
+      target = amount = run = pace = 0;
+      rig.position.x = 0;
+      studio.dim(1);
       if (b) {
-        paintMats();
-        for (const k in b.parts) {
-          b.parts[k].position.set(0, 0, 0);
-          b.parts[k].visible = true;
-        }
-        scene.remove(b.root);
+        undress(b); // the same bike is used by the other sections
+        rig.remove(b.root);
       }
     },
-    update(dt, t) {
-      amount += (target - amount) * Math.min(1, dt * 5.5);
-      if (Math.abs(target - amount) < 0.0005) amount = target;
-      const e = amount;
-      if (custom) custom.items.forEach(i => i.o.position.copy(i.base).addScaledVector(i.ex, e).add(i.off));
+    update(dt) {
+      if (swap) rollOn(dt);
+      if (pace) {
+        amount += Math.sign(target - amount) * Math.min(Math.abs(target - amount), dt * pace);
+        if (amount === target) pace = 0;
+      } else {
+        amount += (target - amount) * Math.min(1, dt * 5.5);
+        if (Math.abs(target - amount) < 0.0005) amount = target;
+      }
+      if (custom) custom.items.forEach(i => i.o.position.copy(i.base).addScaledVector(i.ex, amount).add(i.off));
       else if (b) {
-        let n = 0;
-        for (const k in b.parts) {
-          const P = b.parts[k],
-            d = Math.min(0.35, P.userData.ex.length() * 0.25),
-            u = Math.max(0, Math.min(1, (e - (0.35 - d)) / (1 - 0.35))),
-            v = Math.max(0, Math.min(1, e * 1.25 - (n++ % 7) * 0.035));
-          P.position
-            .copy(P.userData.ex)
-            .multiplyScalar(e >= 1 ? 1 : e <= 0 ? 0 : u * 0.4 + v * 0.6)
-            .add(off[k]);
-        }
+        spread(amount);
         if (run) {
           th += dt * run;
           b.setSpin(th * 0.09, th);
         }
       }
-      if (b && !custom) {
-        const s = b.live.stroke,
-          k = xray && run ? Math.max(0, 1 - s / 0.3) : 0;
-        burn.visible = k > 0;
-        burn.material.opacity = k;
+      const spark = b && !custom && glassOn && run ? Math.max(0, 1 - b.live.stroke / 0.3) : 0;
+      burn.visible = spark > 0;
+      if (spark) {
+        burn.material.opacity = spark;
         burn.position.set(b.chamber[0], b.chamber[1], 0);
-        burn.scale.setScalar(0.6 + (1 - k) * 0.5);
+        burn.scale.setScalar(0.6 + (1 - spark) * 0.5);
         burn.scale.y *= 0.5;
-      } else burn.visible = false;
-      if (tween) {
-        tween.k = Math.min(1, tween.k + dt * 1.7);
-        const s = tween.k * tween.k * (3 - 2 * tween.k);
-        camera.position.lerpVectors(tween.p0, tween.p1, s);
-        ctl.target.lerpVectors(tween.t0, tween.t1, s);
-        if (tween.k >= 1) tween = null;
-      } else if (idle) {
-        const a = dt * 0.12,
-          p = camera.position.sub(ctl.target);
-        p.applyAxisAngle(new T.Vector3(0, 1, 0), a);
-        camera.position.add(ctl.target);
       }
+      if (trip) {
+        trip.k = trip.s ? Math.min(1, trip.k + dt / trip.s) : 1;
+        trip.f.at(trip.k, camera.position, ctl.target);
+        if (trip.k >= 1) trip = null;
+      } else {
+        still += dt;
+        const go = table && still > REST && !sel && !only && !target && !glassOn && mode === 'turn' && !swap;
+        drift += ((go ? 1 : 0) - drift) * Math.min(1, dt * 1.5); // eases in and out, never starts with a jerk
+        if (drift > 0.002)
+          camera.position
+            .sub(ctl.target)
+            .applyAxisAngle(Y, dt * 0.16 * drift)
+            .add(ctl.target);
+      }
+      /* you can pan to look closer, but not lose the bike */
+      const t = ctl.target;
+      t.set(T.MathUtils.clamp(t.x, -1.6, 1.6), T.MathUtils.clamp(t.y, 0, 1.6), T.MathUtils.clamp(t.z, -1, 1));
       ctl.update();
-      api.on.frame && api.on.frame(api, e);
+      studio.update(dt, t);
+      api.on.frame && api.on.frame(api, amount);
     },
   };
+
+  function rollOn(dt) {
+    const s = swap;
+    if (s.out) {
+      s.k = Math.min(1, s.k + dt / OUT);
+      const go = s.k * s.k;
+      rig.position.x = s.from + go * 2.6;
+      if (b) b.setSpin(rig.position.x / b.geo.Rr, 0);
+      studio.dim(Math.max(0, 1 - Math.max(s.dark, 0) - s.k * 1.15));
+      studio.ground(rig.position.x, 1 - s.k);
+      if (s.k >= 1) {
+        put(s.id);
+        studio.colour(s.colour || 0xffffff, true);
+        s.out = false;
+        s.k = 0;
+        rig.position.x = -2.6;
+        const done = s.arrived;
+        s.arrived = null;
+        done?.();
+      }
+      return;
+    }
+    s.k = Math.min(1, s.k + dt / IN);
+    const left = (1 - s.k) ** 3; // rolls in fast and brakes to a stop
+    rig.position.x = -2.6 * left;
+    b.setSpin(rig.position.x / b.geo.Rr, 0);
+    b.root.rotation.z = -0.012 * Math.sin(Math.min(1, s.k * 1.15) * Math.PI) * s.k; // the nose dips as it brakes
+    studio.dim(Math.min(1, 0.05 + s.k * 1.2));
+    studio.ground(rig.position.x, s.k);
+    if (s.k >= 1) {
+      rig.position.x = 0;
+      b.root.rotation.z = 0;
+      b.setSpin(0, 0);
+      swap = null;
+    }
+  }
+
   /* tap to pick, drag to turn, or drag parts in pull mode */
   const ray = new T.Raycaster(),
-    nd = new T.Vector2();
+    at = new T.Vector2(),
+    plane = new T.Plane();
   let down = null,
     drag = null;
-  const plane = new T.Plane();
-  const pick = ev => {
+  const aim = ev => {
     const r = S.canvas.getBoundingClientRect();
-    nd.set(((ev.clientX - r.left) / r.width) * 2 - 1, (-(ev.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(nd, camera);
-    return ray.intersectObjects(meshes(), false)[0];
+    at.set(((ev.clientX - r.left) / r.width) * 2 - 1, (-(ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(at, camera);
+  };
+  const pick = ev => {
+    aim(ev);
+    const l = [];
+    (custom ? custom.group : b.root).traverseVisible(o => o.isMesh && !looks.isGlass(o.material) && l.push(o));
+    return ray.intersectObjects(l, false)[0];
   };
   const h = {
     pointerdown(ev) {
-      idle = false;
-      tween = null;
-      down = { x: ev.clientX, y: ev.clientY, t: performance.now() };
-      if (mode === 'pull') {
-        const i = pick(ev);
-        if (i) {
-          const it = custom ? custom.items.find(q => q.o === i.object) : null,
-            id = i.object.userData.pid;
-          if (it || id) {
-            drag = { it, id, p: i.point.clone(), o: (it ? it.off : off[id]).clone() };
-            plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()), i.point);
-            ctl.enabled = false;
-            try {
-              S.canvas.setPointerCapture(ev.pointerId);
-            } catch {}
-          }
-        }
-      }
+      touch();
+      if (swap) return;
+      down = { x: ev.clientX, y: ev.clientY, t: performance.now(), n: (down?.n || 0) + 1 };
+      if (mode !== 'pull') return;
+      const i = pick(ev);
+      if (!i) return;
+      const it = custom ? custom.items.find(q => q.o === i.object) : null,
+        id = i.object.userData.pid;
+      if (!it && !id) return;
+      drag = { it, id, p: i.point.clone(), o: (it ? it.off : off[id]).clone() };
+      plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()), i.point);
+      ctl.enabled = false;
+      try {
+        S.canvas.setPointerCapture(ev.pointerId);
+      } catch {}
     },
     pointermove(ev) {
       if (!drag) return;
-      const r = S.canvas.getBoundingClientRect();
-      nd.set(((ev.clientX - r.left) / r.width) * 2 - 1, (-(ev.clientY - r.top) / r.height) * 2 + 1);
-      ray.setFromCamera(nd, camera);
+      aim(ev);
       const q = new T.Vector3();
       if (!ray.ray.intersectPlane(plane, q)) return;
       moved = true;
@@ -387,11 +565,10 @@ export function Garage(cb) {
       } else off[drag.id].copy(drag.o).add(q);
     },
     pointerup(ev) {
-      const moved = down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 6;
-      if (drag) {
-        ctl.enabled = true;
-      }
-      if (down && !moved && performance.now() - down.t < 500) {
+      still = 0;
+      const far = down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 6;
+      if (drag) ctl.enabled = true;
+      if (down && down.n === 1 && !far && performance.now() - down.t < 500) {
         const i = pick(ev);
         api.on.picked && api.on.picked(i && !custom ? i.object.userData.pid : null);
       }
@@ -401,17 +578,42 @@ export function Garage(cb) {
       drag = down = null;
       ctl.enabled = true;
     },
-    wheel() {
-      idle = false;
-      tween = null;
+    wheel: touch,
+    /* the canvas can be focused, so everything the mouse does has a key */
+    keydown(ev) {
+      const turn = {
+        ArrowLeft: [-0.14, 0],
+        ArrowRight: [0.14, 0],
+        ArrowUp: [0, -0.1],
+        ArrowDown: [0, 0.1],
+        '+': [0, 0, 0.9],
+        '=': [0, 0, 0.9],
+        '-': [0, 0, 1.1],
+      }[ev.key];
+      if (turn) {
+        ev.preventDefault();
+        api.nudge(...turn);
+      } else if (ev.key === 'Escape') api.on.picked && api.on.picked(null);
     },
   };
+  /* With a mouse, the wheel scrolls the page until you click the bike. After that it zooms. */
+  const zoom = v => () => (ctl.enableZoom = v || S.coarse);
+  h.focus = zoom(true);
+  h.blur = zoom(false);
+  ctl.enableZoom = S.coarse;
   let on = 0;
   const bind = v => {
     if (v === on) return;
     on = v;
-    for (const k in h) S.canvas[v ? 'addEventListener' : 'removeEventListener'](k, h[k], { passive: true });
+    for (const k in h) S.canvas[v ? 'addEventListener' : 'removeEventListener'](k, h[k], { passive: k !== 'keydown' });
+    if (v) {
+      S.canvas.tabIndex = 0;
+      S.canvas.setAttribute('role', 'application');
+      S.canvas.setAttribute(
+        'aria-label',
+        '3D view. Arrow keys turn the bike, plus and minus zoom, Escape clears the selection. Every part is also in the parts list.',
+      );
+    } else for (const a of ['tabindex', 'role', 'aria-label']) S.canvas.removeAttribute(a);
   };
   return api;
 }
-/* pack a bike as a real .glb: named nodes, welded meshes, chain baked */

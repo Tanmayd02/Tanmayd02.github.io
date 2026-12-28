@@ -29,7 +29,6 @@ export async function open(page, { hash = '', storage, live = false } = {}) {
     const raf = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = f => (c.frames++, raf(f));
   }, storage);
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   await page.goto('./' + (hash && '#' + hash));
   await ready(page, hash || 'garage');
   if (!live) await page.evaluate(() => __t.S.pause(true));
@@ -53,6 +52,11 @@ export const step = (page, n = 30, dt = 0.033) =>
     },
     [n, dt],
   );
+/* runs the scene until a bike change has finished */
+export const settle = page =>
+  page.evaluate(() => {
+    for (let i = 0; i < 200 && (__t.G.busy || i < 60); i++) __t.S.step(0.033, i * 0.033, true);
+  });
 export const clean = errors => expect(errors).toEqual([]);
 export const SECTIONS = ['garage', 'sit', 'ride', 'sound', 'match', 'bikes', 'manual', 'history', 'wallpapers'];
 export const BIKES = ['cb350rs', 'meteor350', 'scrambler400x', 'hness', 'classic350', 'bullet350', 'hunter350', 'speed400'];

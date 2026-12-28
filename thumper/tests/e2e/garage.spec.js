@@ -1,10 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { open, go, clean, step, BIKES } from './helpers.js';
+import { open, go, clean, step, settle, BIKES } from './helpers.js';
+
+const press = (page, s) => page.locator(s).first().click();
 
 test('all eight bikes load, come apart and go back exactly', async ({ page }) => {
   const errors = await open(page);
   for (const id of BIKES) {
-    await page.locator(`#gchips [data-bike=${id}]`).click();
+    if (id !== BIKES[0]) await press(page, `#gchips [data-bike=${id}]`);
+    await settle(page);
+    await expect(page.locator(`#gchips [data-bike=${id}]`)).toHaveAttribute('aria-pressed', 'true');
     const r = await page.evaluate(() => {
       const G = __t.G,
         P = G.bike.parts,
@@ -30,40 +34,239 @@ test('all eight bikes load, come apart and go back exactly', async ({ page }) =>
         });
         return ok;
       });
-      const out = { id: G.bike.id, parts: Object.keys(P).length, start: far(), finite };
+      const out = { id: G.bike.id, busy: G.busy, parts: Object.keys(P).length, start: far(), finite };
       slide(100);
       out.apart = far();
       slide(0);
       out.back = far();
+      document
+        .querySelectorAll('[data-fold][aria-expanded=false]')
+        .forEach(b => document.querySelector(`[data-fold=${b.dataset.fold}]`).click());
       out.listed = document.querySelectorAll('#plist [data-part]').length;
       return out;
     });
     expect(r.id).toBe(id);
+    expect(r.busy).toBe(false);
     expect(r.finite, id).toBe(true);
     expect(r.parts, id).toBeGreaterThan(55);
     expect(r.listed, id + ': every part is in the list').toBe(r.parts);
     expect(r.start).toBeLessThan(0.001);
     expect(r.apart).toBeGreaterThan(0.5);
-    expect(r.back, id + ' did not go back together').toBeLessThan(0.002);
+    expect(r.back, id + ' did not go back together').toBe(0);
   }
   clean(errors);
 });
 
-test('pick a part, look inside, start the engine, search', async ({ page }) => {
+test('changing your mind halfway through a switch gives the last bike chosen', async ({ page }) => {
+  const errors = await open(page);
+  await press(page, '#gchips [data-bike=meteor350]');
+  await step(page, 6);
+  await press(page, '#gchips [data-bike=hness]');
+  await step(page, 14);
+  await press(page, '#gchips [data-bike=scrambler400x]');
+  await settle(page);
+  expect(await page.evaluate(() => [__t.G.bike.id, __t.G.busy, __t.G.bike.root.parent.position.x])).toEqual(['scrambler400x', false, 0]);
+  await expect(page.locator('#gname')).toHaveText('Scrambler 400 X');
+  /* and leaving in the middle of one */
+  await press(page, '#gchips [data-bike=cb350rs]');
+  await step(page, 6);
+  await go(page, 'sit');
+  await go(page, 'garage');
+  await settle(page);
+  expect(await page.evaluate(() => __t.G.bike.id)).toBe('cb350rs');
+  await expect(page.locator('#plist [data-part]').first()).toBeVisible();
+  clean(errors);
+});
+
+test('every part can be chosen from the list, and a tap on the bike picks what is under it', async ({ page }) => {
+  const errors = await open(page);
+  const bad = await page.evaluate(() => {
+    const G = __t.G,
+      out = [];
+    for (const id of Object.keys(G.bike.parts)) {
+      const f = document.querySelector('#find');
+      f.value = '';
+      f.oninput({ target: f });
+      let b = document.querySelector(`[data-part=${id}]`);
+      if (!b) {
+        document
+          .querySelectorAll('[data-fold][aria-expanded=false]')
+          .forEach(q => document.querySelector(`[data-fold=${q.dataset.fold}]`).click());
+        b = document.querySelector(`[data-part=${id}]`);
+      }
+      b.click();
+      __t.S.step(0.03, 0, true);
+      __t.S.step(0.03, 0, true); // the overlay draws every other frame
+      if (G.sel !== id || !document.querySelector('.crumb') || !document.querySelector(`[data-c=${id}].on`)) out.push(id);
+      document.querySelector('#pback').click();
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
+  await settle(page);
+  const at = await page.evaluate(() => {
+    scrollTo(0, 0);
+    const G = __t.G,
+      t = G.bike.parts['fuel-tank'];
+    let box = null;
+    t.traverse(o => {
+      if (!o.isMesh) return;
+      o.geometry.computeBoundingBox();
+      const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      box = box ? box.union(b) : b;
+    });
+    const p = box.getCenter(G.camera.position.clone()).project(G.camera),
+      r = document.querySelector('canvas.gl').getBoundingClientRect();
+    return [r.left + ((p.x + 1) / 2) * r.width, r.top + ((1 - p.y) / 2) * r.height];
+  });
+  await page.mouse.click(...at);
+  await expect(page.locator('.crumb + h3')).toHaveText('Fuel tank');
+  clean(errors);
+});
+
+test('the three stops, the play button and put back', async ({ page }) => {
+  const errors = await open(page);
+  const amount = () => page.evaluate(() => __t.G.amount);
+  await press(page, '[data-stop="0.5"]');
+  await step(page, 120);
+  expect(await amount()).toBe(0.5);
+  await expect(page.locator('[data-stop="0.5"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.locator('.tag[display=inline]').count()).toBeGreaterThan(8); // assemblies are named
+  await press(page, '#t-back');
+  await step(page, 120);
+  expect(await amount()).toBe(0);
+  await expect(page.locator('#t-back')).toBeHidden();
+  await press(page, '#t-play');
+  await step(page, 45);
+  const half = await amount();
+  expect(half).toBeGreaterThan(0.2);
+  expect(half).toBeLessThan(0.8);
+  await step(page, 100);
+  expect(await amount()).toBe(1);
+  await expect(page.locator('#t-play')).toContainText('Put together');
+  await press(page, '#t-play');
+  await step(page, 150);
+  expect(await amount()).toBe(0);
+  clean(errors);
+});
+
+test('hide parts, show only some, and bring them back', async ({ page }) => {
+  const errors = await open(page);
+  const solid = () =>
+    page.evaluate(() => Object.entries(__t.G.bike.parts).filter(([, p]) => p.visible && p.children[0].castShadow !== undefined).length);
+  const total = await solid();
+  await press(page, '[data-eye="fuel-tank"]');
+  expect(await page.evaluate(() => __t.G.bike.parts['fuel-tank'].visible)).toBe(false);
+  expect(await solid()).toBe(total - 1);
+  await press(page, '[data-eye="fuel-tank"]');
+  expect(await solid()).toBe(total);
+  for (const name of ['Engine', 'Gearbox', 'Suspension', 'Brakes', 'Chassis', 'Electrics']) {
+    await press(page, `[data-only="${name}"]`);
+    await expect(page.locator(`[data-only="${name}"]`)).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => __t.G.only.size)).toBeGreaterThan(2);
+  }
+  await press(page, '[data-only="Electrics"]');
+  expect(await page.evaluate(() => __t.G.only)).toBe(null);
+  await press(page, '[data-solo=engine]');
+  await step(page, 4);
+  await press(page, '#t-back');
+  expect(await page.evaluate(() => [__t.G.only, __t.G.hidden.size])).toEqual([null, 0]);
+  clean(errors);
+});
+
+test('pick a part, look inside, choose the glass, start the engine, search', async ({ page }) => {
   const errors = await open(page);
   await page.locator('#find').fill('piston');
-  await page.locator('[data-part=piston]').click();
-  await expect(page.locator('.card h3').first()).toHaveText('Piston');
+  await press(page, '[data-part=piston]');
+  await expect(page.locator('.crumb + h3')).toHaveText('Piston');
   await step(page, 5);
-  await page.locator('#pback').click();
-  await page.locator('#t-xray').click();
+  await press(page, '#pback');
+  await press(page, '#t-xray');
   await expect(page.locator('.four li')).toHaveCount(4);
   await step(page, 40);
   await expect(page.locator('.four li.on')).toHaveCount(1);
-  await page.locator('#t-run').click();
-  await expect(page.locator('#t-run span')).toHaveText('Stop');
-  await page.locator('#t-run').click();
-  await expect(page.locator('#t-run span')).toHaveText('Start');
+  await press(page, '[data-glass=body]');
+  expect(await page.evaluate(() => __t.G.glass)).not.toContain('body');
+  await press(page, '#t-run');
+  await expect(page.locator('#t-run')).toContainText('Stop');
+  await press(page, '#t-run');
+  await expect(page.locator('#t-run')).toContainText('Start');
+  await press(page, '#t-xray');
+  expect(await page.evaluate(() => __t.G.glass)).toBe(null);
+  clean(errors);
+});
+
+test('the camera goes to each view and the bike stays in the picture', async ({ page }) => {
+  const errors = await open(page);
+  const inView = () =>
+    page.evaluate(() => {
+      const G = __t.G,
+        V = G.camera.position.constructor,
+        g = G.bike.geo;
+      /* the outside edges of both wheels */
+      return [
+        [-g.wb / 2 - g.Rr, g.Rr],
+        [g.wb / 2 + g.Rf, g.Rf],
+      ].every(([x, y]) => {
+        const p = new V(x, y, 0).project(G.camera);
+        return Math.abs(p.x) < 1.001 && Math.abs(p.y) < 1.001;
+      });
+    });
+  await step(page, 60);
+  expect(await inView()).toBe(true);
+  for (const v of ['right', 'left', 'front', 'rear', 'top', 'three']) {
+    await press(page, '#t-more');
+    await press(page, `[data-look=${v}]`);
+    await step(page, 60);
+    expect(await inView(), v).toBe(true);
+  }
+  await press(page, '#t-dims');
+  await step(page, 60);
+  expect(await inView(), 'measure').toBe(true);
+  await expect(page.locator('.dim').first()).toContainText('Wheelbase 1,441 mm');
+  await press(page, '#t-dims');
+  /* full screen and back */
+  await press(page, '#t-full');
+  await step(page, 60);
+  expect(await inView(), 'full screen').toBe(true);
+  await expect(page.locator('#t-play')).toBeHidden();
+  await press(page, '#t-full');
+  await expect(page.locator('#t-play')).toBeVisible();
+  /* keys do what the mouse does */
+  await page.locator('canvas.gl').focus();
+  const x = () => page.evaluate(() => __t.G.camera.position.x);
+  await step(page, 60);
+  const before = await x();
+  await page.keyboard.press('ArrowRight');
+  expect(await x()).not.toBeCloseTo(before, 2);
+  clean(errors);
+});
+
+test('each area has its own paint; compare shows factory only while held', async ({ page }) => {
+  const errors = await open(page);
+  const hex = m => page.evaluate(k => __t.G.bike.M[k].color.getHexString(), m);
+  const factory = await hex('paint'),
+    side = await hex('panel');
+  await press(page, '#t-paint');
+  await press(page, '[data-k=color][data-v="#1c4f9c"]');
+  expect(await hex('panel'), 'panels follow the tank').toBe('1c4f9c');
+  await press(page, '[data-zone=panel]');
+  await press(page, '[data-k=panel][data-v="#e4e1d8"]');
+  await press(page, '[data-zone=rim]');
+  await page.locator('#phex').fill('c9a');
+  await page.locator('#phex').press('Enter');
+  expect(await hex('rim')).toBe('cc99aa');
+  await page.locator('#phex').fill('nonsense');
+  await page.locator('#phex').press('Enter');
+  await expect(page.locator('#phex')).toHaveValue('#cc99aa');
+  expect([await hex('paint'), await hex('panel')]).toEqual(['1c4f9c', 'e4e1d8']);
+  await page.locator('#pcmp').dispatchEvent('pointerdown', { pointerId: 1 });
+  expect([await hex('paint'), await hex('panel')]).toEqual([factory, side]);
+  await page.locator('#pcmp').dispatchEvent('pointerup', { pointerId: 1 });
+  expect([await hex('paint'), await hex('panel')]).toEqual(['1c4f9c', 'e4e1d8']);
+  await press(page, '[data-zone=panel]');
+  await press(page, '[data-same]');
+  expect(await hex('panel')).toBe('1c4f9c');
   clean(errors);
 });
 

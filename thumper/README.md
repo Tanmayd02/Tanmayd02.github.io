@@ -2,7 +2,7 @@
 
 An interactive garage built around the Honda CB350RS (Rebel Red), Royal Enfield Meteor 350 (Fireball Grey) and Triumph Scrambler 400 X (Matt Khaki Green). Also in 3D: H'ness CB350, Classic 350, Bullet 350, Hunter 350 and Speed 400.
 
-- **Garage:** 3D bikes with about 60 named parts each. Pull them apart, repaint them, watch the four strokes inside the running engine, or load your own `.glb`.
+- **Garage:** 3D bikes with about 60 named parts each. Pull them apart in stages, show only the engine or brakes, turn covers to glass and watch the four strokes, measure them, paint seven areas in four finishes, or load your own `.glb`.
 - **Sit on it:** riding position worked out from your height.
 - **Ride:** first-person simulator using each bike's torque, gearing, weight and suspension travel. Three roads, four times of day, monsoon, traffic, and a scored 3 km run to a chai stall.
 - **Sound:** engine notes synthesised from real firing orders, plus a guess-the-engine game.
@@ -22,6 +22,7 @@ Needs Node 22.12 or newer.
 | `npm run build` | Builds `index.html` and `assets/` |
 | `npm run preview` | Serves the build at http://localhost:4173/thumper/, like GitHub Pages |
 | `npm run test:e2e` | Browser tests on the build. Run `npx playwright install chromium` once first |
+| `npm run thumbs` | Redraws the small bike pictures from the models |
 | `npm run verify` | All of the above, plus the linter |
 
 **To publish:** run `npm run verify`, commit everything including `index.html` and `assets/`, and push to `main`. **To undo a release:** `git revert` that commit and push.
@@ -37,3 +38,5 @@ Fan project, not connected to Honda, Royal Enfield or Triumph. The 3D models are
 Studio lighting: `studio` HDRI from [pmndrs/assets](https://github.com/pmndrs/assets) (CC0). Sketchfab models and YouTube clips are shown in their own players and are not copied here.
 
 3D by [three.js](https://threejs.org) (MIT, licence in `src/assets`).
+
+Font: [Archivo](https://github.com/Omnibus-Type/Archivo) (OFL, licence in `src/assets/font`).

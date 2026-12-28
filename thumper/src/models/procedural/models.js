@@ -2,6 +2,7 @@
    Metres; +x forward, +y up, +z the rider's right. x = 0 is halfway between the axles. */
 import * as T from 'three';
 import { GEO, FAM } from './geometry.js';
+import { flake, FINISH, ZONES } from './paint.js';
 import {
   V,
   lerp,
@@ -258,9 +259,15 @@ function materials(id0) {
   if (id0 === 'speed400') {
     m.exhaust.color.set(0x9da0a4);
   }
+  /* zones that follow the tank until they are given a colour of their own */
+  m.panel = m.paint.clone();
+  m.guard = m.paint.clone();
+  m.rim = (X.wheel === 'wire' ? m.chrome : m.black).clone();
+  m.caliper = m.black.clone();
+  for (const k of ['paint', 'panel', 'guard']) flake(m[k]);
   for (const k in m) m[k].name = k;
   m.stitch.side = T.DoubleSide;
-  m.paint.side = T.DoubleSide;
+  m.paint.side = m.panel.side = m.guard.side = T.DoubleSide;
   m.accent.side = T.DoubleSide;
   m.seat.side = T.DoubleSide;
   m.pin.side = T.DoubleSide;
@@ -376,7 +383,7 @@ export function buildBike(id) {
       ex,
       add => {
         const at = [x, R, 0];
-        ringRim(add, rim, w * 0.74, X.wheel === 'wire' ? M.chrome : M.black);
+        ringRim(add, rim, w * 0.74, M.rim);
         const Q = rim - 0.012,
           H = 0.036,
           spokes = [];
@@ -433,8 +440,8 @@ export function buildBike(id) {
               ]),
             );
           }
-        spokes.forEach(s => add(ext(s, 0.017, 0.0045), M.black));
-        add(cyl(H, H, w * 0.62, 'z', 32), M.black);
+        spokes.forEach(s => add(ext(s, 0.017, 0.0045), M.rim));
+        add(cyl(H, H, w * 0.62, 'z', 32), X.wheel === 'wire' ? M.black : M.rim);
         add(cyl(H * 1.25, H * 1.25, 0.026, 'z', 32), M.black);
         for (const z of [-1, 1]) {
           add(cyl(0.021, 0.021, 0.004, 'z', 24), M.steel, [0, 0, z * (w * 0.31 + 0.002)]);
@@ -524,7 +531,7 @@ export function buildBike(id) {
         0.052,
         0.008,
       ),
-      M.black,
+      M.caliper,
       c,
       R,
     );
@@ -946,7 +953,7 @@ export function buildBike(id) {
         w = f ? 0.078 : 0.07;
       add(
         guard(xf, g.Rf, R, f ? 42 : sc ? 52 : 50, f ? 178 : sc ? 160 : 158, w, 0.022, 0.003, f ? 0.045 : 0.016),
-        f ? M[X.fmat || 'paint'] : M.black,
+        f ? M[X.fmat || 'guard'] : M.black,
       );
       for (const z of [-1, 1]) {
         const a = f ? 108 * D : 104 * D;
@@ -2867,7 +2874,7 @@ export function buildBike(id) {
         o.forEach(p => {
           p[1] += up_ ? up_ * (p[1] > 0.6 ? 1 : 0.3) : -0.03;
         });
-      add(pillow(blob(o, 0.4), 0.062, 0.026, 7), me || id === 'hness' ? M.paint : M.black, [0, 0, z * 0.112]);
+      add(pillow(blob(o, 0.4), 0.062, 0.026, 7), me || id === 'hness' ? M.panel : M.black, [0, 0, z * 0.112]);
       const c = o.reduce((a, p) => [a[0] + p[0] / o.length, a[1] + p[1] / o.length], [0, 0]);
       if (cb) {
         const k = [
@@ -2877,7 +2884,7 @@ export function buildBike(id) {
           [-0.31, 0.676],
           [-0.352, 0.752],
         ];
-        add(pillow(blob(k, 0.15), 0.008, 0.003, 3), id === 'cb350rs' ? M.paint : M.accent, [0, 0, z * 0.144]);
+        add(pillow(blob(k, 0.15), 0.008, 0.003, 3), id === 'cb350rs' ? M.panel : M.accent, [0, 0, z * 0.144]);
         add(box(0.17, 0.006, 0.006, 0.002), M.satin, [-0.27, 0.642, z * 0.143]);
       } else if (me) add(box(0.13, 0.006, 0.004, 0.0015), M.black, [c[0] - 0.02, c[1] - 0.0, z * 0.1435]);
       else
@@ -2903,9 +2910,9 @@ export function buildBike(id) {
   });
   part('rear-mudguard', [-0.44, 0.3, 0], add => {
     if (X.rm) {
-      if (X.hood) add(guard(xr, g.Rr, g.Rr + 0.06, 16, 158, g.wr * 0.5 + 0.032, 0.036, 0.004, 0.045), M.paint);
+      if (X.hood) add(guard(xr, g.Rr, g.Rr + 0.06, 16, 158, g.wr * 0.5 + 0.032, 0.036, 0.004, 0.045), M.guard);
       else {
-        add(guard(xr, g.Rr, g.Rr + 0.112, 40, 147, g.wr * 0.5 + 0.04, 0.05, 0.004, 0.085), M.paint);
+        add(guard(xr, g.Rr, g.Rr + 0.112, 40, 147, g.wr * 0.5 + 0.04, 0.05, 0.004, 0.085), M.guard);
         add(guard(xr, g.Rr, g.Rr + 0.05, 30, 100, g.wr * 0.5 + 0.004, 0.02, 0.003, 0.004), M.plastic);
       }
     } else {
@@ -2973,7 +2980,7 @@ export function buildBike(id) {
         ),
         M.black,
       );
-      add(pillow(rr(0.03, 0.15, 0.012), 0.014, 0.005), M.red, [-0.84, 0.82, 0], [PI / 2, PI / 2, 0]);
+      add(pillow(rr(0.15, 0.03, 0.012), 0.014, 0.005), M.red, [-0.84, 0.82, 0], [0, PI / 2, 0]);
     } else if (me) {
       add(
         lathe(
@@ -3113,22 +3120,42 @@ export function buildBike(id) {
     roughness: M.paint.roughness,
     metalness: M.paint.metalness,
     clearcoat: M.paint.clearcoat,
+    clearcoatRoughness: M.paint.clearcoatRoughness,
+    flake: M.paint.metalness > 0.4 ? 0.12 : 0,
+    rim: M.rim.color.getHex(),
+    rimRough: M.rim.roughness,
+    chromeRim: M.rim.metalness > 0.9,
+    caliper: M.caliper.color.getHex(),
     accent: M.accent.color.getHex(),
     seat: M.seat.color.getHex(),
   };
-  const setPaint = o => {
-    M.paint.color.set(o?.color ?? base.color);
-    const f = o?.finish;
-    M.paint.roughness = f === 'matt' ? 0.55 : f === 'metallic' ? 0.3 : f === 'gloss' ? 0.18 : base.roughness;
-    M.paint.metalness = f === 'metallic' ? 0.6 : f ? 0.08 : base.metalness;
-    M.paint.clearcoat = f === 'matt' ? 0.1 : f ? 1 : base.clearcoat;
-    M.accent.color.set(o?.accent ?? base.accent);
-    M.seat.color.set(o?.seat ?? base.seat);
+  /* o = { color, finish, accent, seat, panel, guard, rim, caliper }. Anything left out keeps its factory look;
+     panels and mudguards follow the tank unless they are named. */
+  const used = new Set();
+  root.traverse(q => q.isMesh && used.add(q.material));
+  const zones = ZONES.filter(z => used.has(M[z]));
+  const setPaint = choice => {
+    const o = choice || {},
+      F = FINISH[o.finish];
+    for (const z of ['paint', 'panel', 'guard']) {
+      const m = M[z];
+      m.color.set((z !== 'paint' && o[z]) || (o.color ?? base.color));
+      for (const k of ['roughness', 'metalness', 'clearcoat', 'clearcoatRoughness']) m[k] = F ? F[k] : base[k];
+      m.userData.flake.value = F ? F.flake : base.flake;
+    }
+    for (const z of ['rim', 'caliper']) M[z].color.set(o[z] ?? base[z]);
+    if (base.chromeRim) {
+      M.rim.metalness = o.rim ? 0.3 : 1; // a painted rim is no longer chrome
+      M.rim.roughness = o.rim ? 0.35 : base.rimRough;
+    }
+    M.accent.color.set(o.accent ?? base.accent);
+    M.seat.color.set(o.seat ?? base.seat);
   };
   const api = {
     id,
     root,
     setPaint,
+    zones,
     base,
     live: api_,
     chamber: up(deck - 0.004),
@@ -3144,6 +3171,7 @@ export function buildBike(id) {
     deck,
     dialAt: V(dx, dy, dz),
   };
+  setPaint();
   drawDial(api, 0, 0, 0);
   return api;
 }
