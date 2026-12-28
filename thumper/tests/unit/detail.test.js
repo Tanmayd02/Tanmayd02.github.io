@@ -42,7 +42,9 @@ describe('the manifest', () => {
 });
 
 describe('every shipped model', () => {
-  const bikes = readdirSync(root);
+  const bikes = readdirSync(root, { withFileTypes: true })
+    .filter(f => f.isDirectory())
+    .map(f => f.name);
   it.each(bikes)('%s: files match the manifest, stay inside their budgets and say where they came from', id => {
     const m = JSON.parse(readFileSync(new URL(`${id}/manifest.json`, root), 'utf8')),
       most = { lod0: 200_000, lod1: 90_000, lod2: 35_000 };

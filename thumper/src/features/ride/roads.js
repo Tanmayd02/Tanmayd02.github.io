@@ -77,3 +77,15 @@ export const zoneAt = (road, s) => {
   for (const q of road.zones) if (q.s <= s) z = q;
   return z;
 };
+
+/* metres of tarmac for your direction, by the kind of road. Streets widen and narrow over forty metres */
+export const WIDTH = { sector: 7.6, market: 8, office: 10.4, arterial: 10.6, highway: 14.6, sohna: 10.8, elevated: 10.8 };
+export const widthAt = (road, s) => {
+  const a = WIDTH[zoneAt(road, s - 20).kind],
+    b = WIDTH[zoneAt(road, s + 20).kind];
+  if (a === b) return a;
+  let c = s;
+  for (const z of road.zones) if (z.s > s - 20 && z.s <= s + 20) c = z.s;
+  const u = Math.max(0, Math.min(1, (s - c + 20) / 40));
+  return a + (b - a) * u * u * (3 - 2 * u);
+};

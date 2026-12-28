@@ -6,6 +6,12 @@ test('see inside: every bike is joined up from piston to tyre, in every gear', a
   for (const id of BIKES) {
     if (id !== BIKES[0]) await page.locator(`#gchips [data-bike=${id}]`).first().click();
     await settle(page);
+    /* the letters come in their own small file */
+    await page.waitForFunction(() => {
+      let n = 0;
+      Object.values(__t.G.bike.parts).forEach(p => p.traverse(o => (n += !!o.userData.decal)));
+      return n >= 4;
+    });
     const r = await page.evaluate(() => {
       const b = __t.G.bike,
         c = b.drive.centres,

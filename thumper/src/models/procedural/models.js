@@ -2976,6 +2976,7 @@ export function buildBike(id, { geo, skip } = {}) {
     getPart: p => parts[p] || null,
     setApart() {}, // detailed models fade their painted-in shadow here
     dispose() {
+      this.gone = true;
       disposeObject(this.root);
       for (const m of Object.values(this.M)) m.dispose();
     },
@@ -3121,13 +3122,51 @@ export function buildRider() {
   head.add(sh, vi, ch);
   head.traverse(o => (o.castShadow = true));
   root.add(head);
-  const put = (n, a, b, w = 1, d = 1) => {
+  const X_ = V(0),
+    Y_ = V(0),
+    Z_ = V(0),
+    MX = new T.Matrix4();
+  /* turn so that y points along dir and z towards side */
+  const face = (o, dir, side) => {
+    Y_.copy(dir).normalize();
+    X_.crossVectors(Y_, side).normalize();
+    Z_.crossVectors(X_, Y_);
+    return o.quaternion.setFromRotationMatrix(MX.makeBasis(X_, Y_, Z_));
+  };
+  const put = (n, a, b, w = 1, d = 1, side) => {
     const o = limb[n],
       L = a.distanceTo(b),
       r = (o.userData.r1 + o.userData.r2) / 2;
     o.position.copy(a).add(b).multiplyScalar(0.5);
-    o.quaternion.setFromUnitVectors(V(0, 1), b.clone().sub(a).normalize());
+    if (side) face(o, b.clone().sub(a), side);
+    else o.quaternion.setFromUnitVectors(V(0, 1), b.clone().sub(a).normalize());
     o.scale.set(r * d, L / 3 + r * 0.55, r * w);
+  };
+  const NOD = new T.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.atan2(0.035, 0.115) - 0.04);
+  /* hang the body on its joints. pose() works them out for a seated rider, a fall moves them freely */
+  const place = (J, k = 1) => {
+    for (const s of ['L', 'R']) {
+      put('thigh' + s, J['h' + s], J['kn' + s], 1, 1.05);
+      put('shin' + s, J['kn' + s], J['an' + s]);
+      const toe = J['to' + s]
+        .clone()
+        .sub(J['an' + s])
+        .normalize();
+      put('boot' + s, J['an' + s].clone().addScaledVector(toe, -0.05), J['to' + s], 1.05, 1.05);
+      put('upper' + s, J['s1' + s], J['el' + s]);
+      put('fore' + s, J['el' + s], J['wr' + s]);
+      put('hand' + s, J['wr' + s], J['ha' + s], 1.1);
+    }
+    const { hip, sh, nk, hd } = J,
+      side = J.hR.clone().sub(J.hL).normalize(),
+      up = J.s1R.clone().sub(J.s1L).normalize(),
+      mid = hip.clone().lerp(sh, 0.5);
+    put('hips', hip, hip.clone().lerp(sh, 0.22), 1.22, 0.8, side);
+    put('torso', hip.clone().lerp(sh, 0.12), mid.clone().lerp(sh, 0.2), 1.0, 0.66, side);
+    put('chest', mid, sh.clone().lerp(mid, 0.05), 1.12 * k, 0.68, up);
+    put('neck', sh, nk);
+    head.position.copy(hd);
+    face(head, hd.clone().sub(nk), up).multiply(NOD);
   };
   const pose = (g, cm, o = {}) => {
     const H = cm / 100,
@@ -3138,7 +3177,8 @@ export function buildRider() {
       fa = 0.157 * H,
       to = 0.288 * H,
       hip = V(g.hip[0], g.seatH + 0.072 * k, 0),
-      out = {};
+      out = {},
+      J = (out.joints = {});
     const peg = V(...g.peg),
       grip = V(...g.grip),
       reach = grip.x - hip.x,
@@ -3154,12 +3194,10 @@ export function buildRider() {
           ? V(hip.x + 0.1, o.flat ? 0.1 : clamp(hip.y - Math.sqrt(Math.max(0.01, (th + sn) ** 2 - 0.055)), 0.1, 0.26), z * 0.285)
           : V(peg.x - 0.035, peg.y + 0.075, z * (peg.z - 0.035)),
         kn = joint(h, ank, th, sn, V(1, down ? 0.15 : 0.35, z * 0.42));
-      put('thigh' + s, h, kn, 1, 1.05);
-      put('shin' + s, kn, ank);
       const tip = down
         ? V(ank.x + 0.165, Math.max(0.035, ank.y - 0.1), ank.z + z * 0.02)
         : V(peg.x + 0.13, peg.y + 0.035, ank.z + z * 0.012);
-      put('boot' + s, V(ank.x - 0.045, ank.y - 0.035, ank.z), tip, 1.05, 1.05);
+      Object.assign(J, { ['h' + s]: h, ['kn' + s]: kn, ['an' + s]: ank, ['to' + s]: tip });
       if (z > 0 || !out.kn) {
         out.kn = kn;
         out.h = h;
@@ -3169,23 +3207,16 @@ export function buildRider() {
         G = V(grip.x - 0.015, grip.y + 0.012, z * grip.z),
         wr = G.clone().add(V(-0.055, 0.012, -z * 0.005)),
         el = joint(S1, wr, ua, fa, V(-0.25, -0.8, z * 0.75));
-      put('upper' + s, S1, el);
-      put('fore' + s, el, wr);
-      put('hand' + s, wr, G.clone().add(V(0.018, 0.006, 0)), 1.1);
+      Object.assign(J, { ['s1' + s]: S1, ['el' + s]: el, ['wr' + s]: wr, ['ha' + s]: G.clone().add(V(0.018, 0.006, 0)) });
       if (z > 0) {
         out.S1 = S1;
         out.el = el;
         out.wr = wr;
       }
     }
-    const mid = hip.clone().lerp(sh, 0.5);
-    put('hips', hip.clone().add(V(-0.02, -0.005, 0)), hip.clone().lerp(sh, 0.22), 1.22, 0.8);
-    put('torso', hip.clone().lerp(sh, 0.12), mid.clone().lerp(sh, 0.2), 1.0, 0.66);
-    put('chest', mid, sh.clone().add(V(0, -0.03, 0)), 1.12 * k, 0.68);
     const nk = sh.clone().add(V(0.02, 0.085, 0));
-    put('neck', sh, nk);
-    head.position.copy(nk).add(V(0.035, 0.115 * k, 0));
-    head.rotation.z = -0.04;
+    Object.assign(J, { hip, sh, nk, hd: nk.clone().add(V(0.035, 0.115 * k, 0)) });
+    place(J, k);
     const ang = (a, b, c) => {
       const u = a.clone().sub(b),
         v = c.clone().sub(b);
@@ -3203,5 +3234,5 @@ export function buildRider() {
     out.inseam = inseam;
     return out;
   };
-  return { root, pose, limb, head, M };
+  return { root, pose, place, limb, head, M };
 }
