@@ -19,9 +19,15 @@ const loop = t => { raf = requestAnimationFrame(loop); if (!view || document.hid
 export function show(v, el) { if (!init()) { el.classList.add('nogl'); return false; } if (view && view !== v && view.leave) view.leave(); view = v; if (host) ro.unobserve(host); host = el; el.prepend(canvas); ro.observe(el); fit(); v.enter && v.enter(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } return true; }
 export function hide() { if (view && view.leave) view.leave(); view = null; if (host) ro.unobserve(host); host = null; canvas && canvas.remove(); }
 export const step = (dt = .016, t = 0, quiet) => { if (view) { view.update(dt, t); if (!quiet) R.render(view.scene, view.camera); } };
-let envs = {};
-export function studio(tint = 0x55585c) {                       // softbox lighting for paint and metal
-  if (envs[tint]) return envs[tint]; const e = new T.Scene(); e.background = new T.Color(tint).multiplyScalar(.55);
+let envs = {}, real = null;
+/* A photographed studio (CC0, from pmndrs/assets) lights every bike. If it cannot be read, the drawn softboxes below still work. */
+export async function loadLight() {
+  if (real || !init()) return !!real;
+  try { const [{ EXRLoader }, { default: uri }] = await Promise.all([import('./vendor/EXRLoader.js'), import('./env/studio.exr.js')]); const bin = atob(uri.slice(uri.indexOf(',') + 1)), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const d = new EXRLoader().parse(u.buffer), t = new T.DataTexture(d.data, d.width, d.height, d.format, d.type); t.colorSpace = d.colorSpace || T.LinearSRGBColorSpace; t.minFilter = t.magFilter = T.LinearFilter; t.flipY = false; t.mapping = T.EquirectangularReflectionMapping; t.needsUpdate = true; const p = new T.PMREMGenerator(R); real = p.fromEquirectangular(t).texture; p.dispose(); t.dispose(); envs = {}; } catch (e) { console.warn('Studio light not loaded', e); }
+  return !!real;
+}
+export function studio(tint = 0x55585c, plain = false) {                       // softbox lighting for paint and metal
+  if (real && !plain) return real; if (envs[tint]) return envs[tint]; const e = new T.Scene(); e.background = new T.Color(tint).multiplyScalar(.55);
   const L = (x, y, z, w, h, i) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(i, i, i), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); e.add(m); };
   L(0, 5, 0, 6, 3, 10); L(4, 2, 5, 3.4, 1.3, 7); L(-5, 2, 4, 1.2, 4.4, 6); L(0, 2.2, -6, 7, 1.5, 5); L(6, 1.5, -2, 1, 4, 5); L(-3, 3, -5, 2, 1, 5);
   const f = new T.Mesh(new T.PlaneGeometry(30, 30), new T.MeshBasicMaterial({ color: new T.Color(tint).multiplyScalar(.45) })); f.rotation.x = -Math.PI / 2; f.position.y = -1.5; e.add(f);

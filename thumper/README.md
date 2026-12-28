@@ -22,4 +22,6 @@ The free-form manual Q&A uses Claude when the site is opened as a Claude artifac
 
 Fan project, not connected to Honda, Royal Enfield or Triumph. The 3D models are drawn from published dimensions, not scanned. Triumph's internal gear ratios and the five extra bikes' gear ratios are estimated. Check safety-critical figures against the printed manual.
 
+Studio lighting: `studio` HDRI from [pmndrs/assets](https://github.com/pmndrs/assets) (CC0). Sketchfab models and YouTube clips are shown in their own players and are not copied here.
+
 3D by [three.js](https://threejs.org) (MIT, licence in `js/vendor`).
