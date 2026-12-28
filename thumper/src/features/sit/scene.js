@@ -1,6 +1,6 @@
 /* Riding position: a jointed rider fitted to seat, pegs and bars. */
 import * as T from 'three';
-import { bike, showing } from '../../models/bikes.js';
+import { bike, isReady, ready, showing } from '../../models/bikes.js';
 import { buildRider } from '../../models/procedural/models.js';
 import * as S from '../../core/stage.js';
 export function Sit(cb) {
@@ -16,6 +16,7 @@ export function Sit(cb) {
   const ctl = S.orbit(camera);
   ctl.enabled = false;
   let b,
+    want,
     cm = 175,
     foot = 0,
     eyes = false,
@@ -35,7 +36,12 @@ export function Sit(cb) {
     camera,
     ctl,
     set(o) {
-      if (o.bike) {
+      if (o.bike) want = o.bike;
+      if (o.bike && !isReady(o.bike)) {
+        /* the bike that is there stays until the next one is ready */
+        const id = o.bike;
+        ready(id).then(() => want === id && api.set({ bike: id }));
+      } else if (o.bike) {
         if (b) scene.remove(b.root);
         b = bike(o.bike);
         showing('sit', o.bike);
@@ -61,7 +67,7 @@ export function Sit(cb) {
       if (b) fit();
     },
     measure: (g, h) => rider.pose(g, h, { down: 0 }),
-    refit: () => fit(),
+    refit: () => b && fit(),
     enter() {
       ctl.enabled = !eyes;
       if (b) scene.add(b.root);
@@ -81,7 +87,8 @@ export function Sit(cb) {
     update() {
       if (eyes && out) {
         camera.position.copy(out.eye);
-        camera.lookAt(out.eye.x + 4, out.eye.y - 1.55, 0);
+        /* a wide picture shows less above and below, so look further down to keep the bars in it */
+        camera.lookAt(out.eye.x + 4, out.eye.y - (camera.aspect > 1.4 ? 2.5 : 1.55), 0);
       } else ctl.update();
     },
   };

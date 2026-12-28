@@ -1,0 +1,37 @@
+{
+  "bike": "Honda CB350RS, DLX Pro, India",
+  "unit": "mm unless named otherwise",
+  "checked": "2026-12-28",
+  "how": "Positions were read off Honda's 24-frame turntable of the bike. The published wheelbase set the scale (0.413 px per mm), and tyre sizes checked it. Perspective was removed using the camera distance worked out from how the near and far handlebar ends shift. Expect about 5 mm of error on large shapes and more on small ones.",
+  "values": [
+    { "name": "Wheelbase", "value": 1441, "model": 1441, "confidence": "verified", "source": "honda-brochure" },
+    { "name": "Overall length", "value": 2171, "model": 2159, "confidence": "verified", "source": "honda-brochure" },
+    { "name": "Overall width", "value": 782, "model": 804, "confidence": "verified", "source": "honda-brochure" },
+    { "name": "Overall height, without mirrors", "value": 1097, "model": 1124, "confidence": "verified", "source": "honda-brochure" },
+    { "name": "Seat height", "value": 800, "model": 825, "confidence": "verified", "source": "honda-brochure" },
+    { "name": "Ground clearance", "value": 168, "model": 184, "confidence": "verified", "source": "honda-brochure" },
+    { "name": "Front tyre", "value": "100/90-19", "model": "331 radius, 100 wide", "confidence": "verified", "source": "honda-brochure" },
+    { "name": "Rear tyre", "value": "150/70-17", "model": "321 radius, 150 wide", "confidence": "verified", "source": "honda-brochure" },
+    { "name": "Front brake disc", "value": 310, "model": 310, "confidence": "verified", "source": "honda-brochure" },
+    { "name": "Rear brake disc", "value": 240, "model": 240, "confidence": "verified", "source": "honda-brochure" },
+    { "name": "Bore", "value": 70, "model": 70, "confidence": "verified", "source": "honda-brochure" },
+    { "name": "Stroke", "value": 90.519, "model": 90.5, "confidence": "verified", "source": "honda-brochure" },
+    { "name": "Fork angle from upright, degrees", "value": 26, "model": 26, "confidence": "derived", "source": "honda-turntable" },
+    { "name": "Fork legs, centre to centre", "value": 200, "model": 200, "confidence": "derived", "source": "honda-turntable" },
+    { "name": "Tank width", "value": 374, "model": 374, "confidence": "derived", "source": "honda-turntable" },
+    { "name": "Seat width, pillion part", "value": 286, "model": 280, "confidence": "derived", "source": "honda-turntable" },
+    { "name": "Headlamp, outside diameter", "value": 193, "model": 196, "confidence": "derived", "source": "honda-turntable" },
+    { "name": "Mirror diameter", "value": 110, "model": 108, "confidence": "derived", "source": "honda-turntable" },
+    { "name": "Crankshaft ahead of mid-axle, and height", "value": "101, 360", "model": "101, 360", "confidence": "derived", "source": "honda-turntable" },
+    { "name": "Cylinder tilt forward, degrees", "value": 3, "model": 3, "confidence": "derived", "source": "honda-turntable" },
+    { "name": "Silencer end from the middle of the bike", "value": 240, "model": 236, "confidence": "derived", "source": "honda-turntable" },
+    { "name": "Rider footpeg behind mid-axle, and height", "value": "200, 310", "model": "200, 310", "confidence": "derived", "source": "honda-turntable" },
+    { "name": "Wall thicknesses, hidden faces, frame tubes under the tank", "value": null, "model": "plausible", "confidence": "estimated", "source": "none" },
+    { "name": "Mudguard colour and stripe colour on Rebel Red", "value": null, "model": "black guards, silver stripe", "confidence": "estimated", "source": "none" },
+    { "name": "Engine internals other than bore and stroke", "value": null, "model": "schematic", "confidence": "unknown", "source": "none" }
+  ],
+  "notes": [
+    "The bike in the photographs stands about 30 mm taller than the published seat height and ground clearance, which suggests the published figures are for a bike settled on its suspension. The model sits 15 mm lower than photographed, halfway, so its seat is 25 mm and its lowest point 16 mm above the published figures. The measurements shown on the site are the published ones.",
+    "Rake is not in the brochure. The site's older figure of 27 degrees is kept for the steering geometry in the ride; the fork is drawn at the 26 degrees measured."
+  ]
+}

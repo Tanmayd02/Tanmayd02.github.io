@@ -21,6 +21,6 @@ export default defineConfig({
   webServer: { command: 'node scripts/serve.js', url: 'http://localhost:4173/thumper/', reuseExistingServer: true },
   projects: [
     { name: 'desktop', use: { viewport: { width: 1400, height: 860 } } },
-    { name: 'phone', use: { ...devices['Pixel 7'], launchOptions }, testMatch: /sections|ride|garage/ },
+    { name: 'phone', use: { ...devices['Pixel 7'], launchOptions }, testMatch: /sections|ride|garage|detail/ },
   ],
 });

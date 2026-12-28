@@ -19,9 +19,10 @@ export const GEO = {
     tilt: 3,
     pivot: [-0.185, 0.405],
     fins: 11,
-    grip: [0.15, 1.035, 0.335],
-    peg: [-0.075, 0.345, 0.235],
-    hip: [-0.245, 0.87],
+    /* bars and pegs measured from side views, see tools/models/cb350rs */
+    grip: [0.219, 1.069, 0.335],
+    peg: [-0.2, 0.31, 0.226],
+    hip: [-0.3, 0.872],
     sprF: 15,
     sprR: 38,
   },

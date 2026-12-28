@@ -280,6 +280,7 @@ test('paint is kept after a reload, and can be reset', async ({ page }) => {
   await page.reload();
   await page.waitForFunction(() => window.__t?.G?.bike);
   await page.evaluate(() => __t.S.pause(true));
+  await settle(page);
   expect(await colour()).toBe('1c4f9c');
   await page.locator('#t-paint').click();
   await page.locator('#preset').click();

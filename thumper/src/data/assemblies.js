@@ -10,7 +10,7 @@ export const ASSEMBLIES = [
     groups: [
       ['Tank', ['fuel-tank', 'fuel-cap']],
       ['Seat', ['seat', 'pillion-seat', 'seat-springs', 'grab-rail']],
-      ['Panels and guards', ['side-panels', 'handguards', 'lamp-guard', 'sump-guard']],
+      ['Panels and guards', ['side-panels', 'handguards', 'lamp-guard', 'sump-guard', 'saree-guard']],
     ],
   },
   {

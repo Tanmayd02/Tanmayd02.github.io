@@ -84,10 +84,12 @@ export function paintShop(root, G, id, scope, zone = 'paint') {
     now = () => paints[id] || {},
     shown = z => {
       const [k, , , f] = ZONE[z];
-      return now()[k] || (f ? now().color : null) || hex(z === 'paint' || f ? base.color : base[z]);
+      const own = base[z]; // a factory colour of its own; without one, some areas follow the tank
+      return now()[k] || (f && own === undefined ? now().color : null) || hex(z === 'paint' || own === undefined ? base.color : own);
     },
     value = shown(zone),
-    follow = follows && !now()[key];
+    tank = now().color || hex(base.color),
+    follow = follows && (now()[key] ? now()[key] === tank : base[zone] === undefined);
   root.innerHTML = `<h3>Paint</h3><p class="soft">Kept on this device, and used in the ride, wallpapers and the .glb file</p>
 <h4>Where</h4><div class="zones">${zones.map(z => `<button data-zone="${z}" aria-pressed="${z === zone}"><i style="background:${shown(z)}"></i>${ZONE[z][1]}</button>`).join('')}</div>
 <h4>${label} colour</h4><div class="sw">${swatches.map(([h, n]) => `<button data-k="${key}" data-v="${h}" style="background:${h}" aria-label="${n}" title="${n}" aria-pressed="${!follow && value.toLowerCase() === h}"></button>`).join('')}</div>
@@ -111,7 +113,7 @@ ${['paint', 'panel', 'guard'].includes(zone) ? `<h4>Finish</h4><div class="seg">
       again(zone);
       $(`[data-k="${k.dataset.k}"][data-v="${k.dataset.v}"]`, root)?.focus();
     } else if (e.target.closest('[data-same]')) {
-      apply({ [key]: undefined });
+      apply({ [key]: base[zone] === undefined ? undefined : tank });
       again(zone);
     } else if (e.target.closest('#preset')) {
       repaint(id, null);

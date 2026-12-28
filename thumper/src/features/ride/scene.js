@@ -1,6 +1,6 @@
 /* First-person ride. Path is generated as you go; the bike's numbers decide how it feels. */
 import * as T from 'three';
-import { bike, showing } from '../../models/bikes.js';
+import { bike, ready, showing } from '../../models/bikes.js';
 import { buildRider, drawDial } from '../../models/procedural/models.js';
 import { BIKES } from '../../data/bikes.js';
 import { machine } from '../../physics/machine.js';
@@ -1082,6 +1082,7 @@ export function Ride(hud) {
   function mount() {
     if (b) rig.remove(b.root);
     b = bike(id);
+    ready(id); // swaps the detailed parts in, if this bike has them and they were not here yet
     showing('ride', id);
     for (const k in b.parts) {
       b.parts[k].position.set(0, 0, 0);
