@@ -83,6 +83,18 @@ export function createStudio(scene, camera) {
     mirror.renderOrder = -1;
     scene.add(mirror);
   }
+  /* the dark patch where each tyre meets the floor, which no moving light can take away */
+  const feet = [-1, 1].map(s => {
+    const f = new T.Mesh(
+      new T.PlaneGeometry(0.62, 0.3),
+      new T.MeshBasicMaterial({ map: back.material.map, color: 0x000000, transparent: true, depthWrite: false, toneMapped: false }),
+    );
+    f.rotation.x = -Math.PI / 2;
+    f.position.y = 0.0015;
+    f.userData.side = s;
+    scene.add(f);
+    return f;
+  });
   const dir = new T.Vector3(),
     floor = room.children.filter(o => o.material?.map);
   let level = 1;
@@ -115,6 +127,13 @@ export function createStudio(scene, camera) {
       if (mirror) {
         mirror.visible = S.crisp() && camera.position.y > 0.05;
         mirror.material.uniforms.strength.value = 0.2 * (0.3 + 0.7 * level);
+      }
+    },
+    touch(wheelbase, x, k) {
+      for (const f of feet) {
+        f.visible = k > 0.01;
+        f.position.x = x + (f.userData.side * wheelbase) / 2;
+        f.material.opacity = 0.85 * k;
       }
     },
     /* the matching soft shadow under the bike goes with it */

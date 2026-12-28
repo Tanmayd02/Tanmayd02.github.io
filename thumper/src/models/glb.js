@@ -1,7 +1,8 @@
 /* Bikes in and out of .glb files. */
 import * as T from 'three';
 import { buildBike } from './procedural/models.js';
-import { paints } from './bikes.js';
+import { detailFailed, hasDetail, paints } from './bikes.js';
+import { loadDetailed } from './detail.js';
 import { checkModel } from './check-model.js';
 import { PARTS } from '../data/parts.js';
 
@@ -16,7 +17,8 @@ export async function toGLB(id) {
     import('three/addons/exporters/GLTFExporter.js'),
     import('three/addons/utils/BufferGeometryUtils.js'),
   ]);
-  const src = buildBike(id);
+  /* a fresh one, so what is on screen may be in pieces or half hidden */
+  const src = hasDetail(id) && !detailFailed(id) ? await loadDetailed(id, 0).catch(() => buildBike(id)) : buildBike(id);
   if (paints[id]) src.setPaint(paints[id]);
   const out = new T.Group();
   out.name = id;
@@ -46,7 +48,9 @@ export async function toGLB(id) {
     });
     out.add(g);
   }
-  return new Promise((ok, no) => new GLTFExporter().parse(out, ok, no, { binary: true }));
+  const file = await new Promise((ok, no) => new GLTFExporter().parse(out, ok, no, { binary: true }));
+  src.dispose();
+  return file;
 }
 export function zip(name, buf) {
   // one stored file is all a zip needs to be

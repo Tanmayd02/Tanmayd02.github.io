@@ -1,7 +1,7 @@
 {
   "name": "thumper",
   "private": true,
-  "version": "2.0.0-m2",
+  "version": "2.0.0-m3",
   "description": "Interactive motorcycle site: eight 3D bikes to pull apart, sit on, ride and hear.",
   "type": "module",
   "engines": {
@@ -12,6 +12,8 @@
     "build": "node scripts/build.js",
     "preview": "node scripts/serve.js",
     "thumbs": "node scripts/thumbs.js",
+    "models": "node scripts/models.js",
+    "measure": "node scripts/measure.js",
     "check": "eslint . && prettier --check src tests scripts *.js",
     "format": "prettier --write src tests scripts *.js",
     "test": "vitest run",
@@ -23,11 +25,16 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@playwright/test": "^1.66.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "jsdom": "^31.3.0",
+    "meshoptimizer": "^1.3.0",
     "prettier": "^3.10.3",
+    "sharp": "^0.35.6",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }

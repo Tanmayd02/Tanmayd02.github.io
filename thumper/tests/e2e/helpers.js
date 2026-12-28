@@ -31,9 +31,13 @@ export async function open(page, { hash = '', storage, live = false } = {}) {
   }, storage);
   await page.goto('./' + (hash && '#' + hash));
   await ready(page, hash || 'garage');
-  if (!live) await page.evaluate(() => __t.S.pause(true));
+  if (!live) {
+    await page.evaluate(() => __t.S.pause(true));
+    if (id0(hash) === 'garage') await settle(page);
+  }
   return errors;
 }
+const id0 = hash => hash || 'garage';
 export async function ready(page, id) {
   await page.waitForFunction(
     i => window.__t?.router?.current === i && document.querySelector('#main .band, #main .quiz, #main .stage'),
@@ -44,6 +48,7 @@ export async function ready(page, id) {
 export async function go(page, id) {
   await page.evaluate(i => (location.hash = i), id);
   await ready(page, id);
+  if (id === 'garage' && (await page.evaluate(() => !__t.S.looping()))) await settle(page);
 }
 export const step = (page, n = 30, dt = 0.033) =>
   page.evaluate(
@@ -52,10 +57,17 @@ export const step = (page, n = 30, dt = 0.033) =>
     },
     [n, dt],
   );
-/* runs the scene until a bike change has finished */
+/* runs the scene until a bike change has finished. The model may still be on its way, so it also lets real time pass */
 export const settle = page =>
-  page.evaluate(() => {
-    for (let i = 0; i < 200 && (__t.G.busy || i < 60); i++) __t.S.step(0.033, i * 0.033, true);
+  page.evaluate(async () => {
+    const run = n => {
+      for (let i = 0; i < n; i++) __t.S.step(0.033, i * 0.033, true);
+    };
+    for (let i = 0; i < 300 && (!__t.G?.bike || __t.G.busy); i++) {
+      run(4);
+      await new Promise(r => setTimeout(r, 30));
+    }
+    run(60);
   });
 export const clean = errors => expect(errors).toEqual([]);
 export const SECTIONS = ['garage', 'sit', 'ride', 'sound', 'match', 'bikes', 'manual', 'history', 'wallpapers'];

@@ -105,6 +105,13 @@ export const PARTS = {
     'Check the bolts after rough roads.',
     'A rattle is nearly always one of its four bolts.',
   ],
+  'saree-guard': [
+    'Saree guard and step',
+    'Bodywork',
+    'Keeps loose cloth out of the rear wheel and gives a side-seated pillion a foot rest.',
+    'Check its bolts now and then. It hangs out where it can be knocked.',
+    'Bent after a fall, or rattling from a loose clamp.',
+  ],
   handguards: [
     'Hand guards',
     'Bodywork',

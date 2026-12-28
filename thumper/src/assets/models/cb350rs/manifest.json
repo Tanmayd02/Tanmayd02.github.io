@@ -1,0 +1,207 @@
+{
+  "id": "cb350rs",
+  "displayName": "Honda CB350RS",
+  "variant": "DLX Pro, Rebel Red Metallic, 2025",
+  "assetVersion": 1,
+  "format": "glb",
+  "units": "metres",
+  "coordinateSystem": {
+    "up": "+Y",
+    "forward": "+Z",
+    "right": "-X"
+  },
+  "paint": {
+    "paint": [
+      "mat.paint.tank"
+    ],
+    "panel": [
+      "mat.paint.panel"
+    ],
+    "guard": [
+      "mat.paint.guard"
+    ],
+    "accent": [
+      "mat.paint.accent"
+    ],
+    "rim": [
+      "mat.paint.rim"
+    ],
+    "caliper": [
+      "mat.paint.caliper"
+    ],
+    "seat": [
+      "mat.paint.seat"
+    ]
+  },
+  "factory": {
+    "guard": "#17181a",
+    "accent": "#c9ccd0"
+  },
+  "lights": {
+    "lamp": "mat.lamp",
+    "drl": "mat.drl",
+    "red": "mat.red",
+    "amber": "mat.amber"
+  },
+  "schematic": [
+    "piston",
+    "conrod",
+    "crankshaft",
+    "balancer",
+    "alternator",
+    "camshaft",
+    "valves",
+    "timing-chain",
+    "clutch-pack",
+    "gearbox-input",
+    "gearbox-output",
+    "oil-filter",
+    "front-sprocket",
+    "chain",
+    "air-filter",
+    "fuel-pump",
+    "battery",
+    "ecu"
+  ],
+  "mixed": [
+    "dials"
+  ],
+  "keep": [
+    "dial"
+  ],
+  "dial": {
+    "at": [
+      0.4595,
+      1.065,
+      0
+    ],
+    "tilt": 40,
+    "r": 0.0495
+  },
+  "geometry": {
+    "crank": [
+      0.101,
+      0.36
+    ],
+    "pivot": [
+      -0.19,
+      0.372
+    ],
+    "clutch": [
+      -0.142,
+      0.027
+    ],
+    "sprocket": [
+      -0.074,
+      0.36
+    ],
+    "barrel": 0.1,
+    "head": 0.069,
+    "grip": [
+      0.219,
+      1.069,
+      0.335
+    ],
+    "peg": [
+      -0.2,
+      0.31,
+      0.226
+    ]
+  },
+  "tint": {
+    "chain": "#75777a"
+  },
+  "explode": {
+    "saree-guard": [
+      -0.3,
+      0.16,
+      -0.62
+    ],
+    "indicators": [
+      -0.86,
+      0.36,
+      0
+    ]
+  },
+  "provenance": "sources.json",
+  "files": {
+    "lod0": "model.glb",
+    "lod1": "model.lod1.glb",
+    "lod2": "model.lod2.glb"
+  },
+  "stats": {
+    "lod0": {
+      "triangles": 181436,
+      "draws": 181,
+      "bytes": 3441472,
+      "gzip": 2699184
+    },
+    "lod1": {
+      "triangles": 83590,
+      "draws": 180,
+      "bytes": 1987148,
+      "gzip": 1491234
+    },
+    "lod2": {
+      "triangles": 30158,
+      "draws": 177,
+      "bytes": 1003084,
+      "gzip": 672031
+    }
+  },
+  "parts": [
+    "airbox",
+    "alternator-cover",
+    "brake-pedal",
+    "cables",
+    "chain-guard",
+    "clutch-cover",
+    "crankcase",
+    "cylinder",
+    "cylinder-head",
+    "dials",
+    "exhaust-header",
+    "footpegs",
+    "forks",
+    "frame",
+    "front-caliper",
+    "front-disc",
+    "front-mudguard",
+    "front-tyre",
+    "front-wheel",
+    "fuel-cap",
+    "fuel-tank",
+    "gaiters",
+    "gear-lever",
+    "grab-rail",
+    "grips",
+    "handlebar",
+    "head-cover",
+    "headlamp",
+    "horn",
+    "indicators",
+    "levers",
+    "mirrors",
+    "rear-caliper",
+    "rear-disc",
+    "rear-mudguard",
+    "rear-sprocket",
+    "rear-tyre",
+    "rear-wheel",
+    "saree-guard",
+    "seat",
+    "shocks",
+    "side-panels",
+    "side-stand",
+    "silencer",
+    "spark-plug",
+    "starter-motor",
+    "subframe",
+    "sump-guard",
+    "swingarm",
+    "tail-lamp",
+    "throttle-body",
+    "throttle-cover",
+    "triple-clamp"
+  ]
+}

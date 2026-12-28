@@ -7,7 +7,7 @@ import { icon } from '../../ui/icons.js';
 import { $, $$, main, press1, say } from '../../ui/dom.js';
 import { cur, setBike } from '../../app/state.js';
 import { expose } from '../../app/debug.js';
-import { paints } from '../../models/bikes.js';
+import { detailFailed, paints } from '../../models/bikes.js';
 import { toGLB } from '../../models/glb.js';
 import { Garage } from './scene.js';
 import { STOPS, nearestStop } from './explode.js';
@@ -221,7 +221,12 @@ export default {
 
     G.on = {
       picked: pick,
+      changed() {
+        N = numbered(G.bike.parts);
+        if (view === 'parts') drawTree();
+      },
       frame() {
+        if (!G.bike) return;
         over.draw(G, N, { dims });
         /* controls follow the bike, whoever moved it */
         const a = $('#apart'),
@@ -290,6 +295,7 @@ export default {
       G.onlyName = null;
       below(cur, G);
       show(['paint', 'figures'].includes(view) ? view : 'parts');
+      if (detailFailed(cur)) say(`The detailed ${BIKES[cur].name} did not load, so this is the simpler one. Reload to try again`);
     };
     const calm = () => {
       release?.();
@@ -431,8 +437,8 @@ export default {
 
     /* ---------- open ---------- */
     name(cur);
-    G.load(cur, colour(cur));
-    arrived();
+    pane.innerHTML = `<p class="soft">Bringing out the ${BIKES[cur].name}</p>`;
+    G.load(cur, colour(cur), arrived);
     S.show(G, $('#view'));
     G.look('three');
     scope.onLeave(

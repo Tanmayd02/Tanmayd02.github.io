@@ -1,7 +1,7 @@
 /* The garage in 3D: one bike in a studio. Turn it, take it apart, look through it, swap it for another.
    This file knows nothing about buttons or panels; index.js drives it through the object it returns. */
 import * as T from 'three';
-import { bike, showing } from '../../models/bikes.js';
+import { bike, improve, isReady, onChange, ready, showing } from '../../models/bikes.js';
 import { disposeObject } from '../../core/assets.js';
 import { flight } from '../../core/flight.js';
 import { PARTS } from '../../data/parts.js';
@@ -22,6 +22,7 @@ const VIEWS = {
 const MIDDLE = 0.6, // height the camera looks at
   OUT = 0.42, // seconds for the old bike to leave
   IN = 0.8, // and for the new one to arrive
+  PATIENCE = 8, // seconds in the dark for a detailed model before the drawn one goes on instead
   REST = 9; // seconds without a touch before the turntable starts again
 const Y = new T.Vector3(0, 1, 0);
 
@@ -68,6 +69,7 @@ export function Garage() {
     still = REST, // seconds since the last touch; starts rested so the first bike turns at once
     drift = 0,
     clean = false,
+    later = 0,
     rank = {};
   const off = {},
     hidden = new Set(),
@@ -113,6 +115,8 @@ export function Garage() {
   };
   /* where every part should be for a take-apart of t */
   const spread = t => {
+    b.setApart(only || hidden.size ? Math.max(t, 0.25) : t);
+    looks.sync();
     const chain = Math.sign(b.geo.chain) || 1;
     for (const id in b.parts) {
       const e = b.parts[id].userData.ex,
@@ -120,6 +124,19 @@ export function Garage() {
       b.parts[id].position.set(p[0], p[1], p[2]).add(off[id]);
     }
   };
+  const learn = () => {
+    rank = ranks(Object.fromEntries(Object.entries(b.parts).map(([k, p]) => [k, p.userData.ex.toArray()])));
+    for (const k in b.parts) off[k] ??= new T.Vector3();
+  };
+  /* the same bike, now with better parts: carry on as if nothing happened */
+  onChange(id => {
+    if (!b || b.id !== id) return;
+    looks.reset();
+    learn();
+    if (!ctl.enabled) return;
+    dress();
+    api.on.changed?.();
+  });
   function put(id) {
     if (b) {
       undress(b);
@@ -133,14 +150,16 @@ export function Garage() {
     rig.add(b.root);
     b.setSteer(0);
     b.setSpin(0, 0);
-    rank = ranks(Object.fromEntries(Object.entries(b.parts).map(([k, p]) => [k, p.userData.ex.toArray()])));
-    for (const k in b.parts) (off[k] ??= new T.Vector3()).set(0, 0, 0);
+    learn();
+    for (const k in off) off[k].set(0, 0, 0);
     amount = target = pace = 0;
     sel = only = null;
     moved = false;
     hidden.clear();
     scene.environment = S.studio(S.NIGHT);
     dress();
+    clearTimeout(later);
+    later = setTimeout(() => b?.id === id && improve(id), 900); // once it has arrived, fetch the finest version
   }
 
   const api = {
@@ -189,25 +208,32 @@ export function Garage() {
       still = v ? REST : 0;
     },
 
-    /* put a bike in the studio at once */
-    load(id, colour) {
+    /* put a bike in the studio: at once if it is there, otherwise in the dark until it is. `arrived` runs when it stands there */
+    load(id, colour, arrived) {
       if (custom) api.clearCustom();
+      if (!isReady(id)) {
+        if (b) rig.remove(b.root);
+        b = null;
+        studio.colour(colour || 0xffffff, true);
+        studio.dim(0);
+        const job = (swap = { id, colour, arrived, out: true, k: 1, from: 0, dark: 1, wait: 0 });
+        ready(id).then(() => S.reduce && swap === job && api.load(id, colour, arrived));
+        return;
+      }
       swap = null;
       rig.position.x = 0;
       put(id);
       studio.colour(colour || 0xffffff, true);
       studio.dim(1);
       studio.ground(0, 1);
+      arrived?.();
     },
     /* lights down, old bike out, new bike in, lights up. `arrived` runs in the dark, once the new one is there.
        Choosing again on the way simply changes which bike arrives. */
     swap(id, colour, arrived) {
       if (custom) api.clearCustom();
-      if (S.reduce || !b) {
-        api.load(id, colour);
-        arrived?.();
-        return;
-      }
+      if (S.reduce || !b) return api.load(id, colour, arrived);
+      ready(id); // it has until the old bike is out
       api.xray(false);
       sel = only = null;
       hidden.clear();
@@ -218,6 +244,7 @@ export function Garage() {
         colour,
         arrived,
         out: true,
+        wait: 0,
         k: swap?.out ? swap.k : 0,
         from: swap && !swap.out ? rig.position.x : 0,
         dark: swap && !swap.out ? 1 - studio.level : 0,
@@ -390,9 +417,9 @@ export function Garage() {
     resize(vw, vh) {
       if (vw > 1000 && !clean) {
         const tight = vw < 1280; // keeps the mirrors clear of the figures under the name
-        camera.setViewOffset(vw, vh, 170, vh * (tight ? 0.03 : 0.055), vw, vh);
+        camera.setViewOffset(vw, vh, 170, vh * (tight ? 0.05 : 0.075), vw, vh);
         camera.userData.a = (vw - (tight ? 470 : 380)) / vh;
-        camera.userData.free = (vh - 240) / vh;
+        camera.userData.free = (vh - 285) / vh; // clear of the buttons and the row of bikes
       } else {
         /* on a phone the name sits over the picture, so the bike sits a little lower */
         if (vw < 1000 && vh > 420 && !clean) camera.setViewOffset(vw, vh, 0, vh * -0.075, vw, vh);
@@ -421,6 +448,7 @@ export function Garage() {
       ctl.enabled = false;
       bind(0);
       swap = trip = null;
+      clearTimeout(later);
       sel = only = null;
       hidden.clear();
       api.xray(false);
@@ -428,6 +456,7 @@ export function Garage() {
       rig.position.x = 0;
       studio.dim(1);
       if (b) {
+        b.setApart(0);
         undress(b); // the same bike is used by the other sections
         rig.remove(b.root);
       }
@@ -475,6 +504,7 @@ export function Garage() {
       const t = ctl.target;
       t.set(T.MathUtils.clamp(t.x, -1.6, 1.6), T.MathUtils.clamp(t.y, 0, 1.6), T.MathUtils.clamp(t.z, -1, 1));
       ctl.update();
+      studio.touch(b?.geo.wb || 1.4, rig.position.x, b && !custom && !only ? Math.max(0, 1 - amount * 4) : 0);
       studio.update(dt, t);
       api.on.frame && api.on.frame(api, amount);
     },
@@ -490,6 +520,7 @@ export function Garage() {
       studio.dim(Math.max(0, 1 - Math.max(s.dark, 0) - s.k * 1.15));
       studio.ground(rig.position.x, 1 - s.k);
       if (s.k >= 1) {
+        if (!isReady(s.id) && (s.wait += dt) < PATIENCE) return;
         put(s.id);
         studio.colour(s.colour || 0xffffff, true);
         s.out = false;
@@ -530,6 +561,7 @@ export function Garage() {
   const pick = ev => {
     aim(ev);
     const l = [];
+    if (!custom && !b) return null;
     (custom ? custom.group : b.root).traverseVisible(o => o.isMesh && !looks.isGlass(o.material) && l.push(o));
     return ray.intersectObjects(l, false)[0];
   };

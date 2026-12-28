@@ -1,6 +1,7 @@
 /* The three bikes, built part by part from published dimensions. No scans, no badges.
    Metres; +x forward, +y up, +z the rider's right. x = 0 is halfway between the axles. */
 import * as T from 'three';
+import { disposeObject } from '../../core/assets.js';
 import { GEO, FAM } from './geometry.js';
 import { flake, FINISH, ZONES } from './paint.js';
 import {
@@ -274,8 +275,9 @@ function materials(id0) {
   return m;
 }
 
-export function buildBike(id) {
-  const g = GEO[id],
+/* geo: dimensions that replace the ones in geometry.js. skip(part): leave that part empty, because something else fills it */
+export function buildBike(id, { geo, skip } = {}) {
+  const g = { ...GEO[id], ...geo },
     M = materials(id),
     fam = FAM[id],
     X = STYLE[id],
@@ -310,7 +312,7 @@ export function buildBike(id) {
       bag.has(mat) || bag.set(mat, []);
       bag.get(mat).push(geo);
     };
-    fn(add, inner);
+    if (!skip?.(pid)) fn(add, inner);
     for (const [mat, list] of bag) {
       const m = new T.Mesh(fuse(list), mat);
       m.castShadow = m.receiveShadow = mat !== M.glass;
@@ -1459,7 +1461,7 @@ export function buildBike(id) {
 
   /* ---------- final drive ---------- */
   const zc = cs * (g.wr / 2 + 0.024),
-    sp = [px + (cb ? 0.085 : me ? 0.1 : 0.085), py + (cb ? 0.005 : 0.012)],
+    sp = g.sprocket || [px + (cb ? 0.085 : me ? 0.1 : 0.085), py + (cb ? 0.005 : 0.012)],
     pitch = 0.0127 * (sc ? 1.25 : 1.25),
     rF = pitch / (2 * Math.sin(PI / g.sprF)),
     rR = pitch / (2 * Math.sin(PI / g.sprR));
@@ -1607,7 +1609,7 @@ export function buildBike(id) {
   const up = h => [cx - s0 * h, cy + c0 * h],
     R0 = [0, 0, tilt],
     cw = g.bore + (sc ? 0.076 : 0.116),
-    cd = g.bore + (sc ? 0.078 : 0.104),
+    cd = g.barrel || g.bore + (sc ? 0.078 : 0.104),
     flare = t => (sc ? 1 : cb ? lerp(0.74, 1.06, Math.min(1, t * 1.25)) : t < 0.42 ? 0.8 : 1.02);
   part('crankcase', [0, -0.02, 0], add => {
     const top = cy + (sc ? 0.098 : 0.108),
@@ -1771,7 +1773,7 @@ export function buildBike(id) {
     }
     add(new T.CylinderGeometry(Rb + 0.002, Rb + 0.002, hc, 40, 1, true), M.steel, [...up(h0 + hc / 2), 0], R0);
   });
-  const hh = sc ? 0.092 : 0.078;
+  const hh = g.head || (sc ? 0.092 : 0.078);
   part('cylinder-head', [0, 0.5, 0], add => {
     const b = ext(rr(cw - 0.026, cd - 0.026, 0.03), hh, 0.004);
     b.rotateX(-PI / 2);
@@ -2088,18 +2090,19 @@ export function buildBike(id) {
     add(q(cyl(0.0095, 0.0085, 0.035)), M.rubber, o(0.066));
     add(tube([o(0.08), [c[0] - 0.02, c[1] + 0.085, c[2] + 0.07], [c[0] - 0.09, c[1] + 0.12, 0.03]], 0.0036, 30, 8), M.wire);
   });
+  const [clx, cly] = g.clutch || [-0.115, 0.012];
   part('clutch-pack', [0, -0.06, 0.66], add => {
     const z = 0.088;
-    add(ext(circ(0.058, 0.02), 0.006, 0.001, 40), M.alu, [cx - 0.115, cy + 0.012, z - 0.006]);
-    add(gear(0.064, 62, 0.009, 0.02), M.dark, [cx - 0.115, cy + 0.012, z - 0.014]);
+    add(ext(circ(0.058, 0.02), 0.006, 0.001, 40), M.alu, [cx + clx, cy + cly, z - 0.006]);
+    add(gear(0.064, 62, 0.009, 0.02), M.dark, [cx + clx, cy + cly, z - 0.014]);
     for (let i = 0; i < 7; i++)
-      add(ext(circ(0.051, 0.034), 0.0022, 0.0004, 40), i % 2 ? M.steel : M.brass, [cx - 0.115, cy + 0.012, z + i * 0.0034]);
+      add(ext(circ(0.051, 0.034), 0.0022, 0.0004, 40), i % 2 ? M.steel : M.brass, [cx + clx, cy + cly, z + i * 0.0034]);
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * TW;
       add(
         helix(
-          [cx - 0.115 + Math.cos(a) * 0.024, cy + 0.012 + Math.sin(a) * 0.024, z + 0.012],
-          [cx - 0.115 + Math.cos(a) * 0.024, cy + 0.012 + Math.sin(a) * 0.024, z + 0.034],
+          [cx + clx + Math.cos(a) * 0.024, cy + cly + Math.sin(a) * 0.024, z + 0.012],
+          [cx + clx + Math.cos(a) * 0.024, cy + cly + Math.sin(a) * 0.024, z + 0.034],
           0.0062,
           0.0014,
           5,
@@ -2108,7 +2111,7 @@ export function buildBike(id) {
       );
     }
   });
-  const boxA = [cx - 0.115, cy + 0.012],
+  const boxA = [cx + clx, cy + cly],
     boxB = [sp[0], sp[1]];
   const gA = part(
     'gearbox-input',
@@ -3139,9 +3142,11 @@ export function buildBike(id) {
       F = FINISH[o.finish];
     for (const z of ['paint', 'panel', 'guard']) {
       const m = M[z];
-      m.color.set((z !== 'paint' && o[z]) || (o.color ?? base.color));
-      for (const k of ['roughness', 'metalness', 'clearcoat', 'clearcoatRoughness']) m[k] = F ? F[k] : base[k];
-      m.userData.flake.value = F ? F.flake : base.flake;
+      const own = z !== 'paint' && !o[z] && base[z] !== undefined, // this area has a factory colour of its own
+        L = F || (own ? FINISH.satin : null);
+      m.color.set(z === 'paint' ? (o.color ?? base.color) : (o[z] ?? base[z] ?? o.color ?? base.color));
+      for (const k of ['roughness', 'metalness', 'clearcoat', 'clearcoatRoughness']) m[k] = L ? L[k] : base[k];
+      m.userData.flake.value = L ? L.flake : base.flake;
     }
     for (const z of ['rim', 'caliper']) M[z].color.set(o[z] ?? base[z]);
     if (base.chromeRim) {
@@ -3170,6 +3175,13 @@ export function buildBike(id) {
     setChain,
     deck,
     dialAt: V(dx, dy, dz),
+    zoneOrder: ZONES,
+    getPart: p => parts[p] || null,
+    setApart() {}, // detailed models fade their painted-in shadow here
+    dispose() {
+      disposeObject(this.root);
+      for (const m of Object.values(this.M)) m.dispose();
+    },
   };
   setPaint();
   drawDial(api, 0, 0, 0);

@@ -4,6 +4,7 @@ import { $, $$, main, nf, press1 } from '../../ui/dom.js';
 import { chips } from '../../ui/pieces.js';
 import { save } from '../../core/host.js';
 import { cur, setBike } from '../../app/state.js';
+import { improve, isReady, onChange, ready as bikeReady } from '../../models/bikes.js';
 import { press, FORMATS, SCENES } from './press.js';
 
 export default {
@@ -27,6 +28,11 @@ export default {
     const url = (c, q = 0.9) => c.toDataURL('image/jpeg', q);
     let job = 0;
     const pv = () => {
+      if (!isReady(cur)) {
+        const id = cur;
+        bikeReady(id).then(() => id === cur && $('#wp') && pv());
+        return;
+      }
       const [n, w, h] = FORMATS[o.f],
         k = 1100 / Math.max(w, h),
         im = $('#wp img') || new Image();
@@ -46,6 +52,7 @@ export default {
     ready.then(() => {
       if ($('#wp')) pv();
     });
+    scope.onLeave(onChange(id => id === cur && $('#wp img') && pv()));
     const lay = () => {
       $('#wall').innerHTML = `<div class="grid">${Object.keys(SCENES)
         .map(
@@ -64,6 +71,7 @@ export default {
         await new Promise(r => setTimeout(r, 30));
         if (!b.isConnected || job !== me) return;
         const [i, s] = b.dataset.w.split('|');
+        await bikeReady(i);
         $('img', b).src = url(press(i, s, 324, 576, { name: true }), 0.82);
       }
     };
@@ -128,7 +136,7 @@ export default {
       const b = e.target;
       b.disabled = true;
       b.textContent = 'Rendering';
-      await new Promise(r => setTimeout(r, 40));
+      await Promise.all([improve(cur), new Promise(r => setTimeout(r, 40))]); // a saved picture gets the finest model
       const [n, w, h] = FORMATS[o.f],
         mxs = S.R.capabilities.maxTextureSize,
         k = Math.min(1, Math.min(mxs, 4096) / Math.max(w, h));

@@ -91,3 +91,23 @@ models/procedural/paint.js  finishes, paint areas and the metallic flake
 - **The floor mirror is only drawn on devices with a mouse, and only while they keep up.**
 - **The font is served from this site** (Archivo, OFL, licence beside it). It needs its width axis for the condensed bike names.
 - **Strip pictures are drawn from the models** by `npm run thumbs`. Run it after changing a bike's shape.
+
+## Milestone 3: detailed models
+
+How to make one is in [MODELS.md](MODELS.md). This is how the site uses them.
+
+- **The object handed out for a bike never changes, only what is inside it.** `bike(id)` answers at once with whatever is there. `ready(id)` waits for the middle level. `improve(id)` fetches the finest in the background, on computers only. When a better one arrives it is moved into the same object and `onChange` tells the view on screen, which keeps the paint, hidden parts and slider where they were.
+- **It never fails, it falls back.** A file that will not load, or does not match its manifest, leaves the drawn bike and a short message. After eight seconds the garage stops waiting and shows the drawn bike too.
+- **Models travel as script files, one per level, loaded on first use.** Claude's viewer lets a page fetch nothing, and a script is the one thing that works both there and on GitHub Pages. Servers compress scripts on the way, so it is no larger to download than the bare file.
+- **Unpacked in plain JavaScript,** because some pages forbid WebAssembly. It took about 0.1 seconds per model on the test machine.
+- **Baked shadow fades as the parts move apart.** It is right for the whole bike and wrong for a part in mid-air.
+- **Mudguards and stripes can have a factory colour of their own** (`factory` in the manifest). Without one they follow the tank as before.
+- **Budgets.** `npm run measure`, 28 December 2026:
+
+| | Download | Triangles | Meshes | Geometry | Textures |
+|---|---|---|---|---|---|
+| CB350RS, phone | 2.1 MB | 155,000 | 227 | 8 MB | 40 MB |
+| CB350RS, computer, finest | 4.7 MB | 275,000 | 228 | 12 MB | 152 MB |
+| Meteor 350, drawn, computer | 0.7 MB | 417,000 | 191 | 28 MB | 3 MB |
+
+Download is everything the garage needs, compressed. Triangles include the schematic engine and chain. Texture memory is worked out from picture sizes. Frame rate is not here because these machines have no graphics card.

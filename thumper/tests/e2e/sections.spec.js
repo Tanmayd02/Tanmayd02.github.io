@@ -46,7 +46,8 @@ test('going round and round leaves nothing behind', async ({ page }) => {
   expect(four.canvases).toBe(1);
   expect(four.listeners).toBe(two.listeners);
   expect(four.bikes).toBeLessThanOrEqual(8);
-  expect(four.geometries).toBeLessThanOrEqual(two.geometries + 5);
+  /* the finest model may or may not have arrived yet, and has a few more. A leak would be hundreds */
+  expect(four.geometries).toBeLessThanOrEqual(two.geometries + 30);
   clean(errors);
 });
 

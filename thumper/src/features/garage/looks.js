@@ -49,6 +49,10 @@ export function createLooks() {
       clear.userData.face.value = 0.09 * (1 - v) + 0.008;
       clear.userData.edge.value = 0.7 * (1 - v) + 0.12;
     },
+    /* copies follow the painted-in shadow of the material they were made from */
+    sync() {
+      for (const all of Object.values(made)) all.forEach((c, m) => m.aoMap && (c.aoMapIntensity = m.aoMapIntensity));
+    },
     reset() {
       for (const all of Object.values(made)) {
         all.forEach(m => m.dispose());
