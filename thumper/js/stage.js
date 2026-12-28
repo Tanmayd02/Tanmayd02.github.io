@@ -30,3 +30,20 @@ export function floor(op = .42) {
   const b = new T.Mesh(new T.PlaneGeometry(3.1, 1.15), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false })); b.rotation.x = -Math.PI / 2; b.position.y = .002; g.add(b); g.userData = { s, b }; return g;
 }
 export const orbit = (cam, o = {}) => { const c = new OrbitControls(cam, canvas); c.enableDamping = true; c.dampingFactor = .08; c.enablePan = false; c.minDistance = 1; c.maxDistance = 11; c.maxPolarAngle = 1.56; c.minPolarAngle = .25; c.touches = { ONE: T.TOUCH.ROTATE, TWO: T.TOUCH.DOLLY_PAN }; Object.assign(c, o); return c; };
+
+/* Night garage: a lit patch of concrete with a wall falling away into the dark. Shared by every still view. */
+let tx; const rand = i => { const s = Math.sin(i * 91.7) * 43758.5; return s - Math.floor(s); };
+function concrete() {
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'); x.fillStyle = '#77787a'; x.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 260; i++) { const r = 20 + rand(i) * 130, a = rand(i + .2) * 1024, b = rand(i + .4) * 1024, g = x.createRadialGradient(a, b, 0, a, b, r), d = rand(i + .6) > .5 ? '255,255,255' : '0,0,0'; g.addColorStop(0, `rgba(${d},.05)`); g.addColorStop(1, `rgba(${d},0)`); x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); }
+  for (let i = 0; i < 15000; i++) { x.fillStyle = rand(i + .1) > .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.10)'; const s = 1 + rand(i + .7) * 1.6; x.fillRect(rand(i) * 1024, rand(i + .5) * 1024, s, s); }
+  x.strokeStyle = 'rgba(0,0,0,.42)'; x.lineWidth = 3; for (const q of [262, 762]) { x.beginPath(); x.moveTo(0, q); x.lineTo(1024, q); x.moveTo(q, 0); x.lineTo(q, 1024); x.stroke(); }
+  x.globalCompositeOperation = 'destination-in'; const m = x.createRadialGradient(512, 512, 40, 512, 512, 512); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(.35, 'rgba(0,0,0,.72)'); m.addColorStop(.7, 'rgba(0,0,0,.24)'); m.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = m; x.fillRect(0, 0, 1024, 1024); return c;
+}
+export function room(op = .5) {
+  if (!tx) { const c = document.createElement('canvas'); c.width = 4; c.height = 512; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#111112'); g.addColorStop(.36, '#141415'); g.addColorStop(.47, '#26272a'); g.addColorStop(.505, '#2e3033'); g.addColorStop(.56, '#1d1e20'); g.addColorStop(.72, '#131314'); g.addColorStop(1, '#111112'); x.fillStyle = g; x.fillRect(0, 0, 4, 512); tx = { w: new T.CanvasTexture(c), f: new T.CanvasTexture(concrete()) }; tx.w.colorSpace = tx.f.colorSpace = T.SRGBColorSpace; tx.f.anisotropy = 8; }
+  const g = floor(op), w = new T.Mesh(new T.SphereGeometry(24, 32, 24), new T.MeshBasicMaterial({ map: tx.w, side: T.BackSide, toneMapped: false, depthWrite: false })); w.position.y = .6; w.renderOrder = -3;
+  const f = new T.Mesh(new T.PlaneGeometry(9, 9), new T.MeshBasicMaterial({ map: tx.f, transparent: true, toneMapped: false, depthWrite: false })); f.rotation.x = -Math.PI / 2; f.position.y = -.004; f.renderOrder = -2; g.add(w, f); return g;
+}
+export const NIGHT = 0x3c3e42;
+export function rims(scene) { for (const [x, y, z, i] of [[-3.2, 2.4, -2.6, 2.4], [3.4, 1.8, -2.8, 1.8], [-2.5, 1.2, 3.4, .5]]) { const l = new T.DirectionalLight(0xffffff, i); l.position.set(x, y, z); scene.add(l); } }
