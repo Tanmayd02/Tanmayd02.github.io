@@ -1,20 +1,24 @@
 /* One WebGL renderer shared by every 3D view. */
 import * as T from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
+import { DETAIL } from './kit.js';
 export const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export let R = null, canvas, failed = false; let view = null, last = 0, host, ro, raf = 0;
 export const phone = () => innerWidth < 760;
+const coarse = matchMedia('(pointer:coarse)').matches; if (coarse) DETAIL.k = .62;
+/* drop resolution when frames run late, bring it back when there is room */
+let top = 2, pr = 2, slow = 0, fast = 0; const pace = ms => { if (ms > 27) { slow++; fast = 0; } else if (ms < 19) { fast++; slow = Math.max(0, slow - 1); } if (slow > 24 && pr > .8) { pr = Math.max(.8, pr * .84); slow = 0; R.setPixelRatio(pr); fit(); } else if (fast > 420 && pr < top) { pr = Math.min(top, pr * 1.12); fast = 0; R.setPixelRatio(pr); fit(); } }; export const quality = () => pr;
 export function init() {
   if (R || failed) return R; canvas = document.createElement('canvas'); canvas.className = 'gl';
   try { R = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false }); } catch { failed = true; return null; }
-  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.setPixelRatio(Math.min(devicePixelRatio || 1, phone() ? 1.75 : 2)); R.setClearColor(0, 0);
+  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; top = pr = Math.min(devicePixelRatio || 1, coarse ? 1.75 : 2); R.setPixelRatio(pr); R.setClearColor(0, 0);
   ro = new ResizeObserver(fit); return R;
 }
 function fit() { if (!view || !host) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; R.setSize(w, h, false); view.camera.aspect = w / h; view.resize && view.resize(w, h); view.camera.updateProjectionMatrix(); }
-const loop = t => { raf = requestAnimationFrame(loop); if (!view || document.hidden || window.__hold) return; const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; view.update(dt, t / 1000); R.render(view.scene, view.camera); };
+const loop = t => { raf = requestAnimationFrame(loop); if (!view || document.hidden || window.__hold) return; const ms = t - last, dt = Math.min(.05, ms / 1000 || .016); if (ms < 120) pace(ms); last = t; view.update(dt, t / 1000); R.render(view.scene, view.camera); };
 export function show(v, el) { if (!init()) { el.classList.add('nogl'); return false; } if (view && view !== v && view.leave) view.leave(); view = v; if (host) ro.unobserve(host); host = el; el.prepend(canvas); ro.observe(el); fit(); v.enter && v.enter(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } return true; }
 export function hide() { if (view && view.leave) view.leave(); view = null; if (host) ro.unobserve(host); host = null; canvas && canvas.remove(); }
-export const step = (dt = .016, t = 0) => { if (view) { view.update(dt, t); R.render(view.scene, view.camera); } };
+export const step = (dt = .016, t = 0, quiet) => { if (view) { view.update(dt, t); if (!quiet) R.render(view.scene, view.camera); } };
 let envs = {};
 export function studio(tint = 0x55585c) {                       // softbox lighting for paint and metal
   if (envs[tint]) return envs[tint]; const e = new T.Scene(); e.background = new T.Color(tint).multiplyScalar(.55);

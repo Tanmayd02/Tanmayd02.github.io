@@ -3,12 +3,16 @@ import * as T from 'three';
 import { buildBike } from './models.js';
 import { PARTS } from './data.js';
 import * as S from './stage.js';
-const built = {}; export const bike = id => built[id] || (built[id] = buildBike(id));
+const built = {}; export const paints = {};                      // colours chosen in the paint shop, per bike
+try { Object.assign(paints, JSON.parse(localStorage.getItem('thumper-paint') || '{}')); } catch {}
+export const bike = id => { if (!built[id]) { built[id] = buildBike(id); if (paints[id]) built[id].setPaint(paints[id]); } return built[id]; };
+export const repaint = (id, o) => { if (o) paints[id] = o; else delete paints[id]; bike(id).setPaint(o); try { localStorage.setItem('thumper-paint', JSON.stringify(paints)); } catch {} };
 const BODY = ['Bodywork'], GHOST = ['crankcase', 'clutch-cover', 'alternator-cover', 'cylinder', 'cylinder-head', 'head-cover', 'frame', 'airbox', 'exhaust-header', 'sump-guard', 'fuel-tank', 'side-panels', 'radiator', 'silencer', 'starter-motor', 'horn', 'cables', 'throttle-body', 'battery'];
 export function Garage(cb) {
   S.init(); const scene = new T.Scene(), camera = new T.PerspectiveCamera(28, 1, .05, 60); camera.position.set(3.6, 1.35, 4.4);
   const key = S.keyLight(S.phone() ? 1024 : 2048), fl = S.room(); scene.add(key, fl); S.rims(scene);
   const ctl = S.orbit(camera); ctl.target.set(0, .56, 0); ctl.enabled = false; let idle = !S.reduce;
+  const burn = new T.Mesh(new T.SphereGeometry(.034, 20, 14), new T.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); burn.scale.y = .5; scene.add(burn);
   const ghost = new T.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: .10, roughness: .15, depthWrite: false, side: T.DoubleSide }), hiCache = new Map();
   let moved = false, b = null, custom = null, amount = 0, target = 0, sel = null, mode = 'turn', xray = false, bare = false, run = 0, th = 0, tween = null; const off = {}, cur = {};
   const meshes = () => { const l = []; (custom ? custom.group : b.root).traverse(o => o.isMesh && o.visible && o.material !== ghost && l.push(o)); return l; };
@@ -19,7 +23,7 @@ export function Garage(cb) {
     load(id) { if (custom) api.clearCustom(); if (b) scene.remove(b.root); b = bike(id); scene.add(b.root); scene.environment = S.studio(S.NIGHT); scene.environmentIntensity = 1.25; b.setSteer(0); b.setSpin(0, 0); for (const k in b.parts) { off[k] = off[k] || new T.Vector3(); off[k].set(0, 0, 0); cur[k] = cur[k] || new T.Vector3(); } sel = null; paintMats(); },
     explode(v) { target = v; }, mode(m) { mode = m; }, xray(v) { xray = v; paintMats(); }, bare(v) { bare = v; paintMats(); }, run(v) { run = v; },
     home() { moved = false; for (const k in off) off[k].set(0, 0, 0); if (custom) custom.items.forEach(i => i.off.set(0, 0, 0)); },
-    select(id, fly = true) { sel = id; if (custom) return; paintMats(); if (id && fly) { const bx = new T.Box3().setFromObject(b.parts[id]), c = bx.getCenter(new T.Vector3()), r = Math.max(.16, bx.getSize(new T.Vector3()).length()), d = b.parts[id].userData.ex.clone(); const dir = camera.position.clone().sub(ctl.target).normalize(); if (Math.abs(d.z) > .15) dir.set(dir.x * .5, .28, Math.sign(d.z) * 1).normalize(); if (amount < .3 && !xray) c.lerp(new T.Vector3(0, .56, 0), .35); api.fly(c, dir, Math.max(1.15, r * (S.phone() ? 4.2 : 3.4))); } else if (!id) api.fly(new T.Vector3(0, .56, 0), null, null); },
+    select(id, fly = true) { sel = id; if (custom) return; paintMats(); if (id && fly) { const bx = new T.Box3().setFromObject(b.parts[id]), c = bx.getCenter(new T.Vector3()), r = Math.max(.16, bx.getSize(new T.Vector3()).length()), d = b.parts[id].userData.ex.clone(); const dir = camera.position.clone().sub(ctl.target).normalize(); if (Math.abs(d.z) > .15) dir.set(dir.x * .5, .28, Math.sign(d.z) * 1).normalize(); if (amount < .3 && !xray) c.lerp(new T.Vector3(0, .56, 0), .35); api.fly(c, dir, Math.max(1.15, r * (S.phone() ? 4.2 : 3.4))); } else if (!id && fly) api.fly(new T.Vector3(0, .6, 0), null, null); },
     fly(c, dir, dist) { const p0 = camera.position.clone(), t0 = ctl.target.clone(); dir = dir || p0.clone().sub(t0).normalize(); dist = dist || api.fit(); const p1 = c.clone().addScaledVector(dir, dist); p1.y = Math.max(.12, p1.y); idle = false; tween = { p0, t0, p1, t1: c.clone(), k: S.reduce ? 1 : 0 }; },
     fit() { const a = camera.userData.a || camera.aspect, w = 2.45 + target * 1.9, h = 1.55 + target * 1.2, f = Math.tan(camera.fov * Math.PI / 360); return Math.max(w / 2 / f / a, h / 2 / f) * 1.06; },
     look(name) { const D = { right: [0, .06, 1], left: [0, .06, -1], front: [1, .14, .12], rear: [-1, .16, .1], three: [.72, .26, .82], top: [.02, 1, .25] }[name]; api.fly(new T.Vector3(0, .56 + target * .12, 0), new T.Vector3(...D).normalize(), api.fit()); },
@@ -33,6 +37,7 @@ export function Garage(cb) {
       if (custom) custom.items.forEach(i => i.o.position.copy(i.base).addScaledVector(i.ex, e).add(i.off));
       else if (b) { let n = 0; for (const k in b.parts) { const P = b.parts[k], d = Math.min(.35, P.userData.ex.length() * .25), u = Math.max(0, Math.min(1, (e - (.35 - d)) / (1 - .35))), v = Math.max(0, Math.min(1, e * 1.25 - (n++ % 7) * .035)); P.position.copy(P.userData.ex).multiplyScalar(e >= 1 ? 1 : e <= 0 ? 0 : (u * .4 + v * .6)).add(off[k]); }
         if (run) { th += dt * run; b.setSpin(th * .09, th); } }
+      if (b && !custom) { const s = b.live.stroke, k = xray && run ? Math.max(0, 1 - s / .3) : 0; burn.visible = k > 0; burn.material.opacity = k; burn.position.set(b.chamber[0], b.chamber[1], 0); burn.scale.setScalar(.6 + (1 - k) * .5); burn.scale.y *= .5; } else burn.visible = false;
       if (tween) { tween.k = Math.min(1, tween.k + dt * 1.7); const s = tween.k * tween.k * (3 - 2 * tween.k); camera.position.lerpVectors(tween.p0, tween.p1, s); ctl.target.lerpVectors(tween.t0, tween.t1, s); if (tween.k >= 1) tween = null; }
       else if (idle) { const a = dt * .12, p = camera.position.sub(ctl.target); p.applyAxisAngle(new T.Vector3(0, 1, 0), a); camera.position.add(ctl.target); }
       ctl.update(); api.on.frame && api.on.frame(api, e);
@@ -53,7 +58,7 @@ export function Garage(cb) {
 /* pack a bike as a real .glb: named nodes, welded meshes, chain baked */
 export async function toGLB(id) {
   const [{ GLTFExporter }, { mergeVertices, mergeGeometries }] = await Promise.all([import('./vendor/GLTFExporter.js'), import('./vendor/BufferGeometryUtils.js')]);
-  const src = buildBike(id), out = new T.Group(); out.name = id; src.root.updateMatrixWorld(true);
+  const src = buildBike(id); if (paints[id]) src.setPaint(paints[id]); const out = new T.Group(); out.name = id; src.root.updateMatrixWorld(true);
   for (const k in src.parts) { const g = new T.Group(); g.name = PARTS[k] ? PARTS[k][0] : k; src.parts[k].traverse(o => { if (!o.isMesh) return; let q = o.geometry; if (o.isInstancedMesh) { const l = [], m = new T.Matrix4(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); l.push(q.clone().applyMatrix4(m)); } q = mergeGeometries(l); } else q = q.clone(); q.applyMatrix4(o.matrixWorld); q = mergeVertices(q, 1e-4); const m = o.material.clone(); m.side = o.material.side; const n = new T.Mesh(q, m); n.name = o.material.name || k; g.add(n); }); out.add(g); }
   return new Promise((ok, no) => new GLTFExporter().parse(out, ok, no, { binary: true }));
 }

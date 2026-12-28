@@ -1,7 +1,7 @@
 /* Longitudinal model shared by the ride and the drag strip. */
 import { BIKES } from './data.js';
 import { GEO } from './models.js';
-export const CDA = { cb350rs: .60, meteor350: .68, scrambler400x: .63 };
+export const CDA = { cb350rs: .60, meteor350: .68, scrambler400x: .63, hness: .64, classic350: .66, bullet350: .66, hunter350: .62, speed400: .58 };
 export const torque = (id, rpm) => { const s = BIKES[id].spec, pk = s.nm, tp = s.kw * 9549 / s.pRpm; if (rpm < 300) return 0; if (rpm <= s.tRpm) return pk * (.70 + .30 * Math.sin(Math.PI / 2 * Math.max(0, Math.min(1, (rpm - 700) / (s.tRpm - 700))))); if (rpm <= s.pRpm) { const u = (rpm - s.tRpm) / (s.pRpm - s.tRpm); return pk + (tp - pk) * u * u; } const u = (rpm - s.pRpm) / (s.red - s.pRpm); return tp * (1 - .32 * u * u) * (rpm > s.red ? 0 : 1); };
 export const ratio = (id, g) => { const r = BIKES[id].ratios; return r.primary * r.final * r.g[g - 1]; };
 export const kmhPer1000 = (id, g) => 1000 / 60 / ratio(id, g) * 2 * Math.PI * GEO[id].Rr * 3.6;

@@ -1,41 +1,46 @@
 /* Engine sound, synthesised. Each combustion is placed at its real crank angle, so a 270-degree twin,
    a 45-degree V-twin and an inline four sound different for the right reason. Nothing here is a recording. */
 export const MAIN_SOUND = {
-  cb350rs: { fire: [0], cc: 348, idle: 1100, red: 6200, tone: 52, rasp: .17 },
+  cb350rs: { fire: [0], cc: 348, idle: 1100, red: 6200, tone: 50, rasp: .16 },
   meteor350: { fire: [0], cc: 349, idle: 1050, red: 6700, tone: 60, rasp: .27 },
-  scrambler400x: { fire: [0], cc: 398, idle: 1400, red: 9000, tone: 80, rasp: .6 }
+  scrambler400x: { fire: [0], cc: 398, idle: 1400, red: 9000, tone: 80, rasp: .6 },
+  hness: { fire: [0], cc: 348, idle: 1100, red: 6200, tone: 47, rasp: .15 }, classic350: { fire: [0], cc: 349, idle: 1050, red: 6700, tone: 56, rasp: .24 }, bullet350: { fire: [0], cc: 349, idle: 1050, red: 6700, tone: 54, rasp: .22 }, hunter350: { fire: [0], cc: 349, idle: 1050, red: 6700, tone: 64, rasp: .33 }, speed400: { fire: [0], cc: 398, idle: 1400, red: 9000, tone: 84, rasp: .64 }
 };
 let ctx, out, ana;
 export const audio = () => {
-  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; out = ctx.createGain(); out.gain.value = .85; ana = ctx.createAnalyser(); ana.fftSize = 2048; out.connect(c); c.connect(ana); ana.connect(ctx.destination); }
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; out = ctx.createGain(); out.gain.value = .85; ana = ctx.createAnalyser(); ana.fftSize = 2048; const sh = ctx.createBiquadFilter(); sh.type = 'highshelf'; sh.frequency.value = 320; sh.gain.value = matchMedia('(pointer:coarse)').matches ? 7 : 1; out.connect(sh); sh.connect(c); c.connect(ana); ana.connect(ctx.destination); }
   if (ctx.state === 'suspended') ctx.resume(); return ctx;
 };
 export const analyser = () => ana; export const volume = v => { audio(); out.gain.setTargetAtTime(v, ctx.currentTime, .05); };
 const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
-function render(p, rpm) {                                       // a seamless loop of whole engine cycles at one speed
-  const SR = 32000, cyc = 120 / rpm, N = Math.max(4, Math.round(.9 / cyc)), L = Math.round(cyc * N * SR), b = new Float32Array(L), R = rnd(Math.round(p.cc * 7 + rpm) + 11);
-  const n = p.fire.length, big = Math.min(1.5, Math.pow(p.cc / n / 350, .33)), f1 = p.tone, f2 = p.tone * 2.75, f3 = p.tone * 6.1, hi = Math.min(1, rpm / p.red);
-  for (let k = 0; k < N; k++) p.fire.forEach((deg, ci) => {
-    const t0 = (k + deg / 720) * cyc * SR, amp = (.82 + R() * .3) * (1 - ci * .05), j = 1 + (R() - .5) * .03, dur = Math.min(L - 1, Math.round(SR * (p.two ? .035 : .16 * big))), nd = SR * (.006 + .012 * p.rasp); let lp = 0, l2 = 0;
-    for (let i = 0; i < dur; i++) {
-      const t = i / SR, at = 1 - Math.exp(-i / (SR * .0009)), no = R() * 2 - 1; lp += (no - lp) * (.10 + .55 * p.rasp); l2 += (lp - l2) * .4;
-      const v = at * (Math.sin(6.2832 * f1 * j * t * (1 + .5 * Math.exp(-t * 60))) * Math.exp(-t * (20 / big + 16 * hi)) * (1.05 - .35 * hi) + Math.sin(6.2832 * f2 * j * t + .6) * Math.exp(-t * 48) * (.42 + .25 * p.rasp) + Math.sin(6.2832 * f3 * t + 1.1) * Math.exp(-t * 95) * (.10 + .34 * p.rasp) + l2 * Math.exp(-i / nd) * (.35 + 1.15 * p.rasp));
-      b[(Math.round(t0) + i) % L] += v * amp;
-    }
-    const t1 = Math.round(t0 + .22 * SR * cyc); for (let i = 0; i < 130; i++) b[(t1 + i) % L] += (R() - .5) * .05 * Math.exp(-i / 30);  // valve train tick
-  });
-  let m = 0, d = 0; for (const v of b) d += v; d /= L; for (let i = 0; i < L; i++) { b[i] = Math.tanh((b[i] - d) * 1.15); m = Math.max(m, Math.abs(b[i])); } for (let i = 0; i < L; i++) b[i] *= .8 / m;
+/* Each cylinder lets go one sharp pressure pulse. The pulse runs down the pipe, bounces back inverted from the open end
+   and rings there; the silencer rounds it off. Harmonics up to a few kHz matter: a phone speaker plays nothing under ~200 Hz,
+   and the ear rebuilds the missing thump from them. Run twice round the loop, keep the second lap, so the seam is silent. */
+function render(p, rpm) {
+  const SR = 32000, cyc = 120 / rpm, N = Math.max(4, Math.round(.9 / cyc)), L = Math.round(cyc * N * SR), x = new Float32Array(L), R = rnd(Math.round(p.cc * 7 + rpm) + 11), n = p.fire.length, hi = Math.min(1, rpm / p.red), vol = p.cc / n;
+  const wide = SR * (p.two ? .0016 : .0026 + .0016 * Math.min(1.6, vol / 350)) * (1 - .35 * hi);
+  for (let k = 0; k < N; k++) p.fire.forEach((deg, ci) => { const t0 = Math.round((k + deg / 720) * cyc * SR), amp = (.86 + R() * .28) * (1 - ci * .06), M = Math.min(L - 1, Math.round(wide * 7)); let lp = 0;
+    for (let i = 0; i < M; i++) { const u = i / wide, body = u < 1 ? Math.sin(u * Math.PI / 2) ** 2 : Math.exp(-(u - 1) * 1.35) * Math.cos((u - 1) * .9), no = R() * 2 - 1; lp += (no - lp) * (.22 + .5 * p.rasp); x[(t0 + i) % L] += amp * (body + lp * Math.exp(-u * .75) * (.35 + 1.1 * p.rasp)); }
+    const t1 = t0 + Math.round(.5 * SR * cyc); for (let i = 0; i < 70; i++) x[(t1 + i) % L] += (R() - .5) * .16 * Math.exp(-i / 16); });     // valve train
+  const D = Math.max(20, Math.round(SR / (p.tone * 2.15) / 2)), D2 = Math.round(D * .31), dl = new Float32Array(D + 1), d2 = new Float32Array(D2 + 1), b = new Float32Array(L), damp = .30 + .28 * p.rasp, fb = .66 - .12 * hi, cut = .16 + .42 * p.rasp + .10 * hi; let w = 0, w2 = 0, l1 = 0, l2 = 0, dc = 0;
+  for (let lap = 0; lap < 2; lap++) for (let i = 0; i < L; i++) { const r = dl[w]; l1 += (r - l1) * damp; const y = x[i] - l1 * fb; dl[w] = y; w = (w + 1) % D; const q = d2[w2], z = y + q * .38; d2[w2] = z; w2 = (w2 + 1) % D2; l2 += (z - l2) * cut; dc += (l2 - dc) * .006; b[i] = l2 * .75 + (z - l2) * (.18 + .5 * p.rasp) - dc; }
+  /* metal around the noise: three ringing resonances of pipe, silencer and cases, struck by the same pulses */
+  const ringAt = (f, q, g) => { const w0 = 6.28318 * f / SR, al = Math.sin(w0) / (2 * q), a0 = 1 + al, k1 = 2 * Math.cos(w0) / a0, k2 = (1 - al) / a0, k0 = al / a0; let y1 = 0, y2 = 0, x1 = 0, x2 = 0; for (let lap = 0; lap < 2; lap++) for (let i = 0; i < L; i++) { const v = x[i], y = k0 * (v - x2) + k1 * y1 - k2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = y; if (lap) b[i] += y * g; } };
+  const lo = Math.max(170, p.tone * 4.2); ringAt(lo, 3.2, 1.5 + p.rasp); ringAt(lo * 2.3, 4, 1.0 + 1.3 * p.rasp); ringAt(Math.min(4200, lo * 5.6), 5, .35 + 1.5 * p.rasp);
+  const hp = f => { const c = Math.exp(-6.28318 * f / SR); let xp = b[L - 1], y = 0; for (let lap = 0; lap < 2; lap++) { const o = lap ? new Float32Array(L) : null; for (let i = 0; i < L; i++) { y = c * (y + b[i] - xp); xp = b[i]; if (o) o[i] = y; } if (o) b.set(o); } }; hp(55); hp(55);
+  let e = 0; for (const v of b) e += v * v; e = Math.sqrt(e / L); const dry = b.slice(); for (let i = 0; i < L; i++) b[i] = Math.tanh(b[i] / e * 1.9); hp(210); for (let i = 0; i < L; i++) b[i] = Math.tanh(dry[i] / e * .5 + b[i] * .34);
+  let m = 0; for (const v of b) m = Math.max(m, Math.abs(v)); for (let i = 0; i < L; i++) b[i] *= .86 / m;
   const B = ctx.createBuffer(1, L, SR); B.copyToChannel(b, 0); return B;
 }
 const cache = new Map();
 export function engine(p) {
   audio(); const key = JSON.stringify(p), bases = []; for (let r = p.idle; r < p.red * 1.02; r *= 1.55) bases.push(Math.round(r)); bases.push(p.red);
   if (!cache.has(key)) cache.set(key, bases.map(r => render(p, r))); const bufs = cache.get(key);
-  const g = ctx.createGain(), lp = ctx.createBiquadFilter(), hs = ctx.createBiquadFilter(); g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = .3; hs.type = 'lowshelf'; hs.frequency.value = 110; hs.gain.value = 3; lp.connect(hs); hs.connect(g); g.connect(out);
+  const g = ctx.createGain(), lp = ctx.createBiquadFilter(), hs = ctx.createBiquadFilter(); g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 1600; lp.Q.value = .3; hs.type = 'lowshelf'; hs.frequency.value = 110; hs.gain.value = 4; lp.connect(hs); hs.connect(g); g.connect(out);
   const ly = bufs.map((b, i) => { const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = b; s.loop = true; v.gain.value = 0; s.connect(v); v.connect(lp); s.start(); return { s, v, r: bases[i] }; });
   let dead = false; const T = () => ctx.currentTime;
-  const o = { p, rpm: p.idle, set(rpm, load = 0, vol = 1) { if (dead) return; o.rpm = rpm; const t = T(); let k = 0; while (k < ly.length - 2 && rpm > ly[k + 1].r) k++; const u = Math.max(0, Math.min(1, (rpm - ly[k].r) / (ly[k + 1].r - ly[k].r))); ly.forEach((l, i) => { l.v.gain.setTargetAtTime(i === k ? Math.cos(u * 1.5708) : i === k + 1 ? Math.sin(u * 1.5708) : 0, t, .03); l.s.playbackRate.setTargetAtTime(Math.max(.4, Math.min(2, rpm / l.r)), t, .025); }); lp.frequency.setTargetAtTime(420 + load * (2600 + 4200 * p.rasp) + rpm * .22, t, .05); g.gain.setTargetAtTime(vol * (.34 + .5 * load + .16 * Math.min(1, rpm / p.red)), t, .05); },
+  const o = { p, rpm: p.idle, set(rpm, load = 0, vol = 1) { if (dead) return; o.rpm = rpm; const t = T(); let k = 0; while (k < ly.length - 2 && rpm > ly[k + 1].r) k++; const u = Math.max(0, Math.min(1, (rpm - ly[k].r) / (ly[k + 1].r - ly[k].r))); ly.forEach((l, i) => { l.v.gain.setTargetAtTime(i === k ? Math.cos(u * 1.5708) : i === k + 1 ? Math.sin(u * 1.5708) : 0, t, .03); l.s.playbackRate.setTargetAtTime(Math.max(.4, Math.min(2, rpm / l.r)), t, .025); }); lp.frequency.setTargetAtTime(1300 + load * (3000 + 5000 * p.rasp) + rpm * .3, t, .05); g.gain.setTargetAtTime(vol * (.34 + .5 * load + .16 * Math.min(1, rpm / p.red)), t, .05); },
     stop(q = .18) { if (dead) return; dead = true; g.gain.setTargetAtTime(0, T(), q); setTimeout(() => { ly.forEach(l => { try { l.s.stop(); } catch {} }); g.disconnect(); }, q * 6000); } };
   return o;
 }
@@ -50,3 +55,5 @@ export function hit(kind) {
   if (kind === 'crank') { const n = noise(), f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 2; n.connect(f); f.connect(g); g.gain.setValueAtTime(0, t); for (let i = 0; i < 5; i++) { g.gain.linearRampToValueAtTime(.3, t + i * .11 + .03); g.gain.linearRampToValueAtTime(.08, t + i * .11 + .1); } g.gain.linearRampToValueAtTime(0, t + .6); n.start(t); n.stop(t + .65); return; }
   const n = noise(), f = ctx.createBiquadFilter(), o = ctx.createOscillator(); f.type = 'bandpass'; const [fr, a, d] = kind === 'gear' ? [1400, .22, .035] : [180, .7, .12]; f.frequency.value = fr; n.connect(f); f.connect(g); o.frequency.setValueAtTime(kind === 'gear' ? 170 : 70, t); o.frequency.exponentialRampToValueAtTime(45, t + .1); o.connect(g); g.gain.setValueAtTime(a, t); g.gain.setTargetAtTime(0, t + .01, d); n.start(t); o.start(t); n.stop(t + .5); o.stop(t + .5);
 }
+
+export function rain() { audio(); const n = noise(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'highpass'; f.frequency.value = 1900; g.gain.value = 0; n.connect(f); f.connect(g); g.connect(out); g.gain.setTargetAtTime(.05, ctx.currentTime, .6); n.start(); return { stop() { g.gain.setTargetAtTime(0, ctx.currentTime, .15); setTimeout(() => n.stop(), 900); } }; }

@@ -5,14 +5,16 @@ import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 
 export const V = (x, y, z = 0) => new T.Vector3(x, y, z);
 export const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* 1 on a computer, lower on phones: scales curve segments, never the shape */
+export const DETAIL = { k: 1 }; const sg = n => n <= 12 ? n : Math.max(10, Math.round(n * DETAIL.k));
 const AX = { x: g => g.rotateZ(Math.PI / 2), y: g => g, z: g => g.rotateX(Math.PI / 2) };
 
-export const cyl = (r1, r2, h, ax = 'y', n = 28, open = false) => AX[ax](new T.CylinderGeometry(r1, r2, h, n, 1, open));
+export const cyl = (r1, r2, h, ax = 'y', n = 28, open = false) => AX[ax](new T.CylinderGeometry(r1, r2, h, sg(n), 1, open));
 export const box = (w, h, d, r = .004) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
-export const ball = (r, n = 20) => new T.SphereGeometry(r, n, Math.ceil(n * .7));
-export const lathe = (pts, ax = 'z', n = 48) => AX[ax](new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), n));
-export const ring = (R, r, ax = 'z', n = 64, m = 10) => { const g = new T.TorusGeometry(R, r, m, n); return ax === 'x' ? g.rotateY(Math.PI / 2) : ax === 'y' ? g.rotateX(Math.PI / 2) : g; };
-export const tube = (pts, r, n = 0, m = 12, tension = .5) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => V(...p)), false, 'catmullrom', tension), n || pts.length * 9, r, m, false);
+export const ball = (r, n = 20) => new T.SphereGeometry(r, sg(n), Math.ceil(sg(n) * .7));
+export const lathe = (pts, ax = 'z', n = 48) => AX[ax](new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), sg(n)));
+export const ring = (R, r, ax = 'z', n = 64, m = 10) => { const g = new T.TorusGeometry(R, r, DETAIL.k < 1 ? Math.min(m, 7) : m, sg(n)); return ax === 'x' ? g.rotateY(Math.PI / 2) : ax === 'y' ? g.rotateX(Math.PI / 2) : g; };
+export const tube = (pts, r, n = 0, m = 12, tension = .5) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => V(...p)), false, 'catmullrom', tension), sg(n || pts.length * 9), r, DETAIL.k < 1 ? Math.min(m, 9) : m, false);
 export const rod = (a, b, r, r2 = r, n = 18) => {
   const A = V(...a), B = V(...b), d = B.clone().sub(A), g = new T.CylinderGeometry(r2, r, d.length(), n);
   return g.applyMatrix4(new T.Matrix4().compose(A.add(B).multiplyScalar(.5), new T.Quaternion().setFromUnitVectors(V(0, 1), d.normalize()), V(1, 1, 1)));
@@ -29,7 +31,7 @@ export const rr = (w, h, r, hole = 0) => {
 };
 export const circ = (r, hole = 0) => { const s = new T.Shape(); s.absarc(0, 0, r, 0, Math.PI * 2); if (hole) { const p = new T.Path(); p.absarc(0, 0, hole, 0, Math.PI * 2, true); s.holes.push(p); } return s; };
 /* extrude centred on z = 0 */
-export const ext = (shape, d, bev = .002, seg = 14) => { const b = Math.min(bev, d * .45), g = new T.ExtrudeGeometry(shape, { depth: d - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: seg }); return g.translate(0, 0, -(d - 2 * b) / 2); };
+export const ext = (shape, d, bev = .002, seg = 14) => { const b = Math.min(bev, d * .45), g = new T.ExtrudeGeometry(shape, { depth: d - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelSegments: DETAIL.k < 1 ? 1 : 2, curveSegments: DETAIL.k < 1 ? Math.ceil(seg * .7) : seg }); return g.translate(0, 0, -(d - 2 * b) / 2); };
 export const gear = (r, teeth, d, hole = .008, depth = .0045) => {
   const p = []; for (let i = 0; i < teeth; i++) for (const [o, q] of [[-.27, 0], [-.14, 1], [.14, 1], [.27, 0]]) { const a = (i + o) / teeth * Math.PI * 2, R = r + (q ? depth : -depth) * .5; p.push([Math.cos(a) * R, Math.sin(a) * R]); }
   const s = poly(p), h = new T.Path(); h.absarc(0, 0, hole, 0, Math.PI * 2, true); s.holes.push(h); return ext(s, d, .0006, 10);
@@ -41,7 +43,7 @@ export const helix = (a, b, R, r, turns, n = 0) => {
 };
 /* skin stretched over cross-sections: [x, centre y, half width, height above, height below, corner power, z centre] */
 export const loft = (sec, { a0 = 0, a1 = Math.PI * 2, n = 40, K = 0, u0 = 0, u1 = 1, grow = 0, shear = 0, rib = null, p = .8 } = {}) => {
-  K = K || (sec.length - 1) * 8; const pos = [], ix = [], M = sec.length - 1;
+  K = K || (sec.length - 1) * 8; if (K > 24) K = sg(K); if (n > 24) n = sg(n); const pos = [], ix = [], M = sec.length - 1;
   const at = t => { const f = clamp(t, 0, 1) * M, i = Math.min(M - 1, Math.floor(f)), u = f - i, c = k => sec[clamp(k, 0, M)];
     return [0, 1, 2, 3, 4, 5, 6].map(q => { const d = q === 5 ? p : 0, [A, B, C, D] = [c(i - 1)[q] ?? d, c(i)[q] ?? d, c(i + 1)[q] ?? d, c(i + 2)[q] ?? d]; return B + .5 * u * (C - A + u * (2 * A - 5 * B + 4 * C - D + u * (3 * (B - C) + D - A))); }); };
   const e = (v, q) => Math.sign(v) * Math.pow(Math.abs(v), q);
@@ -68,7 +70,7 @@ export const guard = (cx, cy, R, d0, d1, w, crown = .03, t = .003, skirt = 0) =>
 };
 /* tyre as a revolved section with real cut tread */
 export const tyre = (R, w, rim, tread, seg = 420) => {
-  const prof = [], m = 34; for (let j = 0; j <= m; j++) { const s = lerp(-1, 1, j / m), q = Math.abs(s); prof.push([q < .8 ? R - (R - rim) * .30 * Math.pow(q / .8, 2.3) : lerp(R - (R - rim) * .30, rim, Math.pow((q - .8) / .2, .8)), (q < .8 ? s * 1.18 : Math.sign(s) * lerp(.944, .72, Math.pow((q - .8) / .2, 1.6))) * w / 2 / .985, s]); }
+  seg = Math.round(seg * (DETAIL.k < 1 ? .62 : 1)); const prof = [], m = DETAIL.k < 1 ? 26 : 34; for (let j = 0; j <= m; j++) { const s = lerp(-1, 1, j / m), q = Math.abs(s); prof.push([q < .8 ? R - (R - rim) * .30 * Math.pow(q / .8, 2.3) : lerp(R - (R - rim) * .30, rim, Math.pow((q - .8) / .2, .8)), (q < .8 ? s * 1.18 : Math.sign(s) * lerp(.944, .72, Math.pow((q - .8) / .2, 1.6))) * w / 2 / .985, s]); }
   const pos = [], ix = []; for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2; prof.forEach(([r, z, s]) => { const d = tread(a, s); pos.push(Math.cos(a) * (r - d), Math.sin(a) * (r - d), z); }); }
   for (let i = 0; i < seg; i++) for (let j = 0; j < m; j++) { const o = i * (m + 1) + j; ix.push(o, o + m + 1, o + 1, o + 1, o + m + 1, o + m + 2); }
   const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); G.setIndex(ix); G.computeVertexNormals(); return G;
