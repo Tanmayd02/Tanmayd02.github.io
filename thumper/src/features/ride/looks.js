@@ -422,7 +422,54 @@ export function plant(G, kind, list) {
     );
     im.castShadow = im.receiveShadow = true;
     G.add(im);
+    (G.userData.herd ??= []).push({ im, close: true });
   }
+}
+/* Past the reach of shadows, everything of one shape along the whole road is drawn at once.
+   Each stretch lists its own in userData.herd: { im, close } where close says whether it also shows itself nearby. */
+export function createHerd(world) {
+  const pools = new Map();
+  let was = '';
+  return function gather(chunks, near) {
+    const is = [...chunks].map(([k, G]) => k + ':' + G.id + (near(k) ? 'n' : 'f')).join();
+    if (is === was) return;
+    was = is;
+    const lists = new Map();
+    chunks.forEach((G, k) => {
+      const n = near(k);
+      for (const { im, close } of G.userData.herd || []) {
+        im.visible = n && close;
+        if (n) continue;
+        const key = im.geometry.uuid + im.material.uuid;
+        lists.has(key) ? lists.get(key).push(im) : lists.set(key, [im]);
+      }
+    });
+    for (const [key, p] of pools) if (!lists.has(key)) p.visible = false;
+    for (const [key, list] of lists) {
+      const n = list.reduce((s, im) => s + im.count, 0);
+      let p = pools.get(key);
+      if (!p || p.instanceMatrix.count < n) {
+        if (p) (world.remove(p), p.dispose());
+        p = new T.InstancedMesh(list[0].geometry, list[0].material, Math.ceil(n * 1.3));
+        if (list[0].instanceColor) p.setColorAt(0, new T.Color());
+        p.receiveShadow = true;
+        p.userData.shared = true;
+        pools.set(key, p);
+        world.add(p);
+      }
+      let at = 0;
+      for (const im of list) {
+        p.instanceMatrix.array.set(im.instanceMatrix.array.subarray(0, im.count * 16), at * 16);
+        if (p.instanceColor) p.instanceColor.array.set(im.instanceColor.array.subarray(0, im.count * 3), at * 3);
+        at += im.count;
+      }
+      p.count = n;
+      p.visible = true;
+      p.instanceMatrix.needsUpdate = true;
+      if (p.instanceColor) p.instanceColor.needsUpdate = true;
+      p.boundingSphere = p.boundingBox = null;
+    }
+  };
 }
 
 /* ---------- sky ---------- */

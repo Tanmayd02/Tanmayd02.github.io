@@ -70,12 +70,16 @@ export function Sit(cb) {
     refit: () => b && fit(),
     enter() {
       ctl.enabled = !eyes;
-      if (b) scene.add(b.root);
+      if (b) {
+        showing('sit', b.id);
+        scene.add(b.root);
+      }
       home();
     },
     leave() {
       ctl.enabled = false;
       if (b) scene.remove(b.root);
+      showing('sit', null);
     },
     resize() {
       if (eyes) camera.fov = camera.aspect < 1 ? 86 : 68;

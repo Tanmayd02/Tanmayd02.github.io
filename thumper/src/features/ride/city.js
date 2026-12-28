@@ -294,7 +294,13 @@ export function createCity({ join, solidM, board, glowM, parked }) {
         green = { neem: [], fig: [], ashoka: [], shrub: [] },
         cars = [],
         hits = [],
-        flat = new Map(); // strips along the road, joined up per material
+        flat = new Map(), // strips along the road, joined up per material
+        hung = new Map(); // signs, joined up per picture
+      const hang = m => {
+        m.updateMatrix();
+        const g = m.geometry.applyMatrix4(m.matrix);
+        hung.has(m.material) ? hung.get(m.material).push(g) : hung.set(m.material, [g]);
+      };
       const half = s => widthAt(road, s) / 2;
       const spot = (s, off, y = 0) => {
         const p = at(s);
@@ -634,7 +640,7 @@ export function createCity({ join, solidM, board, glowM, parked }) {
               f = spot(c, side * (edge + B - 0.12), 3.6);
             g.position.set(f[0], f[1], f[2]);
             g.rotation.y = -p.h + (side < 0 ? 0 : Math.PI);
-            G.add(g);
+            hang(g);
             /* a canvas awning */
             if (r() > 0.35) {
               const a = lay(LW, B - 1.5),
@@ -692,7 +698,7 @@ export function createCity({ join, solidM, board, glowM, parked }) {
               if (free(f[0], f[2], 5)) {
                 g.position.set(f[0], f[1], f[2]);
                 g.rotation.y = -p.h - Math.PI / 2 + side * 0.35;
-                G.add(g);
+                hang(g);
                 for (const e of [-3, 3]) {
                   const q = [f[0] + Math.cos(g.rotation.y) * e, p.y, f[2] - Math.sin(g.rotation.y) * e, p.h];
                   solidPut(cyl(0.13, 0.13, 6, 'y', 10).translate(0, 3, 0), 0x5b5f62, q);
@@ -829,6 +835,7 @@ export function createCity({ join, solidM, board, glowM, parked }) {
       }
 
       /* ---- into the scene ---- */
+      for (const [m, list] of hung) G.add(new T.Mesh(mergeGeometries(list, false), m));
       for (const [m, list] of flat) {
         const q = new T.Mesh(mergeGeometries(list, false), m);
         q.receiveShadow = true;

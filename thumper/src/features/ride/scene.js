@@ -1,7 +1,8 @@
 /* First-person ride. Path is generated as you go; the bike's numbers decide how it feels. */
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { bike, ready, showing } from '../../models/bikes.js';
+import { bike, onChange, ready, showing } from '../../models/bikes.js';
+import { gang, join as joinBike } from '../../models/join.js';
 import { buildRider, drawDial } from '../../models/procedural/models.js';
 import { BIKES } from '../../data/bikes.js';
 import { machine } from '../../physics/machine.js';
@@ -13,7 +14,7 @@ import { layRoad, widthAt, zoneAt } from './roads.js';
 import { createCity, DIVIDED, farSide } from './city.js';
 import { GRIP, TRACTION, WET, createHandling, follow, locate } from './handling.js';
 import { HURT, block, circle, strike } from './solids.js';
-import { looks, night, now, plant, settled, sky as skyPic, wet as wetness } from './looks.js';
+import { createHerd, looks, night, now, plant, settled, sky as skyPic, wet as wetness } from './looks.js';
 import { ribbon } from './ribbon.js';
 import * as Traffic from './traffic.js';
 import { createFall } from './fall.js';
@@ -274,7 +275,9 @@ export function Ride(hud) {
     road = null, // laid out when the city is chosen
     STALL = 20 + GOAL,
     town = null,
-    envs = {};
+    env = null, // what paint and chrome mirror
+    one = null, // the bike's pieces, joined for the road
+    limbs = null; // the rider's, drawn as one list
   const st = {
     s: 20,
     d: -1.6,
@@ -452,17 +455,21 @@ export function Ride(hud) {
       const c = k * R.breaker + 30 * noise(k * 3.3);
       if (c < s0 || c >= s0 + 100 || !brkAt(c)) continue;
       const p = at(c),
-        W_ = wide(c);
+        W_ = wide(c),
+        two = [[], []];
       for (let j = 0; j < 8; j++) {
         const o = ((j - 3.5) / 8) * W_,
           g = cyl(0.55, 0.55, W_ / 8, 'z', 28);
         g.scale(1, 0.13, 1);
         g.rotateY(-p.h);
         g.translate(p.x - Math.sin(p.h) * o, p.y - 0.004, p.z + Math.cos(p.h) * o);
-        const m = new T.Mesh(g, j % 2 ? brkM : roadDark);
+        two[j % 2].push(g);
+      }
+      two.forEach((l, j) => {
+        const m = new T.Mesh(mergeGeometries(l, false), j ? brkM : roadDark);
         m.receiveShadow = true;
         G.add(m);
-      }
+      });
     }
   }
   function chunk(n) {
@@ -1065,13 +1072,15 @@ export function Ride(hud) {
       [0, -1],
     ].map(([k, dir], i) => ({ k, g: vehicle(k, i), s: 0, dir, v: 9, hit: 0 })),
     SPD = [8.5, 8, 9.5, 12, 11];
+  let drive = null; // draws the modelled traffic
+  const herd = createHerd(world);
   /* swap the simple ones for the modelled ones, in place, and rebuild the street with better parked cars */
   Traffic.load().then(ok => {
     if (!ok) return;
     cars.forEach((c, i) => {
       const kind = ['truck', 'auto', 'bus', i % 3 ? 'hatch' : 'suv', 'scooter'][c.k],
         [half, wd, tall, name] = Traffic.SIZE[kind],
-        g = Traffic.vehicle(kind, c.k === 2 ? 0xe9e6dc : Traffic.PAINTS[(i * 7 + 3) % Traffic.PAINTS.length]),
+        g = new T.Group(),
         old = c.g;
       if (c.k === 0) {
         const s = board('HORN OK', 1.46, 0.46, '#f2dfa6', '#8c1c13', 'PLEASE');
@@ -1079,7 +1088,14 @@ export function Ride(hud) {
         s.rotation.y = -Math.PI / 2;
         g.add(s);
       }
-      g.userData = { half, wide: wd, tall, name };
+      g.userData = {
+        half,
+        wide: wd,
+        tall,
+        name,
+        kind,
+        colour: c.k === 2 ? 0xe9e6dc : Traffic.PAINTS[(i * 7 + 3) % Traffic.PAINTS.length],
+      };
       g.position.copy(old.position);
       g.rotation.copy(old.rotation);
       g.visible = old.visible;
@@ -1088,6 +1104,7 @@ export function Ride(hud) {
       scene.add(g);
       c.g = g;
     });
+    drive = Traffic.fleet(scene, cars);
     if (R.city && b) [...chunks.keys()].forEach(drop);
   });
   const seedCars = () =>
@@ -1102,8 +1119,8 @@ export function Ride(hud) {
 
   /* what paint, chrome and glass mirror: this sky over this ground */
   function around() {
-    const k = (TM.pic || 'night') + wet;
-    if (!envs[k]) {
+    const k = [TM.name, wet, skyM.map.uuid, skyM.map.image.width].join(); // the picture may still be on its way
+    if (env?.k !== k) {
       const e = new T.Scene(),
         g = new T.Mesh(
           new T.CircleGeometry(60, 24).rotateX(-Math.PI / 2),
@@ -1114,11 +1131,13 @@ export function Ride(hud) {
       s.scale.setScalar(0.05);
       e.add(s, g);
       const pm = new T.PMREMGenerator(S.R);
-      envs[k] = pm.fromScene(e, 0, 0.1, 100).texture;
+      env?.map.dispose(); // the whole of it, not only its picture
+      env = { k, map: pm.fromScene(e, 0, 0.1, 100) };
       pm.dispose();
       g.geometry.dispose();
+      g.material.dispose();
     }
-    scene.environment = envs[k];
+    scene.environment = env.map.texture;
     scene.environmentIntensity = TM.env * (wet ? 0.8 : 1);
   }
   /* rain brings its own flat grey sky, whatever the hour */
@@ -1171,10 +1190,7 @@ export function Ride(hud) {
     around();
     const asked = TM;
     settled().then(() => {
-      if (asked !== TM) return;
-      for (const k in envs) envs[k].dispose();
-      envs = {};
-      around();
+      if (asked === TM) around();
     });
     glowM.color.set(TM.night || TM === TIMES.dusk ? 0xffd58a : 0xfff1d2);
   }
@@ -1339,6 +1355,7 @@ export function Ride(hud) {
   };
   function mount() {
     if (b) rig.remove(b.root);
+    part();
     b = bike(id);
     ready(id); // swaps the detailed parts in, if this bike has them and they were not here yet
     showing('ride', id);
@@ -1350,9 +1367,11 @@ export function Ride(hud) {
     if (!rider) {
       rider = buildRider();
       rig.add(rider.root);
+      limbs = gang(Object.values(rider.limb));
     }
     const p = rider.pose(b.geo, api.cm);
     eye.copy(p.eye);
+    one = joinBike(b, LOOSE);
     view();
     M = machine(id);
     M.auto = !manual;
@@ -1365,13 +1384,26 @@ export function Ride(hud) {
       snd = A.engine(A.MAIN_SOUND[id]);
     }
   }
+  /* back to separate pieces, for the garage and the rest */
+  const part = () => {
+    one?.undo();
+    one = null;
+  };
+  onChange(k => {
+    if (!one || k !== id) return; // its insides were replaced by the detailed ones
+    part();
+    one = joinBike(b, LOOSE);
+    view(fall.on);
+  });
   const view = outside => {
     const fp = !chase && !outside;
     for (const k of ['torso', 'chest', 'neck', 'hips']) rider.limb[k].visible = !fp;
     rider.head.visible = !fp;
+    one?.seat(fp);
   };
   const UNF = ['front-tyre', 'front-wheel', 'front-disc', 'front-caliper', 'front-mudguard'],
-    UNR = ['rear-tyre', 'rear-wheel', 'rear-disc', 'rear-caliper', 'rear-sprocket'];
+    UNR = ['rear-tyre', 'rear-wheel', 'rear-disc', 'rear-caliper', 'rear-sprocket'],
+    LOOSE = [...UNF, ...UNR, 'mirrors', 'indicators'];
   const vq = new T.Vector3(),
     vw = new T.Vector3();
   let dialT = 0,
@@ -1387,7 +1419,11 @@ export function Ride(hud) {
         made++;
       }
     for (const k of [...chunks.keys()]) if (k < n - 1 || k > n + far + 1) drop(k);
-    chunks.forEach((g, k) => g.userData.near?.(k === n || (st.s % 100 > 55 ? k === n + 1 : k === n - 1)));
+    /* trees this far off can still throw shade here; a low sun reaches further */
+    const reach = st.s + (TM.el < 0.3 ? 135 : 60),
+      close = k => k * 100 < reach;
+    chunks.forEach((g, k) => g.userData.near?.(k === n || (st.s % 100 > 55 ? k === n + 1 : k === n - 1), !close(k)));
+    herd(chunks, close);
     cars.forEach((c, i) => {
       if (!c.g.visible) return;
       const zone = R.city ? zoneAt(road, clamp(c.s, 0, STALL)).kind : '',
@@ -1430,6 +1466,8 @@ export function Ride(hud) {
       fx = rig.position.x + Math.cos(hd.psi) * REACH * 0.55,
       fz = rig.position.z + Math.sin(hd.psi) * REACH * 0.55;
     sun.target.position.set(Math.round(fx / g) * g, Math.round(rig.position.y), Math.round(fz / g) * g);
+    drive?.(camera);
+    limbs?.();
     sun.position
       .copy(sun.target.position)
       .add(vw.set(Math.cos(TM.az) * Math.cos(TM.el), Math.sin(TM.el), Math.sin(TM.az) * Math.cos(TM.el)).multiplyScalar(95));
@@ -1554,8 +1592,10 @@ export function Ride(hud) {
       removeEventListener('keyup', ku);
       if (b) {
         b.setSteer(0);
+        part();
         rig.remove(b.root);
         for (const k of [...UNF, ...UNR]) b.parts[k] && b.parts[k].position.set(0, 0, 0);
+        showing('ride', null);
       }
     },
     resize() {

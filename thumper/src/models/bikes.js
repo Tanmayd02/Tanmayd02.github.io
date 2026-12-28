@@ -7,16 +7,19 @@ import { buildBike } from './procedural/models.js';
 import { DETAILED, loadDetailed } from './detail.js';
 import { assets } from '../core/assets.js';
 import { coarse } from '../core/renderer.js';
+import { rest } from '../core/rest.js';
 import { store } from '../app/state.js';
 import { seal } from './seal.js';
 
 export const paints = store.get('paint', {});
-const failed = new Set(),
+const resting = new Set(), // built, but off the graphics card
+  failed = new Set(),
   watchers = new Set();
 const key = id => 'bike:' + id;
-const free = b => b.dispose();
+const free = b => (resting.delete(key(b.id)), b.dispose());
 
-export const bike = id =>
+export const bike = id => (
+  resting.delete(key(id)), // whoever asks for it is about to draw it
   assets.get(
     key(id),
     () => {
@@ -26,7 +29,8 @@ export const bike = id =>
       return b;
     },
     free,
-  );
+  )
+);
 /* told when a bike's insides have been replaced */
 export const onChange = f => (watchers.add(f), () => watchers.delete(f));
 export const hasDetail = id => !!DETAILED[id];
@@ -88,5 +92,11 @@ export const repaint = (id, o) => {
   store.set('paint', paints);
 };
 /* a view says which bike it shows, so memory can be freed for the rest */
-export const showing = (view, id) => assets.hold(view, id && key(id));
-export const tidy = (keep = 4) => assets.trim('bike', keep);
+export function showing(view, id) {
+  assets.hold(view, id && key(id));
+  /* the others stay built, but off the graphics card until someone looks at them again */
+  for (const k of assets.keys('bike')) if (!assets.held(k) && !resting.has(k)) (rest(assets.peek(k).root), resting.add(k));
+  if (id) resting.delete(key(id));
+}
+/* phones have less room, and going back to a third bike there is rare */
+export const tidy = (keep = coarse ? 2 : 4) => assets.trim('bike', keep);

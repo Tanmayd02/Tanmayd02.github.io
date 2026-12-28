@@ -44,6 +44,7 @@ export function createAssets() {
       if (key) held.set(owner, key);
       else held.delete(owner);
     },
+    held: inUse,
     drop(key) {
       const i = items.get(key);
       if (!i || inUse(key)) return false;

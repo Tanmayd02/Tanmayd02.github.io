@@ -6,6 +6,7 @@
 import * as T from 'three';
 import { DETAIL } from '../models/procedural/kit.js';
 import { createLoop } from './loop.js';
+import { rest } from './rest.js';
 
 export const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const phone = () => innerWidth < 760;
@@ -16,6 +17,7 @@ export const coarse = matchMedia('(pointer:coarse)').matches;
 if (coarse) DETAIL.k = 0.62;
 
 let view = null,
+  last = null, // the view shown before; its things are taken off the card when another one comes
   host = null,
   resizer,
   seer;
@@ -103,7 +105,8 @@ export function show(v, el) {
   }
   if (view && view !== v && view.leave) view.leave();
   unhost();
-  view = v;
+  if (last && last !== v) rest(last.scene);
+  view = last = v;
   host = el;
   el.prepend(canvas);
   resizer.observe(el);

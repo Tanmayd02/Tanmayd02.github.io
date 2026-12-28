@@ -445,6 +445,7 @@ export function Garage() {
       bind(1);
       still = REST;
       if (b) {
+        showing('garage', b.id);
         rig.add(b.root);
         b.setSteer(0);
         b.root.position.set(0, 0, 0);
@@ -468,6 +469,7 @@ export function Garage() {
         undress(b); // the same bike is used by the other sections
         rig.remove(b.root);
       }
+      showing('garage', null);
     },
     update(dt) {
       if (swap) rollOn(dt);

@@ -1,0 +1,1 @@
+import"./detail-DOTJcGSr.js";import"./pieces-CgTUktfQ.js";import"./bikes-Dik1X0he.js";
