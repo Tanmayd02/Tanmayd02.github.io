@@ -119,7 +119,7 @@ export function createQuality({ touch, store = { get: (_, d) => d, set() {} }, n
     get pinned() {
       return !!held;
     },
-    get: k => table[level()][k] || (extras && level() === 'quality' && TRY.includes(k)),
+    get: k => (extras && level() === 'quality' && TRY.includes(k)) || table[level()][k],
     get extras() {
       return extras;
     },

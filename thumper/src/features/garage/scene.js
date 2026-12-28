@@ -166,6 +166,7 @@ export function Garage() {
     hidden.clear();
     scene.environment = S.studio(S.NIGHT);
     dress();
+    S.warm(b.root);
     clearTimeout(later);
     later = setTimeout(() => b?.id === id && improve(id), 900); // once it has arrived, fetch the finest version
   }

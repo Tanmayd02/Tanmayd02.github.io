@@ -301,7 +301,8 @@ export function Ride(hud) {
     one = null, // the bike's pieces, joined for the road
     wheels = null, // they blur when they turn fast
     back = null, // takes the bike off its own layer
-    limbs = null; // the rider's, drawn as one list
+    limbs = null, // the rider's, drawn as one list
+    cold = true; // another hour or weather: every material has to be prepared again
   const st = {
     s: 20,
     d: -1.6,
@@ -1227,6 +1228,7 @@ export function Ride(hud) {
     street.visible = dark;
     glows.set(TM.night ? 1 : dark ? 0.5 : 0, scene.fog.density);
     if (S.current() === api) S.grade(...tone());
+    cold = true;
   }
   /* rain takes the colour out of a day; a night stays a night */
   const tone = () => [wet && !TM.night ? 'rain' : TM === TIMES.night ? 'night' : TM.pic, TM.night ? 1.3 : TM === TIMES.dusk ? 1.12 : 1.05];
@@ -1491,6 +1493,10 @@ export function Ride(hud) {
         made++;
       }
     for (const k of [...chunks.keys()]) if (k < n - 1 || k > n + far + 1) drop(k);
+    if (made && cold) {
+      cold = false;
+      S.warm();
+    }
     /* trees this far off can still throw shade here; a low sun reaches further */
     const reach = st.s + (TM.el < 0.3 ? 135 : 60),
       close = k => k * 100 < reach;

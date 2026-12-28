@@ -181,3 +181,33 @@ scripts/pack.js compresses a raw .glb into the site
 | Phone | 154,000 to 311,000 | | 70 MB |
 
 Opening the ride first downloads 3.8 MB. The CB350RS is 1.5 MB of that, the city 1.6 MB.
+
+## Milestone 6: speed, phones and light
+
+```text
+core/quality.js     what each level asks for; Auto, the choice, and what Auto learned. No page in it, so tests run it alone
+core/shade.js       how every pixel is finished: the ACES curve, a colour grade per look, haze that takes the sun's colour
+core/effects.js     bloom and road blur, laid over the finished picture
+core/rest.js        takes a view off the graphics card while another one is on screen
+core/meter.js       counts draw calls and graphics memory, for the speed test and the tests
+features/graphics/  the page, the speed test and its report
+models/join.js      a bike of 300 pieces as about 20, for the road
+models/spin.js      a wheel that turns fast, as the soft disc an eye would see
+models/procedural/grain.js  cast metal, leather, rubber: texture worked out in the shader
+features/ride/glow.js    the glow of every lamp, one draw call
+features/ride/ground.js  lamp pools and contact shade, one mesh per stretch of road
+features/ride/pond.js    what a wet road mirrors
+features/ride/air.js     time, night, rain: values all materials of the road share
+```
+
+- **The renderer stays, and so does its direct path to the canvas.** Effects copy the finished picture and add to it. An own HDR buffer would have cost four to ten times the memory, and every material that skips the colour curve would have needed a second version. The price: bloom has to guess how bright a white dot was, by following the curve backwards.
+- **When an effect fails, the picture is already there.** The first use of each effect asks WebGL for errors. One error and effects stay off for the visit.
+- **Bloom does not decide what a day looks like.** With effects off, garage and noon look the same but for a few glints.
+- **The grade travels in the exposure.** three.js gives its colour curve one number. It carries exposure + 16 × look, so every material follows, also ones made later.
+- **The bike has a layer of its own** (`near()`), so that it can be drawn after the road has been blurred. The ground has one too, because a road cannot mirror itself. Shadows and reflections ignore the first.
+- **Road blur works out distance instead of storing it.** What you see is the road below or the houses beside you. That needs no second drawing of the scene.
+- **Lamp light is baked per corner when a stretch is built.** One real light follows you to the nearest lamp for the shine on paint and tarmac. A light per lamp would cost every pixel of every surface.
+- **Joined for the road, in pieces for the garage.** `join()` puts pieces together that move together and look alike, and `undo()` gives them back. The garage still takes a bike apart.
+- **All bike materials share one shader.** Grain is a set of numbers, and zero for glass. Two versions would have doubled the wait for the first bike.
+- **Shaders are prepared together** (`warm()`) before the first frame of a view, not one after the other.
+- **Plots fit the stretch.** Each 100 metres holds a whole number of plots. They used to run over the end, and two walls in one place flicker.

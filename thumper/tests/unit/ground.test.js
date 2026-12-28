@@ -63,12 +63,16 @@ describe('grain', () => {
     expect(kindOf('paint')).toBe(null);
     expect(kindOf(undefined)).toBe(null);
   });
-  it('leaves paint and glass alone, and never changes a material twice', () => {
+  it('leaves paint alone, gives glass no grain, and never changes a material twice', () => {
     const own = T.Material.prototype.onBeforeCompile,
+      hook = () => {},
+      paint = grain(Object.assign(new T.MeshStandardMaterial(), { name: 'paint', onBeforeCompile: hook })),
       glass = grain(Object.assign(new T.MeshStandardMaterial(), { name: 'glass' })),
       seat = grain(Object.assign(new T.MeshStandardMaterial(), { name: 'seat' })),
       f = seat.onBeforeCompile;
-    expect(glass.onBeforeCompile).toBe(own);
+    expect(paint.onBeforeCompile).toBe(hook);
+    expect(glass.userData.grain).toBe('none');
+    expect(glass.customProgramCacheKey()).toBe(seat.customProgramCacheKey());
     expect(f).not.toBe(own);
     expect(grain(seat).onBeforeCompile).toBe(f);
   });

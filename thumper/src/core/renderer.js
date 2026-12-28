@@ -87,6 +87,26 @@ export function twoLayers(scene, camera) {
   scene.traverse(o => o.isLight && o.layers.enable(NEAR));
 }
 
+/* Has the graphics card prepare everything a view is about to draw, all of it at once. Left alone, three.js asks for one
+   program, waits for it, then asks for the next. Hidden pieces are left out: many never show */
+export function warm(root = view?.scene) {
+  if (!R || !view || !root) return 0;
+  const { scene, camera } = view,
+    seen = new Set();
+  root.traverseVisible(o => {
+    if (!o.material || !o.layers.test(camera.layers)) return;
+    for (const m of [].concat(o.material)) {
+      const k = [m.uuid, o.isInstancedMesh, !!o.instanceColor, o.receiveShadow, Object.keys(o.geometry.attributes)].join();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const inside = o.children;
+      o.children = []; // compile() would walk into them, hidden ones included
+      R.compile(o, camera, scene);
+      o.children = inside;
+    }
+  });
+  return seen.size;
+}
 /* off: draw as if there were no effects. broken: this device could not do them, and the picture goes on without */
 export const effects = {
   off: false,
@@ -218,6 +238,7 @@ export function show(v, el) {
   fit();
   grade();
   v.enter && v.enter();
+  warm();
   loop.allow('inWindow', true);
   seer.observe(el);
   loop.allow('view', true);

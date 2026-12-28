@@ -1,1 +1,0 @@
-export{t as DETAILED,n as dress,r as loadDetailed,i as parse}from"./detail-B6ehfvln.js";

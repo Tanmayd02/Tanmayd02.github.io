@@ -1,10 +1,13 @@
 /* What a hand would feel: the pebbled skin of cast metal, the grain of a seat, and the uneven polish that keeps a big shiny
    surface from looking like plastic. Worked out from the shape itself, so there is no picture to load or to stretch.
    Fine grain fades out before it gets smaller than a pixel. Phones get the uneven polish only. */
+import * as T from 'three';
+
 const touch = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
 
 /* height of the bumps in metres, bumps per metre, how much the polish varies, patches per metre */
 const KINDS = {
+  none: [0, 1, 0, 1],
   cast: [0.00005, 900, 0.075, 62],
   polished: [0, 1, 0.055, 40],
   chrome: [0, 1, 0.025, 30],
@@ -33,10 +36,12 @@ const OF = {
 };
 export const kindOf = name => OF[(name || '').replace(/^mat\./, '').split('.')[0]] || null;
 
-export function grain(m, kind = kindOf(m.name)) {
-  if (!kind || !m.isMeshStandardMaterial || m.userData.flake || m.userData.grain) return m;
+/* Materials without grain get the same code with nothing in it. Otherwise the graphics card has to prepare every kind of
+   material twice, and that is most of the wait for the first bike */
+export function grain(m, kind = kindOf(m.name) || 'none') {
+  if (!m.isMeshStandardMaterial || m.onBeforeCompile !== T.Material.prototype.onBeforeCompile) return m; // paint has its own
   const u = { value: KINDS[kind] },
-    fine = !touch && KINDS[kind][0] > 0;
+    fine = !touch;
   m.userData.grain = kind;
   m.onBeforeCompile = s => {
     s.uniforms.uGrain = u;
@@ -55,14 +60,14 @@ float grainAt(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f
       )
       .replace(
         '#include <roughnessmap_fragment>',
-        '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (grainAt(vGrain * uGrain.w + 7.) - .45) * uGrain.z, .02, 1.);',
+        '#include <roughnessmap_fragment>\nif (uGrain.z > 0.) roughnessFactor = clamp(roughnessFactor + (grainAt(vGrain * uGrain.w + 7.) - .45) * uGrain.z, .02, 1.);',
       );
     if (fine)
       s.fragmentShader = s.fragmentShader.replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
 {
-  float size_ = length(fwidth(vGrain)) * uGrain.y, seen_ = 1. - smoothstep(.3, .9, size_);
+  float size_ = length(fwidth(vGrain)) * uGrain.y, seen_ = uGrain.x > 0. ? 1. - smoothstep(.3, .9, size_) : 0.;
   if (seen_ > 0.) {
     float h_ = grainAt(vGrain * uGrain.y) * uGrain.x * seen_;
     vec3 sx_ = dFdx(vViewPosition), sy_ = dFdy(vViewPosition), a_ = cross(sy_, normal), b_ = cross(normal, sx_);

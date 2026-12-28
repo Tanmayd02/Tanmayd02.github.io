@@ -17,6 +17,12 @@ describe('quality levels', () => {
       seen = LEVELS.map(l => (q.choose(l), ['ratio', 'lamp', 'far'].map(k => q.get(k)).concat(q.get('sun'))));
     for (let i = 1; i < seen.length; i++) seen[i].forEach((v, k) => expect(v).toBeGreaterThanOrEqual(seen[i - 1][k]));
   });
+  it('the finest model is asked for by number, and that number is 0', () => {
+    const q = createQuality({ touch: false });
+    expect(q.get('lod')).toBe(0);
+    q.choose('performance');
+    expect(q.get('lod')).toBe(1);
+  });
   it('auto steps down one level at a time, tells the page, and remembers', () => {
     const store = shelf(),
       q = createQuality({ touch: false, store, now: () => 1000 }),
