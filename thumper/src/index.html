@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Thumper garage</title>
+    <meta
+      name="claude:search"
+      content="An interactive motorcycle site with eight 3D bikes: Honda CB350RS and H'ness, Royal Enfield Meteor, Classic, Bullet and Hunter 350, Triumph Scrambler 400 X and Speed 400. Pull them apart, repaint them, try the riding position, ride a simulator, hear engines, ask manual questions, plan services, take a which-bike quiz, read sales and history, and make wallpapers. Dark workshop look with numbered part callouts. Also: bike encyclopedia, 3D configurator, riding game."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..600&display=swap" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="mark" href="#garage">Thumper</a><button id="menu" aria-expanded="false" aria-controls="nav"></button>
+      <nav id="nav" aria-label="Sections"></nav>
+      <claude-comment></claude-comment><claude-share></claude-share>
+    </header>
+    <main id="main">
+      <section class="boot">
+        <h1>Rolling the bikes out</h1>
+        <p class="soft">Eight bikes, about sixty parts each</p>
+      </section>
+    </main>
+    <footer class="foot">
+      <p>
+        Thumper is a fan project. It is not connected to Honda, Royal Enfield or Triumph. The 3D bikes are drawn from published dimensions,
+        not scans, so small details differ from the real thing. For anything safety-related, the printed manual wins.
+      </p>
+    </footer>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="./app/main.js"></script>
+  </body>
+</html>

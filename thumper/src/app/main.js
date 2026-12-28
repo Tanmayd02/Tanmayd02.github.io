@@ -1,0 +1,70 @@
+/* Start-up: menu, router, first section. */
+import '../ui/style.css';
+import * as S from '../core/stage.js';
+import { assets } from '../core/assets.js';
+import { tidy } from '../models/bikes.js';
+import { icon } from '../ui/icons.js';
+import { $, $$, main, hush } from '../ui/dom.js';
+import { createRouter } from './router.js';
+import { SECTIONS, HOME } from './sections.js';
+import { store } from './state.js';
+import { expose } from './debug.js';
+
+const nav = $('#nav'),
+  button = $('#menu');
+nav.innerHTML = Object.entries(SECTIONS)
+  .map(([id, s]) => `<a href="#${id}">${s.nav}</a>`)
+  .join('');
+const menu = open => {
+  nav.classList.toggle('open', open);
+  button.setAttribute('aria-expanded', open);
+  button.setAttribute('aria-label', 'Menu');
+  button.innerHTML = `<span>${($('#nav a[aria-current]') || {}).textContent || ''}</span>${icon(open ? 'x' : 'menu')}`;
+};
+button.onclick = () => menu(!nav.classList.contains('open'));
+nav.onclick = () => menu(false);
+
+/* A tab left open across a deployment asks for files that are gone. One reload fetches the new build. */
+function staleBuild(error) {
+  if (!/import|module/i.test(error.message) || !navigator.onLine) return false;
+  try {
+    const last = +sessionStorage.getItem('thumper-reload') || 0;
+    sessionStorage.setItem('thumper-reload', Date.now());
+    return Date.now() - last > 60_000;
+  } catch {
+    return false;
+  }
+}
+
+const router = createRouter({
+  sections: SECTIONS,
+  home: HOME,
+  outlet: main,
+  before(id) {
+    S.hide();
+    hush();
+    main.onclick = null;
+    for (const a of $$('#nav a'))
+      if (a.hash === '#' + id) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    menu(false);
+    tidy();
+  },
+  after: () => scrollTo(0, 0),
+  failed(id, error) {
+    if (staleBuild(error)) return location.reload();
+    main.innerHTML =
+      '<section class="boot"><h1>This section did not load</h1><p class="soft">Try another from the menu, or reload the page.</p></section>';
+  },
+});
+
+expose('S', () => S);
+expose('router', () => router);
+expose('assets', () => assets);
+expose('store', () => store);
+
+/* the light is small; wait for it so the first bike does not change colour after it appears, but never for long */
+await Promise.race([S.loadLight(), new Promise(r => setTimeout(r, 6000))]);
+await router.start();
+/* then fetch the other sections quietly, so moving around is instant */
+(window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => router.preload());

@@ -8,15 +8,27 @@ An interactive garage built around the Honda CB350RS (Rebel Red), Royal Enfield 
 - **Sound:** engine notes synthesised from real firing orders, plus a guess-the-engine game.
 - **Which bike are you?**, 24 more bikes, sales figures, manual lookup, service planner, history and wallpapers.
 
-## Run it
+## Work on it
 
-It is a static site with no build step. Modules need a server, so:
+Needs Node 22.12 or newer.
 
-    python3 -m http.server 8000
+    cd thumper
+    npm install
+    npm run dev        # http://localhost:5173, reloads as you edit src/
 
-Then open http://localhost:8000. It also works as is on GitHub Pages.
+| Command | What it does |
+|---|---|
+| `npm test` | Unit tests |
+| `npm run build` | Builds `index.html` and `assets/` |
+| `npm run preview` | Serves the build at http://localhost:4173/thumper/, like GitHub Pages |
+| `npm run test:e2e` | Browser tests on the build. Run `npx playwright install chromium` once first |
+| `npm run verify` | All of the above, plus the linter |
 
-The free-form manual Q&A uses Claude when the site is opened as a Claude artifact. Anywhere else it answers from the stored manual data in `js/data.js`.
+**To publish:** run `npm run verify`, commit everything including `index.html` and `assets/`, and push to `main`. **To undo a release:** `git revert` that commit and push.
+
+Edit only `src/`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/STATUS.md](docs/STATUS.md).
+
+The free-form manual Q&A uses Claude when the site is opened as a Claude artifact. Anywhere else it answers from the stored manual data in `src/data`.
 
 ## Notes
 
@@ -24,4 +36,4 @@ Fan project, not connected to Honda, Royal Enfield or Triumph. The 3D models are
 
 Studio lighting: `studio` HDRI from [pmndrs/assets](https://github.com/pmndrs/assets) (CC0). Sketchfab models and YouTube clips are shown in their own players and are not copied here.
 
-3D by [three.js](https://threejs.org) (MIT, licence in `js/vendor`).
+3D by [three.js](https://threejs.org) (MIT, licence in `src/assets`).
