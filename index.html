@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tanmay Durwasha</title>
+<meta name="claude:search" content="Personal website and portfolio of Tanmay Durwasha, an analyst who builds Salesforce and Marketing Cloud automations. Visitors ride a motorbike through his career in a scroll-driven 3D night scene, replay a real Formula 1 race, open project cards, and explore tonight's live star map. Dark space theme with red and pink.">
 <meta name="description" content="Tanmay Durwasha: analyst at ProcDNA, builds Salesforce and Marketing Cloud automations, three-time national-level debater, rider and stargazer.">
 <meta name="theme-color" content="#06050c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%239e1b22'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='28' fill='%23fff'%3ETD%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Tanmay Durwasha">
-<meta property="og:description" content="Analyst by day, debater, rider. Hover over my face and see what happens.">
+<meta property="og:description" content="Analyst by day, debater, rider. Put the helmet on and go for a ride.">
 <meta property="og:url" content="https://tanmayd02.github.io/">
 <meta property="og:image" content="https://tanmayd02.github.io/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -132,7 +133,7 @@ nav .links a:hover::after{transform:scaleX(1);transform-origin:left}
 .recs{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-content:end}
 .recs i{height:22px;border-radius:6px;background:#fff;transition:background .4s}
 .recs i.miss{background:var(--coral)}
-.viz canvas#jrny{inset:40px 0 0 0;height:calc(100% - 40px)}
+.viz.race canvas{position:static}.viz canvas#jrny{inset:40px 0 0 0;height:calc(100% - 40px)}
 .legend{display:flex;gap:14px;font-size:13px;position:relative;z-index:1}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}
 /* stories */
@@ -323,24 +324,36 @@ button.chip{font:inherit;font-size:14px;font-weight:500;color:inherit;cursor:poi
 :root{--spd:0}
 h2{font-variation-settings:"wdth" calc(80 + var(--spd) * 45);transform:skewX(calc(var(--spd) * -8deg));transform-origin:0 100%;transition:font-variation-settings .35s ease-out,transform .35s ease-out}
 @media(prefers-reduced-motion:reduce){h2{font-variation-settings:"wdth" 80;transform:none}.hero{background:var(--blue)}}
-/* the ride so far: GSAP pins it and scrolling drives the strip sideways; without GSAP it's a swipeable strip */
-.ride{background:#2a1712;color:#f6ebe6;overflow:hidden;position:relative}
-.ridePin{height:100svh;min-height:560px;display:flex;flex-direction:column;justify-content:center;padding:84px 0 40px;box-sizing:border-box}
-.rideH{padding:0 max(5vw,16px);margin-bottom:28px}
-.rideTrack{display:flex;gap:min(6vw,60px);padding:0 max(5vw,16px);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;will-change:transform}
-.rideTrack::-webkit-scrollbar{display:none}
-.ride.gs .rideTrack{overflow:visible;scroll-snap-type:none}
-.stop{flex:none;width:min(78vw,460px);scroll-snap-align:start;position:relative;padding-top:clamp(70px,12vw,140px)}
-.stop .yr{position:absolute;top:0;left:-.04em;font:900 clamp(96px,18vw,220px)/.8 Archivo,sans-serif;font-variation-settings:"wdth" 70;color:transparent;-webkit-text-stroke:2px #ff8fa3;opacity:.55;pointer-events:none}
-.stop h3{font-size:clamp(26px,4vw,40px);font-variation-settings:"wdth" 85;margin-bottom:10px;position:relative}
-.stop p{font-size:clamp(16px,1.6vw,19px);line-height:1.5;color:#e3cfc7;max-width:38ch;position:relative}
-.stop.end{width:min(60vw,320px);display:flex;align-items:flex-end}
-.stop.end p{font:800 22px Archivo,sans-serif;color:#ff8fa3}
+/* the ride so far: a 3D night ride; scrolling is the throttle. Without 3D or motion it is a plain list */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.road{position:relative;margin:34px max(5vw,16px) 0;height:4px;background:rgba(255,255,255,.18);border-radius:4px}
-.roadFill{position:absolute;left:0;top:0;bottom:0;width:100%;background:#ff8fa3;border-radius:4px;transform-origin:left;transform:scaleX(0)}
-.rideBike{position:absolute;bottom:2px;left:0;width:56px;height:36px;transform:translateX(-10px)}
-@media(max-width:600px){.ridePin{padding-top:76px}.rideH{margin-bottom:18px}}
+.ride{position:relative;color:#f1ecf4}
+.ridePin{padding:clamp(48px,7vw,110px) max(5vw,16px)}
+.rideTrack{display:grid;gap:28px;margin-top:28px;max-width:640px}
+.stop .yr{display:block;font:900 44px/1 Archivo,sans-serif;font-variation-settings:"wdth" 80;color:#ff8fa3}
+.stop h3{font-size:26px;margin:6px 0 6px}
+.stop p{margin:0;color:#d5cbdc;max-width:44ch}
+.ride canvas,.rideUI{display:none}
+.ride.d3{height:820vh}
+.ride.d3 .ridePin{position:sticky;top:0;height:100svh;min-height:520px;padding:0;overflow:hidden;background:#0a0612}
+.ride.d3 canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;opacity:0;transition:opacity 1s}
+.ride.d3.live canvas{opacity:1}
+.ride.d3 .ridePin::before{content:"";position:absolute;z-index:1;inset:0 0 auto;height:52%;background:radial-gradient(75% 100% at 0 0,#06050ce6,#06050c99 45%,transparent),linear-gradient(#06050ccc,transparent 45%);pointer-events:none}
+.ride.d3 .rideH{position:absolute;z-index:2;left:max(5vw,16px);top:84px;transition:opacity .5s}
+.ride.d3.moving .rideH{opacity:0}
+.ride.d3 .rideTrack{position:absolute;z-index:2;left:max(5vw,16px);right:max(5vw,16px);top:84px;margin:0;display:block;max-width:none;pointer-events:none}
+.ride.d3 .stop{position:absolute;left:0;top:0;width:min(100%,430px);opacity:0;transform:translateY(18px);transition:opacity .4s,transform .5s cubic-bezier(.2,.8,.2,1)}
+.ride.d3 .stop.show{opacity:1;transform:none}
+.ride.d3 .stop p{text-shadow:0 1px 10px #06050c}
+.ride.d3 .rideUI{display:flex;position:absolute;z-index:2;left:max(5vw,16px);bottom:28px;gap:14px;align-items:center;font-size:14px;color:#d5cbdc}
+.ride.d3 .rideUI p{margin:0;max-width:30ch;text-shadow:0 1px 8px #06050c;transition:opacity .4s}
+.ride.d3.moving .rideUI p{opacity:0}
+.ride.d3 .stop.end p{font:800 clamp(26px,4vw,40px)/1.1 Archivo,sans-serif;color:#fff}
+.goBtn{flex:none;min-height:52px;min-width:124px;padding:0 22px;border-radius:99px;border:0;background:#ff8fa3;color:#2a1712;font-weight:700}
+.goBtn[aria-pressed=true]{background:#fff}
+.rideBar{position:absolute;z-index:2;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.14)}
+.rideBar i{display:block;height:100%;background:#ff8fa3;transform:scaleX(0);transform-origin:left}
+.ride:not(.d3) .rideBar{display:none}
+@media(max-width:600px){.ride.d3 .rideUI p{display:none}.ride.d3 .rideH,.ride.d3 .rideTrack{top:76px}.ride.d3 .stop p{font-size:15px;line-height:1.45}.ride.d3 .stop .yr{font-size:34px}.ride.d3 .stop h3{font-size:22px;margin:2px 0 4px}}
 /* number tickers */
 .fact b{font-variant-numeric:tabular-nums}
 /* tonight's sky */
@@ -363,7 +376,7 @@ h2{font-variation-settings:"wdth" calc(80 + var(--spd) * 45);transform:skewX(cal
 body{background:#06050c}
 #stars{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 nav{background:#06050c;border-bottom:1px solid rgba(255,143,163,.32);box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.hero,.resume,.off,.stories,.contact,footer,.ride,.sky,#projects,.band{background:transparent}
+.hero,.resume,.off,.stories,.contact,footer,.sky,#projects,.band{background:transparent}
 .hero{overflow:hidden;isolation:isolate;background:radial-gradient(55% 45% at 78% 18%,rgba(142,22,32,calc(.22 + var(--rev) * .45)),transparent 70%),radial-gradient(45% 40% at 10% 60%,rgba(108,58,150,.22),transparent 70%)}
 .hero>*{position:relative;z-index:1}
 .planet{position:absolute!important;z-index:0!important;top:clamp(56px,7vw,90px);right:max(-8vw,-120px);width:clamp(230px,38vw,560px);aspect-ratio:1;border-radius:50%;pointer-events:none;
@@ -379,7 +392,6 @@ nav{background:#06050c;border-bottom:1px solid rgba(255,143,163,.32);box-shadow:
 .ill{background:#1a0f1c;border:1px solid var(--line)}
 .contact{background:radial-gradient(60% 70% at 85% 30%,rgba(142,22,32,.35),transparent 70%)}
 footer{border-top:1px solid var(--line)}
-.ride{background:radial-gradient(70% 60% at 20% 30%,rgba(108,58,150,.18),transparent 70%)}
 .skyBox{background:radial-gradient(120% 90% at 50% 100%,#3a1420 0,#140a16 45%,#06050c 100%)}
 .loader{background:#06050c}
 .loader::before{content:"";position:absolute;inset:0;background:radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 40% 70%,#ffd9e0,transparent),radial-gradient(1px 1px at 85% 60%,#fff,transparent),radial-gradient(1px 1px at 10% 85%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 45%,#fff,transparent);opacity:.8}
@@ -390,7 +402,46 @@ footer{border-top:1px solid var(--line)}
 .viewer,.recap{background:rgba(6,5,12,.9)}
 .chip.sk:hover:not(.on){background:rgba(255,143,163,.2);color:var(--ink)}
 .filters .tab[aria-pressed=true]{background:var(--ink);color:#06050c}
-.tlBike,.rideBike{display:none!important}
+.tlBike{display:none!important}
+/* project panels: dark instrument screens; rebel red marks the action, pink marks the one thing to look at */
+.viz{background:#120d1a;border:1px solid var(--line)}
+.viz .tab{background:rgba(255,255,255,.08);color:#d5cbdc}
+.viz .tab[aria-pressed=true]{background:#f1ecf4;color:#120d1a}
+.viz #convBtn,.viz #cleanBtn{background:#b01a26;color:#fff}
+.viz .kpis{color:#a99fb4;opacity:1}.viz .kpis b{color:#fff}
+.viz .bars i{background:#3c3249}.viz .bars i:last-child{background:var(--coral)}.viz .bars i:hover{background:#6a5b7d}
+.viz .leads i{background:#2b2336}.viz .leads i.ok{background:#cdbfdb}.viz .leads i.bad{background:var(--coral)}
+.viz .recs i{background:#3c3249}.viz .recs i.miss{background:var(--coral)}
+.viz .legend{color:#d5cbdc}
+@media(max-width:600px){.viz .legend{font-size:12px;gap:12px;white-space:nowrap}}
+/* F1iQ: a real race on the real track */
+.viz.race{height:auto;padding:0;background:#0d0a16;border:1px solid var(--line);gap:0}
+.raceTop{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:14px 16px 0;font-size:14px;color:#d5cbdc}
+.raceTop b{font:800 20px Archivo,sans-serif;color:#fff;white-space:nowrap}
+.raceMid{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px;padding:6px 16px 0}
+.viz.race canvas{position:static;inset:auto;width:100%;height:270px}
+.order{list-style:none;margin:0;padding:8px 0 0;font:700 14px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.order li{display:flex;gap:8px;align-items:center;height:26px;margin:0}
+.order li span{width:16px;color:#a99fb4;text-align:right}
+.order li i{width:4px;height:16px;border-radius:2px;background:var(--c)}
+.raceCtl{display:flex;gap:8px;padding:6px 16px 14px;flex-wrap:wrap}
+.raceCtl .tab{min-height:44px}
+.btns.pl{margin-top:16px}
+@media(max-width:600px){.raceMid{grid-template-columns:minmax(0,1fr);padding-inline:10px}.viz.race canvas{height:172px}.order{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 6px}}
+/* phones: projects and hobbies become swipeable cards */
+.swNav{display:none}
+@media(max-width:900px){
+.hstage{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px!important;margin-inline:calc(-1*max(5vw,16px));padding-inline:max(5vw,16px);scroll-padding-inline:max(5vw,16px);scrollbar-width:none;align-items:stretch}
+.hstage::-webkit-scrollbar{display:none}
+.hstage>*{flex:0 0 min(88%,460px);scroll-snap-align:start}
+.hidx{gap:14px}
+.swNav{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--soft)}
+.swNav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:18px}
+.swNav span{order:3}
+.proj{padding:18px}
+}
+/* phones: the sound switch only shows on the ride, so nothing sits on top of the text */
+@media(max-width:600px){.viz canvas#ids{inset:108px 0 0 0;height:calc(100% - 108px)}html:not(.onRide) .snd{opacity:0;pointer-events:none}}
 </style>
 </head>
 <body>
@@ -444,9 +495,11 @@ footer{border-top:1px solid var(--line)}
 
 <section class="ride" id="ride" aria-label="The ride so far, 2021 to 2026">
   <div class="ridePin">
+    <canvas id="rideCv" aria-hidden="true"></canvas>
     <h2 class="rideH">The ride so far</h2>
     <div class="rideTrack" id="rideTrack"><article class="stop"><span class="yr" aria-hidden="true">2021</span><h3><span class="vh">2021: </span>Kick-off</h3><p>Started a B.Tech in Computer Science at DIT University.</p></article><article class="stop"><span class="yr" aria-hidden="true">2023</span><h3><span class="vh">2023: </span>Found my voice</h3><p>Took on the Debating Society: HR manager, then anchoring head. Three national-level rounds along the way.</p></article><article class="stop"><span class="yr" aria-hidden="true">2024</span><h3><span class="vh">2024: </span>First podium</h3><p>Interned at Cubical Green running pitch decks and hiring, and took first prize at HACKON, DTU.</p></article><article class="stop"><span class="yr" aria-hidden="true">2025</span><h3><span class="vh">2025: </span>Into the paddock</h3><p>Graduated with an 8.06 CGPA and joined ProcDNA as an analyst in July.</p></article><article class="stop"><span class="yr" aria-hidden="true">2026</span><h3><span class="vh">2026: </span>New gear</h3><p>Three certifications: Databricks Data Engineer, Databricks Generative AI Engineer and Microsoft Fabric Analytics Engineer.</p></article><div class="stop end"><p>Next stop: still riding.</p></div></div>
-    <div class="road" aria-hidden="true"><div class="roadFill" id="roadFill"></div><svg class="rideBike" id="rideBike" viewBox="0 0 64 40"><circle cx="13" cy="30" r="9" fill="none" stroke="#fff" stroke-width="4"/><circle cx="51" cy="30" r="9" fill="none" stroke="#fff" stroke-width="4"/><path d="M13 30 L24 18 L42 18 L51 30" fill="none" stroke="#fff" stroke-width="3"/><path d="M22 18 Q26 8 38 10 L44 18Z" fill="#ff8fa3"/><path d="M42 12 L48 5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="5" r="5" fill="#ffd84a"/></svg></div>
+    <div class="rideUI"><button class="goBtn" id="goBtn" type="button" aria-pressed="false">Start riding</button><p>Scroll or press start. Move sideways to steer. The stars are tonight's real sky.</p></div>
+    <div class="rideBar" aria-hidden="true"><i id="rideFill"></i></div>
   </div>
 </section>
 <section class="band resume" id="resume">
@@ -496,18 +549,30 @@ footer{border-top:1px solid var(--line)}
 <section class="band" id="projects">
   <div class="wrap">
     <h2>Projects</h2>
-    <p class="lead r">Three from work, three from my own time. Hover a name to open it, and poke the toy on each one.</p>
+    <p class="lead r">My Formula 1 site, then three from work and two more of my own. Every card has something to play with.</p>
     <div class="hidx">
     <ol class="hlist" id="plist" data-cur="Open">
-      <li><button type="button" class="on"><span class="t">Bulk lead conversion</span><small>Apex · Flow</small></button></li>
+      <li><button type="button" class="on"><span class="t">F1iQ</span><small>Live site · Python</small></button></li>
+      <li><button type="button"><span class="t">Bulk lead conversion</span><small>Apex · Flow</small></button></li>
       <li><button type="button"><span class="t">Applicant journeys</span><small>Marketing Cloud</small></button></li>
       <li><button type="button"><span class="t">Big pharma data steward</span><small>Veeva CRM</small></button></li>
       <li><button type="button"><span class="t">Pharma analytics</span><small>Power BI</small></button></li>
       <li><button type="button"><span class="t">Intrusion detection</span><small>Python · ML</small></button></li>
-      <li><button type="button"><span class="t">F1iQ</span><small>FastF1 · iOS</small></button></li>
     </ol>
     <div class="hstage" id="pstage">
-      <article class="proj tilt on">
+      <article class="proj on">
+        <div class="viz race">
+          <div class="raceTop"><span>Abu Dhabi, 6 Dec 2026</span><b id="raceLap">Lap 1</b></div>
+          <div class="raceMid"><canvas id="raceCv" role="img" aria-label="Every car's real position in the opening laps of the 2026 Abu Dhabi Grand Prix"></canvas><ol class="order" id="order"></ol></div>
+          <div class="raceCtl"><button class="tab" id="racePlay" type="button" aria-pressed="false">Pause</button><button class="tab" id="raceAgain" type="button" aria-pressed="false">Back to lights out</button></div>
+        </div>
+        <h3 style="margin-top:18px">F1iQ</h3>
+        <div class="tags"><span class="chip">Python</span><span class="chip">Pandas</span><span class="chip">JavaScript</span><span class="chip">Three.js</span></div>
+        <p>My Formula 1 site: race data, 3D replays and browser games in one place. The race above is real data from its pipeline, 22 cars and all.</p>
+        <ul><li>A Python pipeline cleans raw timing data in bronze, silver and gold layers, and the site refreshes itself every day.</li><li>Lap-by-lap data for 2025 and 2026, with results back to 1950.</li><li>Watch a race in 3D, test a pit strategy, or race the field yourself.</li></ul>
+        <div class="btns pl"><a class="btn fill mag" href="https://tanmayd02.github.io/F1iQ/" target="_blank" rel="noopener">Open F1iQ ↗</a><a class="btn mag" href="https://github.com/Tanmayd02/F1iQ" target="_blank" rel="noopener">Code ↗</a></div>
+      </article>
+      <article class="proj tilt">
         <div class="viz">
           <div class="tabs"><button class="tab" aria-pressed="true" id="convBtn" type="button">Convert 100 leads</button></div>
           <div class="kpis"><div><b id="convOk">0</b>Converted</div><div><b id="convBad">0</b>Flagged, batch carries on</div></div>
@@ -564,16 +629,6 @@ footer{border-top:1px solid var(--line)}
         <ul><li>Built a home lab in VMware: a Kali Linux attacker hitting a Windows victim with nmap port scans and hping3 DoS floods, captured with CICFlowMeter.</li><li>Mixed our own captures with CICIDS2017, then cleaned, balanced and scaled about 80 flow features.</li><li>Raced six models. LightGBM topped accuracy at 99.987%, but a plain decision tree scored 99.984% in 10 seconds, so speed won for real-time use.</li></ul>
         <p class="note">Tap a model to see its real score and training time. The moving dots are just for fun.</p>
       </article>
-      <article class="proj tilt">
-        <div class="viz">
-          <div class="legend"><span style="--c:var(--coral)">Fastest sector</span><span style="--c:#fff">Car on track</span></div>
-          <div class="track2"><svg viewBox="0 0 400 150" aria-hidden="true"><path id="lap" d="M40 110 C20 60 60 20 120 30 L250 25 C300 22 330 40 320 70 C312 92 270 80 250 100 C230 122 280 130 340 118 C380 110 385 135 350 140 L80 140 C55 140 48 128 40 110Z" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="10" stroke-linejoin="round"/><path d="M120 30 L250 25" stroke="#ff8fa3" stroke-width="10" stroke-linecap="round" fill="none"/><circle id="car" r="7" fill="#fff"/></svg></div>
-        </div>
-        <h3 style="margin-top:18px">F1iQ</h3>
-        <div class="tags"><span class="chip">Python</span><span class="chip">FastF1</span><span class="chip">iOS</span></div>
-        <p>A personal Formula 1 data project: an iOS app that pulls race data through the FastF1 API, built as the end goal of a two-month roadmap across Python, data engineering, APIs and GenAI.</p>
-        <p><a class="btn mag" href="https://github.com/Tanmayd02/F1iQ" target="_blank" rel="noopener">View on GitHub ↗</a></p>
-      </article>
     </div>
     </div>
   </div>
@@ -582,7 +637,7 @@ footer{border-top:1px solid var(--line)}
 <section class="band off" id="off">
   <div class="wrap">
     <h2>Off the clock</h2>
-    <p class="lead r">What I'm into when the laptop closes. Hover a word.</p>
+    <p class="lead r">What I'm into when the laptop closes.</p>
     <div class="hidx">
     <ol class="hlist" id="olist" data-cur="Look">
       <li><button type="button" class="on"><span class="t">Riding</span><small>Two wheels</small></button></li>
@@ -690,6 +745,7 @@ footer{border-top:1px solid var(--line)}
 <script>
 {
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(matchMedia('(hover:none)').matches)document.querySelectorAll('figcaption').forEach(f=>{f.textContent==='Hover or drag to put the lid on'&&(f.textContent='Drag to put the lid on');f.textContent==='Hover to see the other side'&&(f.textContent='Drag to see the other side')});
 const $=s=>document.querySelector(s);
 /* visibility flags so loops and CSS animations rest while off screen */
 const seen=el=>{const o={on:true};if(el)new IntersectionObserver(e=>{o.on=e[0].isIntersecting;el.classList.toggle('offscr',!o.on)},{rootMargin:'120px'}).observe(el);return o};
@@ -853,10 +909,10 @@ const vIds=seen(ic);
 function iloop(){if(!vIds.on){requestAnimationFrame(iloop);return}
   ix.clearRect(0,0,IW,IH);const gate=IW*.55;
   ix.strokeStyle='rgba(255,255,255,.35)';ix.setLineDash([4,6]);ix.beginPath();ix.moveTo(gate,8);ix.lineTo(gate,IH-8);ix.stroke();ix.setLineDash([]);
-  ix.fillStyle='rgba(255,255,255,.75)';ix.font='600 12px Inter,sans-serif';const mm=MS[model];ix.textAlign='right';ix.font='800 20px Archivo,sans-serif';ix.fillText(mm[1],IW-10,26);ix.font='600 12px Inter,sans-serif';ix.fillText(mm[0]+' · '+mm[2]+'s to train',IW-10,44);ix.textAlign='left';
+  ix.fillStyle='rgba(255,255,255,.75)';ix.font='600 12px Inter,sans-serif';const mm=MS[model];ix.textAlign='right';const ly=IW<420?IH-26:26;ix.font='800 20px Archivo,sans-serif';ix.fillText(mm[1],IW-10,ly);ix.font='600 12px Inter,sans-serif';ix.fillText(mm[0]+' · '+mm[2]+'s to train',IW-10,ly+18);ix.textAlign='left';
   for(const p of pk){
     if(!reduce)p.x+=p.s*(0.6+12/MS[model][2]);if(p.x>IW+10){p.x=-10;p.y=Math.random();p.bad=Math.random()<.2}
-    const past=p.x>gate,y=12+p.y*(IH-24)+(past&&p.bad?Math.sin(p.x/14)*4:0);
+    const past=p.x>gate,y=12+p.y*(IH-(IW<420?72:24))+(past&&p.bad?Math.sin(p.x/14)*4:0);
     ix.fillStyle=past&&p.bad?'#ff8fa3':'#ffffff';ix.globalAlpha=past?1:.6;
     ix.beginPath();ix.arc(p.x,y,past&&p.bad?5:3.4,0,6.283);ix.fill();
   }
@@ -883,12 +939,13 @@ const S=[
     {k:'Capstone',img:'img/story/capstone.svg',t:'Can a model tell normal traffic from an attack?'},
     {k:'The lab',t:'A Kali Linux attacker, a Windows victim, nmap and hping3. We made our own attacks.'},
     {k:'Six contenders',t:'Logistic regression, KNN, decision tree, random forest, XGBoost and LightGBM.'},
-    {k:'What I learned',t:'LightGBM won on accuracy. A plain decision tree was 99.984% as good in a tenth of the time. Speed matters.'}]},
+    {k:'What I learned',t:'LightGBM won on accuracy with 99.987%. A plain decision tree hit 99.984% in about an eighth of the time. Speed matters.'}]},
   {n:'04',t:'Year one at ProcDNA',sub:'Since July 2025',img:'img/story/procdna.svg',bg:'linear-gradient(160deg,#6b3f2a,#2f1a12)',slides:[
     {k:'July 2025',img:'img/story/procdna.svg',t:'Walked in as a trainee analyst.'},
     {k:'Apex, Marketing Cloud, Veeva',t:'Salesforce automations, email journeys, and keeping a big pharma company\'s CRM data honest.'},
     {k:'Three certifications',img:'img/story/certs.svg',t:'Two from Databricks, one from Microsoft Fabric.'},
     {k:'Next',t:'What I want to build in the coming year.',ph:1}]}];
+S.forEach(s=>s.slides=s.slides.filter(p=>!p.ph)); // slides marked ph:1 are still waiting for the real story, so visitors don't see them
 const covers=$('#covers');
 covers.innerHTML=S.map((s,i)=>`<button class="cover" data-cur="Play" style="background:${s.bg}" data-i="${i}">${s.img?`<img src="${s.img}" alt="">`:''}<svg viewBox="0 0 240 373" preserveAspectRatio="none" aria-hidden="true">${Array.from({length:7},(_,j)=>`<circle cx="${200-j*12}" cy="${60+j*40}" r="${90-j*9}" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>`).join('')}</svg><span class="n">${s.n}</span><span><h3>${s.t}</h3><small>${s.sub}</small></span></button>`).join('');
 const viewer=$('#viewer'),card=$('#card'),sb=$('#sbars');let si=0,sl=0,t0=0,paused=false,elapsed=0,raf=0;const DUR=5000;
@@ -975,10 +1032,28 @@ function tickW(){const d=new Date(),h=d.getHours()%12,m=d.getMinutes(),sec=d.get
   $('#hh').setAttribute('transform',`rotate(${h*30+m/2} 200 150)`);$('#mh').setAttribute('transform',`rotate(${m*6+sec/10} 200 150)`);$('#sh').setAttribute('transform',`rotate(${sec*6} 200 150)`);
   $('#wtime').textContent=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}
 tickW();setInterval(tickW,1000);
-/* F1 lap */
-const lap=$('#lap'),car=$('#car'),LL=lap.getTotalLength();let lp=0;
-const vLap=seen(lap.closest('svg'));
-(function run(){if(!vLap.on){requestAnimationFrame(run);return}lp=(lp+(reduce?0:2.2))%LL;const pt=lap.getPointAtLength(lp);car.setAttribute('cx',pt.x);car.setAttribute('cy',pt.y);requestAnimationFrame(run)})();
+/* F1iQ: replay of a real race */
+{
+const cv=$('#raceCv'),x=cv.getContext('2d'),ol=$('#order'),lapEl=$('#raceLap'),pb=$('#racePlay'),SPEED=5,TURN=(280*Math.PI/180);
+let D=null,W=0,H=0,k=1,ox=0,oy=0,tm=0,play=!reduce,last=0,ordAt=-1,key='';
+const vis=seen(cv),ca=Math.cos(TURN),sa=Math.sin(TURN),rot=(a,b)=>[a*ca-b*sa,-(a*sa+b*ca)],P=(a,b)=>{const q=rot(a,b);return[q[0]*k+ox,q[1]*k+oy]};
+const label=()=>{pb.textContent=play?'Pause':'Play';pb.setAttribute('aria-pressed',play)};label();
+pb.addEventListener('click',()=>{play=!play;label()});$('#raceAgain').addEventListener('click',()=>{tm=0;ordAt=-1;play=true;label()});
+function fit(){W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);if(!D)return;const q=D.TRACK.map(p=>rot(...p)),X=q.map(p=>p[0]),Y=q.map(p=>p[1]),a=Math.min(...X),b=Math.max(...X),c=Math.min(...Y),d=Math.max(...Y);k=Math.min((W-20)/(b-a),(H-20)/(d-c));ox=W/2-(a+b)/2*k;oy=H/2-(c+d)/2*k}
+const cr=(a,b,c,d,u)=>b+.5*u*(c-a+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a)));
+function draw(){x.clearRect(0,0,W,H);if(!D)return;x.lineJoin='round';x.beginPath();D.TRACK.forEach((p,i)=>{const q=P(...p);i?x.lineTo(...q):x.moveTo(...q)});x.closePath();x.strokeStyle='rgba(255,255,255,.2)';x.lineWidth=9;x.stroke();x.strokeStyle='#0d0a16';x.lineWidth=5;x.stroke();
+  const n=D.LEN,i=Math.min(n-1,Math.floor(tm)),u=tm-i,g=(a,j)=>a[Math.max(0,Math.min(n,j))],r=W<330?3.6:4.6;let lead=null;
+  if(Math.floor(tm)!==ordAt){ordAt=Math.floor(tm);const h=Math.min(D.CARS[0].p.length-1,Math.round(tm/2)),o=[...D.CARS].sort((a,b)=>b.p[h]-a.p[h]);D.lead=o[0];D.top=new Set(o.slice(0,3));lapEl.textContent='Lap '+Math.max(1,Math.floor(o[0].p[h]/1000)+1);const s=o.slice(0,9).map(c=>c.n).join();if(s!==key){key=s;ol.innerHTML=o.slice(0,9).map((c,j)=>`<li><span>${j+1}</span><i style="--c:${c.c}"></i>${c.n}</li>`).join('')}}
+  for(const c of D.CARS){const q=P(cr(g(c.x,i-1),g(c.x,i),g(c.x,i+1),g(c.x,i+2),u),cr(g(c.y,i-1),g(c.y,i),g(c.y,i+1),g(c.y,i+2),u));c.q=q;x.beginPath();x.arc(q[0],q[1],c===D.lead?r+1.6:r,0,6.283);x.fillStyle=c.c;x.fill();if(c===D.lead){x.strokeStyle='#fff';x.lineWidth=2;x.stroke()}}
+  const q=D.lead.q;x.font='800 13px Archivo,sans-serif';x.fillStyle='#fff';x.textAlign=q[0]>W-50?'right':'left';x.fillText(D.lead.n,q[0]+(q[0]>W-50?-11:11),q[1]-8)}
+const ro=new ResizeObserver(()=>{fit();draw()});ro.observe(cv);
+const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;io.disconnect();import('./js/race.js').then(m=>{const un=a=>{let s=0;return a.map(v=>s+=v)};D={TRACK:m.TRACK,LEN:m.LEN,CARS:m.CARS.map(([n,c,a,b,p])=>({n,c,x:un(a),y:un(b),p}))};fit();draw()}).catch(()=>{lapEl.textContent='Replay could not load'})},{rootMargin:'600px'});io.observe(cv);
+(function run(now){requestAnimationFrame(run);const dt=Math.min(.1,((now||0)-last)/1000);last=now||0;if(!vis.on||!D||!play)return;tm+=dt*SPEED;if(tm>=D.LEN-1){tm=0;ordAt=-1}draw()})();
+}
+/* phones: previous and next for the swipeable cards */
+for(const st of [$('#pstage'),$('#ostage')]){const n=document.createElement('div');n.className='swNav';n.innerHTML='<span></span><button type="button" aria-label="Previous card">←</button><button type="button" aria-label="Next card">→</button>';st.after(n);const [p,q]=n.querySelectorAll('button'),lb=n.querySelector('span'),ks=[...st.children];
+  const at=()=>{const m=st.scrollWidth-st.clientWidth;if(st.scrollLeft>=m-4&&m>0)return ks.length-1;let b=0;ks.forEach((c,i)=>{if(c.offsetLeft-st.offsetLeft-30<=st.scrollLeft)b=i});return b},upd=()=>lb.textContent=(at()+1)+' of '+ks.length,go=d=>{const c=ks[Math.max(0,Math.min(ks.length-1,at()+d))];st.scrollTo({left:c.offsetLeft-ks[0].offsetLeft,behavior:reduce?'auto':'smooth'})};
+  p.addEventListener('click',()=>go(-1));q.addEventListener('click',()=>go(1));st.addEventListener('scroll',upd,{passive:true});upd()}
 /* copy email */
 $('#copy').addEventListener('click',async()=>{const b=$('#copy');try{await navigator.clipboard.writeText($('#mail').textContent);b.textContent='Copied'}catch(_){b.textContent='Select it above'}setTimeout(()=>b.textContent='Copy email',1800)});
 
@@ -1082,19 +1157,28 @@ $('#rsave').addEventListener('click',save);
 $('#rshare').addEventListener('click',async()=>{const b=await blob(),f=new File([b],'my-lap.png',{type:'image/png'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My lap',text:'My lap on tanmayd02.github.io',url:location.origin})}else if(navigator.share){await navigator.share({title:'My lap',url:location.origin})}else save()}catch(_){}});
 }
-/* ===== GSAP: pin the ride and drive it with scroll ===== */
+/* ===== the ride so far: scroll drives a 3D night ride (js/nightride.js) ===== */
 {
-const sec=$('#ride'),track=$('#rideTrack'),fill=$('#roadFill'),bike=$('#rideBike');
-const prog=k=>{fill.style.transform=`scaleX(${k})`;bike.style.transform=`translateX(${(k*($('.road').clientWidth-46))-10}px)`};
-track.addEventListener('scroll',()=>{if(!sec.classList.contains('gs'))prog(track.scrollLeft/Math.max(1,track.scrollWidth-track.clientWidth))},{passive:true});
-if(!reduce)import('./js/gsap-st.js').then(({gsap,ScrollTrigger})=>{
-  sec.classList.add('gs');track.scrollLeft=0;
-  const dist=()=>Math.max(0,track.scrollWidth-innerWidth+parseFloat(getComputedStyle(track).paddingLeft));
-  gsap.to(track,{x:()=>-dist(),ease:'none',scrollTrigger:{trigger:sec,start:'top top',end:()=>'+='+dist(),pin:true,scrub:.6,invalidateOnRefresh:true,anticipatePin:1,onUpdate:st=>prog(st.progress)}});
-  gsap.utils.toArray('.stop .yr').forEach(y=>gsap.fromTo(y,{xPercent:12},{xPercent:-12,ease:'none',scrollTrigger:{trigger:sec,start:'top top',end:()=>'+='+dist(),scrub:true}}));
-  addEventListener('load',()=>ScrollTrigger.refresh());
-}).catch(()=>{});
-}
+const sec=$('#ride'),cv=$('#rideCv'),btn=$('#goBtn'),fill=$('#rideFill'),stops=[...document.querySelectorAll('#rideTrack .stop')],root=document.documentElement;
+const gl=(()=>{try{const c=document.createElement('canvas'),g=c.getContext('webgl2');if(!g)return false;const l=g.getExtension('WEBGL_lose_context');l&&l.loseContext();return true}catch(_){return false}})();
+if(gl&&!reduce){sec.classList.add('d3');
+  let R=null,at=[.12,.29,.46,.64,.81],k=0,vis=false,riding=false,sp=0,pos=0,raf=0,lastT=0;
+  const labels=[['2021','Kick-off','DIT University, Dehradun'],['2023','Found my voice','Debating Society'],['2024','First podium','HACKON, DTU'],['2025','Into the paddock','ProcDNA'],['2026','New gear','Three certifications']];
+  const upd=()=>{const b=sec.getBoundingClientRect(),h=b.height-innerHeight;k=Math.max(0,Math.min(1,-b.top/h));fill.style.transform=`scaleX(${k})`;let a=-1;at.forEach((p,i)=>{if(k>p+.008&&k<(at[i+1]||1)-.022)a=i});/* the sign announces the year, the caption follows once you've passed it */if(k>.955)a=5;stops.forEach((s,i)=>s.classList.toggle('show',i===a));sec.classList.toggle('moving',k>.03);root.classList.toggle('onRide',b.top<innerHeight*.4&&b.bottom>innerHeight*.6);if(R)R.set(k)};
+  addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();
+  const load=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;load.disconnect();Promise.all([import('./js/nightride.js'),document.fonts?Promise.race([document.fonts.load('900 40px Archivo'),new Promise(r=>setTimeout(r,1500))]):0]).then(([m])=>{at=m.stopAt;R=window.__ride=m.start({canvas:cv,labels});upd();R.jump(k);R.run(vis);sec.classList.add('live')}).catch(e=>{console.warn('Night ride fell back to the list',e);sec.classList.remove('d3','moving');root.classList.remove('onRide')})},{rootMargin:'1400px'});load.observe(sec);
+  const show=new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(R)R.run(vis);if(!vis)stop()});show.observe(sec);
+  const stop=()=>{if(!riding)return;riding=false;btn.setAttribute('aria-pressed',false);btn.textContent=k>.97?'Ride again':'Keep riding'};
+  const go=now=>{if(!riding)return;const dt=Math.min(.05,(now-lastT)/1000);lastT=now;const end=sec.offsetTop+sec.offsetHeight-innerHeight;sp+=(((k>.93?.35:1)*(end-sec.offsetTop)/34)-sp)*(1-Math.exp(-dt*1.4));pos=Math.min(end,pos+sp*dt);scrollTo({top:pos,behavior:'instant'});if(pos>=end-1){stop();return}raf=requestAnimationFrame(go)};
+  btn.addEventListener('click',()=>{if(riding){stop();return}pos=scrollY;if(k>.97){pos=sec.offsetTop;scrollTo({top:pos,behavior:'instant'})}pos=Math.max(pos,sec.offsetTop);riding=true;sp=0;lastT=performance.now();btn.setAttribute('aria-pressed',true);btn.textContent='Stop';raf=requestAnimationFrame(go)});
+  addEventListener('wheel',stop,{passive:true});
+  document.addEventListener('click',e=>{if(e.target.closest('a[href^="#"],#gauge'))stop()},true);
+  let x0=null,y0=0,s0=0,cur=0;const steer=v=>{cur=v;if(R)R.steer(v)};
+  cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')steer(e.clientX/innerWidth*2-1)});
+  cv.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;s0=cur},{passive:true});
+  cv.addEventListener('touchmove',e=>{const t=e.touches[0];if(Math.abs(t.clientY-y0)>14&&Math.abs(t.clientY-y0)>Math.abs(t.clientX-x0))stop();steer(Math.max(-1,Math.min(1,s0+(t.clientX-x0)/innerWidth*3)))},{passive:true});
+  addEventListener('keydown',e=>{if(!vis||!root.classList.contains('onRide')||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowLeft')steer(Math.max(-1,cur-.35));if(e.key==='ArrowRight')steer(Math.min(1,cur+.35));if(e.key==='Escape')stop()});
+}}
 /* ===== tonight's sky: real stars over India, drag to look around ===== */
 {
 const c=$('#skyc'),box=c.parentElement,x=c.getContext('2d'),tip=$('#skyTip'),T=$('#skyT'),when=$('#skyWhen'),play=$('#skyPlay');
