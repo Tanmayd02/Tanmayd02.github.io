@@ -148,7 +148,7 @@ def guards(b):
     x, y = G.R[0], G.R[1]
     r(solidify([[(x + math.cos(t) * (346 - 14 * abs(q) ** 3), y + math.sin(t) * (346 - 14 * abs(q) ** 3), q * 76) for q in w] for t in a], 3, True), 'plastic')
     # number plate and what carries it
-    r(bar([(-1022, 566, 0), (-1048, 540, 0), (-1062, 500, 0)], [70, 60, 50], [10, 10, 10], 4), 'plastic')
+    r(bar([(-1022, 566, 0), (-1048, 540, 0), (-1062, 500, 0)], [10, 10, 10], [70, 60, 50], 4), 'plastic')
     r(box(4, 128, 210, (0, 0, 0), 1.5).rot('z', -9).move(-1078, 452, 0), 'glossblack')
     r(box(4, 24, 84, (0, 0, 0), 1.5).rot('z', -9).move(-1070, 524, 0), 'red_plain')
     for s in (1, -1):
@@ -158,7 +158,7 @@ def guards(b):
     t(lathe([(0, 62), (20, 58), (36, 40), (45, 12), (47, -14), (47, -34)], 'x', 48, o), 'black')
     t(lathe([(46, -30), (48.5, -30), (49, -40), (47, -46), (43, -46), (43, -34)], 'x', 48, o, closed=True), 'chrome')
     t(clean(lathe([(43.5, 0), (40, 9), (28, 13), (0, 14)], 'x', 44)).scale(-1, 1, 1).move(o[0] - 42, o[1], 0), 'red')
-    t(bar([(-920, 716, 0), (-894, 700, 0)], [40, 60], [40, 20], 8), 'black')
+    t(bar([(-920, 716, 0), (-894, 700, 0)], [30, 20], [40, 60], 8), 'black')
     # pillion rail on both sides, joined behind the seat
     q = b.part('grab-rail')
     for s in (1, -1):

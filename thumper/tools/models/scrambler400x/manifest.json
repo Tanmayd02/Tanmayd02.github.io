@@ -1,0 +1,177 @@
+{
+  "id": "scrambler400x",
+  "displayName": "Triumph Scrambler 400 X",
+  "variant": "Matt Khaki Green and Fusion White",
+  "assetVersion": 1,
+  "format": "glb",
+  "units": "metres",
+  "coordinateSystem": {
+    "up": "+Y",
+    "forward": "+Z",
+    "right": "-X"
+  },
+  "paint": {
+    "paint": [
+      "mat.paint.tank"
+    ],
+    "panel": [
+      "mat.paint.panel"
+    ],
+    "guard": [
+      "mat.paint.guard"
+    ],
+    "accent": [
+      "mat.paint.accent"
+    ],
+    "rim": [
+      "mat.paint.rim"
+    ],
+    "caliper": [
+      "mat.paint.caliper"
+    ],
+    "seat": [
+      "mat.paint.seat"
+    ]
+  },
+  "factory": {
+    "panel": "#c4c2b8",
+    "guard": "#c4c2b8",
+    "accent": "#c4c2b8",
+    "seat": "#43291f"
+  },
+  "lights": {
+    "lamp": "mat.lamp",
+    "drl": "mat.drl",
+    "red": "mat.red",
+    "amber": "mat.amber"
+  },
+  "schematic": [
+    "piston",
+    "conrod",
+    "crankshaft",
+    "balancer",
+    "alternator",
+    "camshaft",
+    "valves",
+    "timing-chain",
+    "clutch-pack",
+    "gearbox-input",
+    "gearbox-output",
+    "shift-drum",
+    "oil-filter",
+    "front-sprocket",
+    "chain",
+    "air-filter",
+    "fuel-pump",
+    "battery",
+    "ecu",
+    "cush-drive"
+  ],
+  "mixed": [
+    "dials"
+  ],
+  "keep": [
+    "dial"
+  ],
+  "dial": {
+    "at": [
+      0.4902,
+      1.0532,
+      0
+    ],
+    "tilt": 41,
+    "r": 0.0452
+  },
+  "geometry": {
+    "crank": [
+      0.058,
+      0.399
+    ],
+    "pivot": [
+      -0.2,
+      0.44
+    ],
+    "clutch": [
+      -0.128,
+      -0.002
+    ],
+    "sprocket": [
+      -0.114,
+      0.439
+    ],
+    "tilt": 9,
+    "chain": 1,
+    "head": 0.095,
+    "grip": [
+      0.24,
+      1.135,
+      0.36
+    ],
+    "peg": [
+      -0.216,
+      0.33,
+      0.2
+    ],
+    "hip": [
+      -0.29,
+      0.93
+    ]
+  },
+  "tint": {
+    "chain": "#75777a"
+  },
+  "explode": {
+    "saree-guard": [
+      -0.3,
+      0.16,
+      -0.62
+    ],
+    "indicators": [
+      -0.86,
+      0.36,
+      0
+    ],
+    "handguards": [
+      0.5,
+      0.5,
+      0
+    ],
+    "lamp-guard": [
+      1.1,
+      0.25,
+      0
+    ],
+    "sump-guard": [
+      0.1,
+      -0.25,
+      0
+    ],
+    "radiator": [
+      0.5,
+      0.05,
+      0
+    ]
+  },
+  "provenance": "sources.json",
+  "finish": "matt",
+  "how": {
+    "panel": "matt",
+    "guard": "matt"
+  },
+  "names": {
+    "tank": [
+      "triumph",
+      0.72,
+      0.46,
+      13,
+      0
+    ],
+    "panel": [
+      0.42,
+      0.32,
+      8,
+      0
+    ],
+    "finish": "black"
+  }
+}

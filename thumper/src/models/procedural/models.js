@@ -180,7 +180,7 @@ const STYLE = {
 export const PAINT = {
   cb350rs: 0x9d0a14,
   meteor350: 0x757c83,
-  scrambler400x: 0x4b4d2c,
+  scrambler400x: 0x414b2e,
   hness: 0x163a63,
   classic350: 0x1d3a2b,
   bullet350: 0x0f1012,

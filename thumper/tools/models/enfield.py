@@ -14,18 +14,18 @@ GENERATOR_BOLTS = [(99, 72), (44, 95), (-14, 101), (-63, 128), (-112, 155), (-14
 SPROCKET = [(-110, -13), (-117, 47), (-136, 84), (-170, 98), (-214, 95), (-238, 76), (-240, 46), (-229, 16), (-231, -44), (-214, -64), (-110, -64)]
 
 
-def J(b, cx, cy, fins='engine', cover='cover', head_cover='cover', plug_side=1):
+def J(b, cx, cy, fins='engine', cover='cover', head_cover='cover', case='engine'):
     O = lambda pts: [(cx + u, cy + v) for u, v in pts]
     P = lambda u, v, z=0: (cx + u, cy + v, z)
     flat = lambda m, v: m.rot('x', -90).move(cx, cy + v, 0)  # a plate drawn (u, z) laid across the cylinder at height v
     # ---- cases
     c = b.part('crankcase')
-    c(plate(smooth_outline(O([(108, -20), (96, 60), (66, 96), (62, 118), (-62, 118), (-90, 160), (-150, 168), (-196, 116), (-214, 60), (-222, -20), (-206, -90), (-150, -112), (40, -112), (90, -80)]), 12), 150, 8, res=3), 'engine')
-    c(plate(rounded(O([(70, -86), (60, -140), (30, -153), (-150, -153), (-172, -136), (-176, -86)]), 14), 132, 6), 'engine')
+    c(plate(smooth_outline(O([(108, -20), (96, 60), (66, 96), (62, 118), (-62, 118), (-90, 160), (-150, 168), (-196, 116), (-214, 60), (-222, -20), (-206, -90), (-150, -112), (40, -112), (90, -80)]), 12), 150, 8, res=3), case)
+    c(plate(rounded(O([(70, -86), (60, -140), (30, -153), (-150, -153), (-172, -136), (-176, -86)]), 14), 132, 6), case)
     if lod() == 0:
-        c(join([box(196, 4, 139, P(-54, -96 - i * 12), 1) for i in range(4)]), 'engine')
-    c(flat(plate([(x, z) for x, z in rrect(166, 150, 26, 6)], 9, 2), 118), 'engine')
-    c(join([flat(plate(rrect(182 - i * 8, 148, 24, 6), 4, 1), 98 + i * 7).move(-4 + i * 2, 0, 0) for i in range(3)]), 'engine')
+        c(join([box(196, 4, 139, P(-54, -96 - i * 12), 1) for i in range(4)]), case)
+    c(flat(plate([(x, z) for x, z in rrect(166, 150, 26, 6)], 9, 2), 118), case)
+    c(join([flat(plate(rrect(182 - i * 8, 148, 24, 6), 4, 1), 98 + i * 7).move(-4 + i * 2, 0, 0) for i in range(3)]), case)
     c(plate(smooth_outline(O([(109.5, -20), (97.5, 60), (67, 97), (62, 119), (-62, 119), (-90, 161.5), (-150, 169.5), (-197.5, 117), (-215.5, 60), (-223.5, -20), (-207, -91), (-150, -113.5), (40, -113.5), (91, -81)]), 12), 3, 0.6), 'dark')
     c(cyl(12, 12, 'y', P(-34, -157, 20), 6), 'steel')
     # ---- right: clutch cover
@@ -98,8 +98,8 @@ def J(b, cx, cy, fins='engine', cover='cover', head_cover='cover', plug_side=1):
     s(rod(a + d * 20, a + d * 66, 9.5, 11, 16), 'rubber')
     s(tube(spline([a + d * 64, a + d * 84 + [0, 8, 0], P(-12, 346, 78), P(-44, 356, 40)]), 3.8, 8), 'wire')
     m = b.part('starter-motor')
-    m(cyl(27, 96, 'z', P(-124, 146, 26), 30, bev=4), 'engine')
-    m(lathe([(0, 0), (27, 0), (27, 6), (22, 16), (10, 20), (0, 20)], 'z', 32, P(-124, 146, 72)), 'engine')
+    m(cyl(27, 96, 'z', P(-124, 146, 26), 30, bev=4), case)
+    m(lathe([(0, 0), (27, 0), (27, 6), (22, 16), (10, 20), (0, 20)], 'z', 32, P(-124, 146, 72)), case)
     m(cyl(7, 14, 'y', P(-124, 178, 40), 10), 'steel')
     m(rod(P(-124, 184, 40), P(-160, 210, 46), 4, n=8), 'rubber')
     # ---- throttle body between head and air box
@@ -120,15 +120,7 @@ def fin_stack(add, flat, H, X, Z, R, t, mat, edge=None, hole=38):
             continue
         add(flat(plate(o, t, 0.7 if lod() == 0 else 0, [circle(hole, 28)] if lod() == 0 else (), res=1), v), mat)
         if edge and edge != mat:
-            add(flat(rim_of(rrect(x * 2 + 0.9, z * 2 + 0.9, r + 0.4, 8), t * 0.68), v), edge)
-
-
-def rim_of(o, t):
-    """the machined edge of a fin"""
-    P = np.array([(p[0], p[1], 0) for p in o])
-    m = grid([[*(P + [0, 0, -t / 2])], [*(P + [0, 0, t / 2])]], close_v=True)
-    m.f = [q[::-1] for q in m.f]
-    return m
+            add(flat(rim_line(rrect(x * 2 + 0.9, z * 2 + 0.9, r + 0.4, 8), t * 0.68), v), edge)
 
 
 def fin_split(add, flat, v, x, z, r, t, edge, gap, deep):
@@ -143,7 +135,7 @@ def fin_split(add, flat, v, x, z, r, t, edge, gap, deep):
     P = P[: i + 1] + (n if left else n[::-1]) + P[i + 1:]
     add(flat(plate(P, t, 0.6 if lod() == 0 else 0, res=1), v), 'engine')
     if edge != 'engine':
-        add(flat(rim_of(P, t * 0.68), v), edge)
+        add(flat(rim_line(P, t * 0.68), v), edge)
 
 
 def header(b, P, path, r=22, mat='header'):

@@ -66,7 +66,7 @@ export const GEO = {
     bore: 0.089,
     stroke: 0.0561,
     seatH: 0.835,
-    chain: -1,
+    chain: 1, // both Triumphs carry it on the right, seen in the maker's pictures
     discF: -1,
     crank: [0.06, 0.43],
     clutch: [-0.098, 0.03],

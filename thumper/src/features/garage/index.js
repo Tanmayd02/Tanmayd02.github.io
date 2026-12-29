@@ -178,13 +178,14 @@ export default {
       const [, , from, off, dir, dist] = SIGHTS.find(s => s[0] === k),
         V = G.camera.position.constructor,
         B = G.bike,
-        c = from === 'axle' ? [-B.geo.wb / 2, B.geo.Rr, 0] : B.drive.centres[from];
+        c = from === 'axle' ? [-B.geo.wb / 2, B.geo.Rr, 0] : B.drive.centres[from],
+        side = B.geo.chain > 0 ? -1 : 1; // the Triumphs have chain and clutch the other way round
       see = k;
       G.path = k !== 'engine';
       G.isolate(G.path ? PATH.flatMap(p => p.parts) : null, false);
       G.fly(
-        new V(c[0] + off[0], c[1] + off[1], (from === 'clutch' ? c[2] : 0) + off[2]),
-        new V(...dir).normalize(),
+        new V(c[0] + off[0], c[1] + off[1], (from === 'clutch' ? c[2] : 0) + off[2] * side),
+        new V(dir[0], dir[1], dir[2] * side).normalize(),
         dist * (S.phone() ? 1.25 : 1),
       );
     };

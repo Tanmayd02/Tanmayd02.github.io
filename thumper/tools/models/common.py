@@ -746,3 +746,11 @@ def blade_blinker(b, part, at, s, out=70, ahead=1, body='black', lens='lens', L=
     g = lathe([(0, 6), (12, 12), (15.5, L * 0.35), (14.5, L * 0.75), (7, L * 0.93), (0, L - 2)], 'z', 22).scale(0.72, 0.5, 1).move(ahead * 6.4, 0, 0)
     for q, k in ((clean(m), body), (clean(g), lens)):
         p(side(q.move(x, y - drop, out - 4), s), k)
+
+
+def rim_line(o, t):
+    """the machined edge of a fin"""
+    P = np.array([(p[0], p[1], 0) for p in o])
+    m = grid([[*(P + [0, 0, -t / 2])], [*(P + [0, 0, t / 2])]], close_v=True)
+    m.f = [q[::-1] for q in m.f]
+    return m

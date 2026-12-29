@@ -1,0 +1,92 @@
+{
+  "bike": "Triumph Scrambler 400 X, Matt Khaki Green and Fusion White, India",
+  "unit": "mm unless named otherwise",
+  "checked": "2026-12-29",
+  "how": "Positions were read off the maker's right side picture, scaled by the published wheelbase (0.23 px per mm in the original, so about 4 mm per pixel). Front, rear and left side, and all widths, come from the 36-frame turntable of the Speed 400, which has the same engine and frame. Expect about 8 mm of error in side view and 15 mm in width.",
+  "values": [
+    {
+      "name": "Wheelbase",
+      "value": 1418,
+      "model": 1418,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Seat height",
+      "value": 835,
+      "model": 848,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Fork angle from upright, degrees",
+      "value": 23.2,
+      "model": 23.2,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Front tyre",
+      "value": "100/90-19",
+      "model": "331 radius, 104 wide",
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Rear tyre",
+      "value": "140/80-17",
+      "model": "328 radius, 142 wide",
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Front brake disc",
+      "value": 320,
+      "model": 320,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Rear brake disc",
+      "value": 230,
+      "model": 230,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Spokes in each alloy wheel",
+      "value": 10,
+      "model": 10,
+      "confidence": "derived",
+      "source": "triumph-side"
+    },
+    {
+      "name": "Chain side",
+      "value": "right",
+      "model": "right",
+      "confidence": "derived",
+      "source": "triumph-side"
+    },
+    {
+      "name": "Tank length",
+      "value": 523,
+      "model": 523,
+      "confidence": "derived",
+      "source": "triumph-side"
+    },
+    {
+      "name": "Tank width",
+      "value": null,
+      "model": 326,
+      "confidence": "estimated",
+      "source": "triumph-speed-turntable"
+    },
+    {
+      "name": "Everything under the tank and seat",
+      "value": null,
+      "model": "plausible tubes and boxes",
+      "confidence": "estimated",
+      "source": null
+    }
+  ]
+}

@@ -42,11 +42,12 @@
 
 - **2.2.0, every bike modelled (going live one bike at a time from 29 December 2026):** the same pipeline as the CB350RS, see [MODELS.md](MODELS.md)
   - Meteor 350, Fireball Grey: live.
+  - Scrambler 400 X, Matt Khaki Green and Fusion White: live. Its chain is on the right and its clutch on the left, as the maker's pictures show; the drawn one had them the wrong way round.
 
 ## Next
 - **Speed test on the iPhone,** with and without "Try the computer effects at Quality", and on a laptop. It decides whether phones get bloom and road blur.
 - **Mirrors that show the road behind.** They are plain now. A second drawing of the street is too much for a phone, so this needs a cheap trick.
-- **The other six bikes** through the same pipeline: Scrambler 400 X, H'ness CB350, Speed 400, Classic 350, Bullet 350, Hunter 350.
+- **The other five bikes** through the same pipeline: H'ness CB350, Speed 400, Classic 350, Bullet 350, Hunter 350.
 - **Anatomy Lab.** Much of what it was planned for is now in See inside and Blueprint, so decide first what is still missing.
 
 ## To check by hand
@@ -59,7 +60,6 @@
 - [ ] Ride on a real phone: is the steering pad quick enough, and does it stay smooth in the market?
 - [ ] On the iPhone again: tap Ride, switch tabs and come back, pinch the bike, open the "..." menu.
 - [ ] Listen to the crash and the scraping.
-- [ ] Triumph chain side. The model has it on the left, like the others. No source confirmed it.
 - [ ] Triumph gearbox teeth come from the owner's handbook of the 398 cc bike. Check them against a 2026 handbook.
 
 ## Known limits
@@ -68,7 +68,7 @@
 - A `.glb` you load yourself can be pulled apart, but not painted, hidden part by part or turned to glass.
 - Real frame rate is known only from one iPhone recording: 43 to 55 in the ride, about 50 in the garage, 30 while bikes change. No laptop yet. Test machines here have no graphics card.
 - Easy is not a guarantee. Hold the throttle open and push the bars about, and you can still hit something: once in 27 minutes in the last test.
-- The CB350RS and Meteor 350 are detailed models. The other six are drawn from dimensions and photos. None is scanned.
+- The CB350RS, Meteor 350 and Scrambler 400 X are detailed models. The other five are drawn from dimensions and photos. None is scanned.
 - The detailed CB350RS stands about 25 mm taller at the seat than published. See [MODELS.md](MODELS.md).
 - Seventy-three parts can be chosen on the CB350RS. The milestone's goal was 80 to 140: bolts, brackets and hoses are modelled but belong to the part they hold.
 - The five extra bikes use maker figures from general knowledge. The gear ratios of the H'ness, Classic, Bullet and Hunter are taken from the CB350RS and the Meteor, which share their engines. Values do not carry source labels yet (Milestone 7).
