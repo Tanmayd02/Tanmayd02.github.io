@@ -72,11 +72,11 @@ export function createStudio(scene, camera) {
   const glaze = () => {
     if (mirror || !quality.get('mirror')) return;
     mirror = new Reflector(new T.PlaneGeometry(6, 4.4), {
-      textureWidth: 768,
-      textureHeight: 768,
+      textureWidth: 512,
+      textureHeight: 512,
       clipBias: 0.002,
       shader: MIRROR,
-      multisample: 2,
+      multisample: 0,
     });
     mirror.material.transparent = true;
     mirror.material.depthWrite = false;

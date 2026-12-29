@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { LEVELS, createQuality } from '../../src/core/quality.js';
+import { LEVELS, createQuality, guess } from '../../src/core/quality.js';
+import { createPacer } from '../../src/core/pacer.js';
 import { advise, good, rate, text } from '../../src/features/graphics/report.js';
 
 const shelf = (start = {}) => {
@@ -10,11 +11,27 @@ const shelf = (start = {}) => {
 describe('quality levels', () => {
   it('start from the kind of device', () => {
     expect(createQuality({ touch: true }).level).toBe('balanced');
-    expect(createQuality({ touch: false }).level).toBe('quality');
+    const pc = card => {
+      const q = createQuality({ touch: false });
+      q.meet(card);
+      return q.level;
+    };
+    expect(pc('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe('quality');
+    expect(pc('ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)')).toBe('quality');
+    expect(pc('ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe('balanced');
+    expect(pc('ANGLE (AMD, AMD Radeon(TM) Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe('balanced');
+    expect(pc('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)')).toBe('performance');
+    expect(guess('')).toBe('balanced');
+  });
+  it('what was measured counts for more than the name of the card', () => {
+    const store = shelf({ 'graphics-auto': { level: 'performance', at: 1000 } }),
+      q = createQuality({ touch: false, store, now: () => 2000 });
+    q.meet('NVIDIA GeForce RTX 4090');
+    expect(q.level).toBe('performance');
   });
   it.each([true, false])('never ask for more at a lower level (touch: %s)', touch => {
     const q = createQuality({ touch }),
-      seen = LEVELS.map(l => (q.choose(l), ['ratio', 'lamp', 'far'].map(k => q.get(k)).concat(q.get('sun'))));
+      seen = LEVELS.map(l => (q.choose(l), ['ratio', 'dots', 'lamp', 'far'].map(k => q.get(k)).concat(q.get('sun'))));
     for (let i = 1; i < seen.length; i++) seen[i].forEach((v, k) => expect(v).toBeGreaterThanOrEqual(seen[i - 1][k]));
   });
   it('the finest model is asked for by number, and that number is 0', () => {
@@ -27,13 +44,14 @@ describe('quality levels', () => {
     const store = shelf(),
       q = createQuality({ touch: false, store, now: () => 1000 }),
       told = vi.fn();
+    q.meet('GeForce RTX');
     q.onChange(told);
     expect(q.struggle()).toBe(true);
     expect(q.struggle()).toBe(true);
     expect(q.struggle(), 'there is nothing below').toBe(false);
     expect(told.mock.calls.flat()).toEqual(['balanced', 'performance']);
     expect(createQuality({ touch: false, store, now: () => 2000 }).level).toBe('performance');
-    expect(createQuality({ touch: false, store, now: () => 1000 + 8 * 864e5 }).level, 'a week later it tries again').toBe('quality');
+    expect(createQuality({ touch: false, store, now: () => 1000 + 8 * 864e5 }).level, 'a week later it tries again').toBe('balanced');
   });
   it('a level somebody chose is left alone', () => {
     const store = shelf(),
@@ -53,6 +71,45 @@ describe('quality levels', () => {
     expect(q.level).toBe('performance');
     q.pin(null);
     expect(q.level).toBe('quality');
+  });
+});
+
+describe('the pacer', () => {
+  const feed = (p, ms, secs) => {
+    const out = [];
+    for (let t = 0; t < secs * 1000; t += ms) {
+      const k = p.frame(ms);
+      if (k !== 1) out.push([Math.round(t), +k.toFixed(2)]);
+    }
+    return out;
+  };
+  it('leaves a smooth page alone, then tries a little more', () => {
+    const l = feed(createPacer(), 16.7, 5);
+    expect(l).toEqual([]);
+    expect(feed(createPacer(), 16.7, 8)[0][1]).toBe(1.12);
+  });
+  it('acts within half a second when frames are late, more the later they are', () => {
+    const at30 = feed(createPacer(), 33.4, 0.6)[0],
+      at8 = feed(createPacer(), 130, 1)[0];
+    expect(at30[0]).toBeLessThan(500);
+    expect(at30[1]).toBeCloseTo(0.69, 1);
+    expect(at8[0]).toBeLessThan(600);
+    expect(at8[1]).toBe(0.6); // slower than eight a second: this used to be left alone
+  });
+  it('does not mind one long frame, or a tab put aside', () => {
+    const p = createPacer();
+    expect(feed(p, 16.7, 0.3)).toEqual([]);
+    expect(p.frame(180)).toBe(1);
+    expect(p.frame(60000)).toBe(1);
+    expect(feed(p, 16.7, 3)).toEqual([]);
+  });
+  it('waits longer after a step up that was too much', () => {
+    const p = createPacer(),
+      first = feed(p, 16.7, 7);
+    expect(first).toHaveLength(1);
+    expect(feed(p, 34, 1.2)[0][1]).toBeLessThan(1);
+    expect(feed(p, 16.7, 10), 'longer than before').toEqual([]);
+    expect(feed(p, 16.7, 6)).toHaveLength(1);
   });
 });
 

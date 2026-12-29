@@ -29,6 +29,16 @@ test('graphics: a level can be chosen, is kept, and changes what is drawn', asyn
   clean(errors);
 });
 
+test('graphics: a laptop starts lower, and a computer without a graphics card lowest', async ({ page, browser, isMobile }) => {
+  test.skip(isMobile);
+  await open(page, { hash: 'graphics', card: 'ANGLE (Intel, Intel(R) UHD Graphics 620)' });
+  await go(page, 'garage');
+  expect(await page.evaluate(() => __t.quality.level)).toBe('balanced');
+  const other = await (await browser.newContext()).newPage();
+  await open(other, { card: 'Google SwiftShader' });
+  expect(await other.evaluate(() => __t.quality.level)).toBe('performance');
+});
+
 test('graphics: slow frames soften the picture first, then lower the level', async ({ page, isMobile }) => {
   test.skip(isMobile);
   const errors = await open(page);

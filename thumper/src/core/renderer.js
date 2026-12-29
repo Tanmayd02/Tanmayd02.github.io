@@ -10,8 +10,11 @@ import { createLoop } from './loop.js';
 import { rest } from './rest.js';
 import { install, pack } from './shade.js';
 import { createEffects } from './effects.js';
+import { createPacer } from './pacer.js';
 
 const shaded = install();
+/* tests want to hear about a broken shader */
+const checking = typeof navigator !== 'undefined' && !!navigator.webdriver;
 export const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const phone = () => innerWidth < 760;
 export let R = null,
@@ -28,32 +31,31 @@ let view = null,
   resizer,
   seer;
 
-/* drop resolution when frames run late, bring it back when there is room. If the softest picture is still late,
-   ask for a lower quality level */
+/* Drop resolution when frames run late, bring it back when there is room. If the softest picture is still late, ask for a
+   lower quality level */
 let top = 2,
-  pr = 2,
-  slow = 0,
-  fast = 0;
-const sharpest = () => Math.min(devicePixelRatio || 1, quality.get('ratio')),
-  softest = () => Math.min(top, Math.max(0.75, top * 0.6));
+  pr = 2;
+const pacer = createPacer();
+/* dots per CSS pixel at which the picture has this many million dots */
+const spread = mp => {
+  const w = host?.clientWidth || innerWidth,
+    h = host?.clientHeight || innerHeight;
+  return Math.sqrt((mp * 1e6) / Math.max(1, w * h));
+};
+const sharpest = () => Math.min(devicePixelRatio || 1, quality.get('ratio'), spread(quality.get('dots'))),
+  softest = () => Math.min(top, Math.max(0.6, spread(coarse ? 0.4 : 0.55)));
 const setPr = v => {
   pr = v;
-  slow = fast = 0;
+  pacer.clear();
   R.setPixelRatio(pr);
   fit();
 };
 const pace = ms => {
-  if (ms > 27) {
-    slow++;
-    fast = 0;
-  } else if (ms < 19) {
-    fast++;
-    slow = Math.max(0, slow - 1);
-  }
-  if (slow > 24) {
-    if (pr > softest() + 0.01) setPr(Math.max(softest(), pr * 0.84));
-    else if (!quality.struggle()) slow = 0;
-  } else if (fast > 420 && pr < top) setPr(Math.min(top, pr * 1.12));
+  const k = pacer.frame(ms);
+  if (k < 1) {
+    if (pr > softest() + 0.01) setPr(Math.max(softest(), pr * k));
+    else quality.struggle();
+  } else if (k > 1 && pr < top) setPr(Math.min(top, pr * k));
 };
 export const ratio = () => pr;
 /* someone who wants to know how long each frame took. Returns a function that stops it */
@@ -115,7 +117,13 @@ export const effects = {
     return !!fx?.broken;
   },
 };
+let cast = null; // what threw the shadows that are on the card now
 const draw = () => {
+  /* a view may say what throws its shadows; while that stays the same, they stay too */
+  const now = view.casts ? view.casts() : NaN;
+  R.shadowMap.autoUpdate = false;
+  R.shadowMap.needsUpdate = now !== cast; // NaN is never the same
+  cast = now;
   const { scene, camera } = view,
     extra = !effects.off && !fx.broken && crisp(),
     motion = extra && quality.get('blur') && !reduce && view.motion?.();
@@ -125,15 +133,15 @@ const draw = () => {
     R.render(scene, camera);
     fx.smear(motion, camera);
     camera.layers.set(NEAR);
-    R.autoClear = R.shadowMap.autoUpdate = false;
+    R.autoClear = false;
     R.render(scene, camera);
-    R.autoClear = R.shadowMap.autoUpdate = true;
+    R.autoClear = true;
     camera.layers.mask = all;
   } else R.render(scene, camera);
   if (extra && quality.get('bloom')) fx.finish(look);
 };
 const loop = createLoop((dt, t, ms) => {
-  if (ms < 120 && !quality.pinned) pace(ms);
+  if (!quality.pinned) pace(ms);
   timers.forEach(f => f(ms));
   view.update(dt, t);
   if (loop.running) draw(); // it may just have asked to be prepared again
@@ -172,7 +180,7 @@ export function prepare({ same = false } = {}) {
       let since = performance.now();
       /* true when the page should get a turn: more than a frame's worth of work in one go */
       const long = () => performance.now() - since > 9;
-      for (const job of shaders(v)) {
+      for (const job of [...shaders(v), ...fx.jobs(quality.get('blur') && !reduce && v.motion, quality.get('bloom'))]) {
         job();
         if (long()) {
           await nap(0);
@@ -201,6 +209,7 @@ export function prepare({ same = false } = {}) {
       console.error(e);
     }
     if (left()) return;
+    cast = null;
     el.classList.remove('making');
     loop.allow('ready', true);
   })());
@@ -218,6 +227,13 @@ export function init() {
     failed = true;
     return null;
   }
+  /* asking after every shader whether it is fine makes the page wait for each one */
+  R.debug.checkShaderErrors = checking;
+  {
+    const gl = R.getContext(),
+      name = gl.getExtension('WEBGL_debug_renderer_info');
+    quality.meet(String(gl.getParameter(name ? name.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+  }
   watchCard();
   fx = createEffects(R);
   R.toneMapping = shaded ? T.CustomToneMapping : T.ACESFilmicToneMapping;
@@ -226,6 +242,7 @@ export function init() {
   R.shadowMap.type = T.PCFSoftShadowMap;
   top = pr = sharpest();
   quality.onChange(() => {
+    cast = null;
     fx.rest();
     top = sharpest();
     setPr(top);
@@ -280,6 +297,13 @@ export function fit() {
   const w = host.clientWidth,
     h = host.clientHeight;
   if (!w || !h) return;
+  /* the box changed: another number of dots fits in it */
+  const most = sharpest();
+  if (Math.abs(most - top) > 0.01) {
+    pr = Math.min(most, pr >= top - 0.01 ? most : pr);
+    top = most;
+    R.setPixelRatio(pr);
+  }
   R.setSize(w, h, false);
   view.camera.aspect = w / h;
   view.resize && view.resize(w, h);
@@ -305,6 +329,7 @@ export function show(v, el) {
     fx.rest();
   }
   view = last = v;
+  cast = null;
   host = el;
   el.prepend(canvas);
   resizer.observe(el);

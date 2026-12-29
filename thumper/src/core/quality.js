@@ -3,6 +3,8 @@
    low power last Sunday should not look worse forever.
 
    ratio   sharpest picture, in dots per CSS pixel
+   dots    most dots in the whole picture, in millions. A large or very sharp screen has several times the dots of a
+           laptop, and every one of them has to be painted
    sun     shadow map of the ride, and how many metres it covers each way
    lamp    shadow map of the studio
    mirror  the garage floor reflects the bike
@@ -15,6 +17,7 @@
 const PHONE = {
     performance: {
       ratio: 1.25,
+      dots: 0.9,
       sun: [1024, 20],
       lamp: 1024,
       mirror: false,
@@ -27,6 +30,7 @@ const PHONE = {
     },
     balanced: {
       ratio: 1.75,
+      dots: 1.5,
       sun: [1536, 24],
       lamp: 1024,
       mirror: false,
@@ -39,6 +43,7 @@ const PHONE = {
     },
     quality: {
       ratio: 2,
+      dots: 2.2,
       sun: [2048, 32],
       lamp: 2048,
       mirror: true,
@@ -52,8 +57,9 @@ const PHONE = {
   },
   COMPUTER = {
     performance: {
-      ratio: 1.25,
-      sun: [1536, 28],
+      ratio: 1,
+      dots: 1.1,
+      sun: [1024, 24],
       lamp: 1024,
       mirror: false,
       bloom: false,
@@ -64,26 +70,47 @@ const PHONE = {
       far: 4,
     },
     balanced: {
-      ratio: 1.75,
-      sun: [2048, 32],
-      lamp: 2048,
+      ratio: 1.5,
+      dots: 1.9,
+      sun: [1536, 30],
+      lamp: 1024,
       mirror: true,
-      bloom: true,
+      bloom: false,
       blur: false,
       puddles: false,
       lod: 0,
       small: true,
       far: 5,
     },
-    quality: { ratio: 2, sun: [2560, 36], lamp: 2048, mirror: true, bloom: true, blur: true, puddles: true, lod: 0, small: false, far: 5 },
+    quality: {
+      ratio: 2,
+      dots: 3.4,
+      sun: [2048, 36],
+      lamp: 2048,
+      mirror: true,
+      bloom: true,
+      blur: true,
+      puddles: true,
+      lod: 0,
+      small: false,
+      far: 5,
+    },
   };
 export const LEVELS = ['performance', 'balanced', 'quality'];
 export const NAMES = { auto: 'Auto', performance: 'Performance', balanced: 'Balanced', quality: 'Quality' };
 const WEEK = 7 * 864e5;
+/* Where Auto starts on a computer, by the name of the graphics card. Most laptops share their graphics with the processor.
+   Without a card everything is painted by the processor itself */
+export const guess = card =>
+  /swiftshader|llvmpipe|softpipe|basic render|software/i.test(card)
+    ? 'performance'
+    : /geforce|rtx|gtx|quadro|radeon (rx|pro)|apple m\d|arc\W* [ab]\d/i.test(card)
+      ? 'quality'
+      : 'balanced';
 
 export function createQuality({ touch, store = { get: (_, d) => d, set() {} }, now = Date.now }) {
   const table = touch ? PHONE : COMPUTER,
-    start = touch ? 'balanced' : 'quality',
+    start = 'balanced',
     watchers = new Set(),
     known = l => LEVELS.includes(l);
   let choice = store.get('graphics', 'auto'),
@@ -131,6 +158,12 @@ export function createQuality({ touch, store = { get: (_, d) => d, set() {} }, n
     choose(c) {
       choice = known(c) ? c : 'auto';
       store.set('graphics', choice);
+      tell();
+    },
+    /* the renderer has met the graphics card. Only a first visit is guided by its name; after that, by what was measured */
+    meet(card) {
+      if (touch || (found && now() - found.at < WEEK)) return;
+      auto = guess(card || '');
       tell();
     },
     /* frames stay slow even at a softer picture. Only Auto acts on it */

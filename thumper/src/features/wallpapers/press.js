@@ -291,6 +291,7 @@ export function press(id, sc, w, h, o = {}) {
   S.R.setPixelRatio(1);
   S.R.setSize(w, h, false);
   const sm = S.R.shadowMap.autoUpdate;
+  S.R.shadowMap.needsUpdate = true;
   S.R.render(scene, C);
   x.drawImage(S.canvas, 0, 0, w, h);
   S.R.setPixelRatio(pr);

@@ -64,6 +64,7 @@ export function Garage() {
     run = 0,
     th = 0,
     moved = false,
+    nudge = 0, // goes up when a part was moved by hand or put back
     trip = null,
     swap = null,
     table = !S.reduce,
@@ -315,6 +316,7 @@ export function Garage() {
     },
     home() {
       moved = false;
+      nudge++;
       for (const k in off) off[k].set(0, 0, 0);
       if (custom) custom.items.forEach(i => i.off.set(0, 0, 0));
     },
@@ -478,6 +480,11 @@ export function Garage() {
       }
       showing('garage', null);
     },
+    /* A shadow is only drawn again when what throws it has moved. The camera going round changes nothing about it */
+    casts: () =>
+      swap || drag || run
+        ? NaN
+        : [b?.id, b?.lod, amount, rig.position.x, only, [...hidden].join(), glassOn, glassParts.size, custom ? 1 : 0, nudge].join(),
     update(dt) {
       if (swap) rollOn(dt);
       if (pace) {
@@ -624,6 +631,7 @@ export function Garage() {
         api.on.picked && api.on.picked(i && !custom ? i.object.userData.pid : null);
       }
       drag = down = null;
+      nudge++;
     },
     pointercancel() {
       drag = down = null;

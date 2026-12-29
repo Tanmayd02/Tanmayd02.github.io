@@ -134,7 +134,8 @@ void main() {
   let shot = null, // the copy of the picture
     steps = [],
     broken = false;
-  const checked = new Set();
+  const checked = new Set(),
+    ahead = new Set();
   const rest = () => {
     shot?.dispose();
     steps.forEach(t => t.dispose());
@@ -230,6 +231,16 @@ void main() {
       return broken;
     },
     rest,
+    /* prepare the shaders before they are needed, or the first use would hold up the ride */
+    jobs(blur, bloomed) {
+      if (broken) return [];
+      const list = [blur && M.smear, ...(bloomed ? [M.bright, M.down, M.up, M.lay] : [])].filter(m => m && !ahead.has(m));
+      return list.map(m => () => {
+        ahead.add(m);
+        quad.material = m;
+        R.compile(stage, eye);
+      });
+    },
     /* the picture is on the canvas; look: name from shade.js */
     finish(look) {
       const b = BLOOM[look];

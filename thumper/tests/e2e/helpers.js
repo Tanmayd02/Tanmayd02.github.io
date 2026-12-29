@@ -2,10 +2,18 @@ import { expect } from '@playwright/test';
 
 /* Counts what a page must not pile up: renderers, global listeners and queued frames. Also stops our own frames,
    because drawing in software is slow; tests step the scene by hand. */
-export async function open(page, { hash = '', storage, live = false } = {}) {
+export async function open(page, { hash = '', storage, live = false, card = 'NVIDIA GeForce RTX 3060' } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => m.type() === 'error' && !/ERR_|Failed to load resource/.test(m.text()) && errors.push(m.text()));
+  /* the machine that runs the tests has no graphics card, and Auto would start at the lowest level */
+  await page.addInitScript(name => {
+    const P = WebGL2RenderingContext.prototype,
+      ask = P.getParameter;
+    P.getParameter = function (k) {
+      return k === 0x9246 ? name : ask.call(this, k);
+    };
+  }, card);
   await page.addInitScript(s => {
     if (s && !sessionStorage.seeded) {
       sessionStorage.seeded = 1;

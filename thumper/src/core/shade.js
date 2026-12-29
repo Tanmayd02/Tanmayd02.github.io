@@ -1,9 +1,11 @@
-/* Two changes to how three.js finishes a pixel, made once for every material before any is compiled.
+/* Three changes to how three.js finishes a pixel, made once for every material before any is compiled.
 
    1. Colour. The ACES curve stays exactly as it was. After it comes a grade: tints for the dark and the bright end, colour
       strength and contrast, one set per look. three.js hands its curve a single number, the exposure, so the number of the
       look travels in the same value: exposure + 16 * look. That way every material follows, also ones made later.
-   2. Haze. Thicker near the ground, thinner up high, and coloured by the sun when you look towards it. */
+   2. Haze. Thicker near the ground, thinner up high, and coloured by the sun when you look towards it.
+   3. Shadows. The soft filter of three.js looks 25 times into the shadow map for every pixel, and on a street that was a
+      quarter of the whole picture. This one looks 9 times, with weights that give an even edge two dots wide. */
 import * as T from 'three';
 
 /* dark tint, bright tint, colour strength, contrast */
@@ -78,10 +80,31 @@ const haze = `
 #endif
 `;
 
+const FILTER = `
+			vec2 dot0 = shadowCoord.xy * shadowMapSize;
+			ivec2 mid = ivec2( floor( dot0 ) );
+			vec2 f = fract( dot0 );
+			vec3 wx = vec3( 0.5 * ( 1.0 - f.x ) * ( 1.0 - f.x ), 0.5 + f.x * ( 1.0 - f.x ), 0.5 * f.x * f.x );
+			vec3 wy = vec3( 0.5 * ( 1.0 - f.y ) * ( 1.0 - f.y ), 0.5 + f.y * ( 1.0 - f.y ), 0.5 * f.y * f.y );
+			ivec2 last = ivec2( shadowMapSize ) - 1;
+			#ifdef USE_REVERSED_DEPTH_BUFFER
+				#define LIT( x, y ) step( unpackRGBAToDepth( texelFetch( shadowMap, clamp( mid + ivec2( x, y ), ivec2( 0 ), last ), 0 ) ), shadowCoord.z )
+			#else
+				#define LIT( x, y ) step( shadowCoord.z, unpackRGBAToDepth( texelFetch( shadowMap, clamp( mid + ivec2( x, y ), ivec2( 0 ), last ), 0 ) ) )
+			#endif
+			shadow = wy.x * dot( wx, vec3( LIT( -1, -1 ), LIT( 0, -1 ), LIT( 1, -1 ) ) )
+				+ wy.y * dot( wx, vec3( LIT( -1, 0 ), LIT( 0, 0 ), LIT( 1, 0 ) ) )
+				+ wy.z * dot( wx, vec3( LIT( -1, 1 ), LIT( 0, 1 ), LIT( 1, 1 ) ) );
+			#undef LIT
+
+		`;
+const SOFT = /(#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)\n)[\s\S]*?(#elif defined\( SHADOWMAP_TYPE_VSM \))/;
+
 export function install(chunks = T.ShaderChunk) {
   const was = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
   if (!chunks.tonemapping_pars_fragment.includes(was)) return false; // done before, or another three.js: keep its own
   chunks.tonemapping_pars_fragment = chunks.tonemapping_pars_fragment.replace(was, curve);
   chunks.fog_fragment = haze;
+  if (chunks.shadowmap_pars_fragment) chunks.shadowmap_pars_fragment = chunks.shadowmap_pars_fragment.replace(SOFT, `$1${FILTER}$2`);
   return true;
 }
