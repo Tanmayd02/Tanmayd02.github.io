@@ -119,8 +119,10 @@ export function pace(at, s, v, { mu = 1, lead = [] } = {}) {
   const reach = 12 + v * 1.5 + (v * v) / (2 * EASY),
     later = (then, x) => Math.sqrt(then * then + 2 * EASY * Math.max(0, x));
   let most = Infinity;
-  for (let x = 0; x <= reach; x += 3)
-    most = Math.min(most, later(Math.sqrt((0.3 * mu * G) / Math.max(1e-4, Math.abs(at(s + x).k))), x - 2 - v * 0.4));
+  for (let x = 0; x <= reach; x += 3) {
+    const p = at(s + x);
+    most = Math.min(most, later(Math.sqrt((0.3 * mu * G) / Math.max(1e-4, p.q ?? Math.abs(p.k))), x - 2 - v * 0.4));
+  }
   for (const o of lead) most = Math.min(most, later(Math.max(0, o.v), o.gap - 5 - v * 0.6));
   return most;
 }

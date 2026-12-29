@@ -1,8 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GARAGE } from '../../src/data/garage.js';
-import { PATHS } from '../../src/data/gurgaon.js';
-import { WIDTH, layRoad, widthAt } from '../../src/features/ride/roads.js';
 import { block, circle, strike, touch } from '../../src/features/ride/solids.js';
 import { smooth } from '../../src/features/ride/score.js';
 import { PLACE } from '../../src/models/names.js';
@@ -11,19 +9,6 @@ const nodes = f => {
   const b = readFileSync(new URL(`../../src/assets/${f}`, import.meta.url));
   return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')).nodes.map(n => n.name);
 };
-
-describe('how wide the road is', () => {
-  it.each(Object.entries(PATHS))('%s never narrows or widens in a step', (_, p) => {
-    const road = layRoad(p),
-      all = Object.values(WIDTH);
-    for (let s = 0; s < road.length; s += 2) {
-      const w = widthAt(road, s);
-      expect(w).toBeGreaterThanOrEqual(Math.min(...all));
-      expect(w).toBeLessThanOrEqual(Math.max(...all));
-      expect(Math.abs(w - widthAt(road, s + 2))).toBeLessThan(1.2);
-    }
-  });
-});
 
 describe('things in the way', () => {
   it('a pole pushes you straight out', () => {

@@ -1,15 +1,13 @@
 /* Pictures and materials for the ride. Everything here is shared by all roads and made once.
    The pictures are our own, made by tools/ride. Until they arrive, plain colours stand in. */
 import * as T from 'three';
-import { clamp } from '../../models/procedural/kit.js';
 import { coarse } from '../../core/renderer.js';
 import { quality } from '../../app/graphics.js';
-import { now, night, pond, wet } from './air.js';
-import RECTS from '../../assets/ride/walls.json';
+import { around, now, night, pond, wet } from './air.js';
+import { matte } from './matte.js';
 
 const URLS = import.meta.glob('../../assets/ride/*.webp', { eager: true, query: '?url', import: 'default' }),
   url = n => URLS[`../../assets/ride/${n}.webp`];
-export { RECTS };
 export { now, night, wet };
 
 let waiting = 0,
@@ -93,6 +91,16 @@ export function looks() {
   leaves.premultiplyAlpha = true;
 
   /* tarmac: two sizes of the same stone so it never lines up, then what traffic did to it */
+  const STONE = `vec3 a_ = texture2D(map, vMapUv).rgb, b_ = texture2D(map, vec2(vMapUv.y, -vMapUv.x) * 0.31).rgb;
+          worn = texture2D(wear, vec2(vLane.x, vLane.y)).r * 0.65 + texture2D(wear, vec2(1.0 - vLane.x, vLane.y * 0.37 + 0.31)).r * 0.35;
+          float far_ = texture2D(wear, vec2(vLane.x * 0.23 + 0.4, vLane.y * 0.11)).r;
+          vec3 mix_ = mix(a_, b_, 0.35);
+          #ifdef TRACK
+          mix_ *= vec3(1.12, 1.0, 0.86);
+          #else
+          mix_ = mix(vec3(dot(mix_, vec3(0.333))), vec3(0.17, 0.165, 0.155), 0.45) * 0.86;
+          #endif
+          diffuseColor.rgb *= mix_ * (0.2 + worn * 1.9) * (0.7 + far_ * 0.6) * vec3(1.04, 1.0, 0.94);`;
   const laid = (map, track) =>
     patch(
       Object.assign(new T.MeshStandardMaterial({ map, normalMap: tarmacN, roughness: 0.93, normalScale: new T.Vector2(0.55, 0.55) }), {
@@ -138,16 +146,7 @@ uniform sampler2D pondMap; uniform mat4 pondMatrix; uniform vec3 pondPoint; unif
           )
           .replace(
             '#include <map_fragment>',
-            `vec3 a_ = texture2D(map, vMapUv).rgb, b_ = texture2D(map, vec2(vMapUv.y, -vMapUv.x) * 0.31).rgb;
-          worn = texture2D(wear, vec2(vLane.x, vLane.y)).r * 0.65 + texture2D(wear, vec2(1.0 - vLane.x, vLane.y * 0.37 + 0.31)).r * 0.35;
-          float far_ = texture2D(wear, vec2(vLane.x * 0.23 + 0.4, vLane.y * 0.11)).r;
-          vec3 mix_ = mix(a_, b_, 0.35);
-          #ifdef TRACK
-          mix_ *= vec3(1.12, 1.0, 0.86);
-          #else
-          mix_ = mix(vec3(dot(mix_, vec3(0.333))), vec3(0.17, 0.165, 0.155), 0.45) * 0.86;
-          #endif
-          diffuseColor.rgb *= mix_ * (0.2 + worn * 1.9) * (0.7 + far_ * 0.6) * vec3(1.04, 1.0, 0.94);
+            `${STONE}
           pool = wetness * smoothstep(0.5, 0.38, worn * 0.5 + far_ * 0.5);
           diffuseColor.rgb *= 1.0 - 0.42 * wetness;`,
           )
@@ -163,19 +162,13 @@ uniform sampler2D pondMap; uniform mat4 pondMatrix; uniform vec3 pondPoint; unif
     );
   /* houses, shops and towers. aux: how lit this piece is at night, how much it mirrors, height above the ground, light from
      street lamps. The last two are baked: what the ground hides from the sky, and what a lamp reaches */
-  const wall = patch(
-    new T.MeshStandardMaterial({
-      map: walls,
-      emissive: 0xffffff,
-      emissiveMap: lit,
-      vertexColors: true,
-      alphaTest: 0.5,
-      roughness: 0.88,
-      side: T.FrontSide,
-    }),
+  const wall = matte(
+    { map: walls, emissive: 0xffffff, emissiveMap: lit, vertexColors: true, alphaTest: 0.5, color: new T.Color(1.5, 1.5, 1.5) },
     'ride-wall',
     s => {
       s.uniforms.night = night;
+      s.uniforms.skyLow = around.low;
+      s.uniforms.skyHigh = around.high;
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec4 aux;\nvarying vec4 vAux;\nvarying vec3 vSpot;')
         .replace('#include <uv_vertex>', '#include <uv_vertex>\nvAux = aux * 2.0;\nvSpot = position;');
@@ -183,7 +176,7 @@ uniform sampler2D pondMap; uniform mat4 pondMatrix; uniform vec3 pondPoint; unif
         .replace(
           '#include <common>',
           `#include <common>
-varying vec4 vAux; varying vec3 vSpot; uniform float night;
+varying vec4 vAux; varying vec3 vSpot; uniform float night; uniform vec3 skyLow, skyHigh;
 float wHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float wNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(wHash(i), wHash(i + vec2(1, 0)), f.x), mix(wHash(i + vec2(0, 1)), wHash(i + 1.), f.x), f.y); }`,
         )
@@ -201,11 +194,18 @@ diffuseColor.rgb *= mix(vec3(.52, .48, .43), vec3(1.), smoothstep(-.15, 1.25, vA
 }
 #endif`,
         )
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.07, vAux.y);')
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.62 * vAux.y;')
         .replace(
           '#include <emissivemap_fragment>',
           '#include <emissivemap_fragment>\ntotalEmissiveRadiance = totalEmissiveRadiance * vAux.x * night + diffuseColor.rgb * vec3(1., .67, .37) * vAux.w * night;',
+        )
+        /* glass fronts mirror the sky, more the flatter you look at them */
+        .replace(
+          '#include <envmap_fragment>',
+          `if ( vAux.y > 0.3 ) {
+  vec3 eye_ = normalize( vViewPosition ), back_ = reflect( - eye_, normal );
+  float up_ = dot( back_, viewMatrix[ 1 ].xyz ), edge_ = 1.0 - max( 0.0, dot( eye_, normal ) );
+  outgoingLight = mix( outgoingLight, mix( skyLow, skyHigh, smoothstep( 0.0, 0.7, up_ ) ) * smoothstep( -0.12, 0.05, up_ ), 0.16 + 0.6 * edge_ * edge_ * edge_ );
+}`,
         );
     },
   );
@@ -232,45 +232,78 @@ diffuseColor.rgb *= mix(vec3(.52, .48, .43), vec3(1.), smoothstep(-.15, 1.25, vA
         '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.67, 0.37) * vShine * night;',
       );
   };
-  const leaf = patch(
-    new T.MeshStandardMaterial({ map: leaves, color: 0xc3cba6, alphaTest: 0.42, side: T.DoubleSide, vertexColors: true, roughness: 0.75 }),
-    'ride-leaf',
-    s => {
-      wind(s);
-      /* the same soft light on both faces of a card, and a little sun shining through */
-      s.fragmentShader = s.fragmentShader
-        .replace(
-          '#include <map_fragment>',
-          'vec4 cut_ = texture2D(map, vMapUv);\ndiffuseColor *= vec4(min(cut_.rgb / max(cut_.a, 0.04), vec3(1.0)), cut_.a);',
-        )
-        .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;')
-        .replace(
-          '#include <alphatest_fragment>',
-          'diffuseColor.a *= 1.0 + max(0.0, fwidth(vMapUv.x) * 180.0) * 0.4;\n#include <alphatest_fragment>',
-        );
-    },
-  );
+  const leaf = matte({ map: leaves, color: 0x98a07c, alphaTest: 0.42, side: T.DoubleSide, vertexColors: true }, 'ride-leaf', s => {
+    wind(s);
+    /* the same soft light on both faces of a card, and a little sun shining through */
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <map_fragment>',
+        'vec4 cut_ = texture2D(map, vMapUv);\ndiffuseColor *= vec4(min(cut_.rgb / max(cut_.a, 0.04), vec3(1.0)), cut_.a);',
+      )
+      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;')
+      .replace(
+        '#include <alphatest_fragment>',
+        'diffuseColor.a *= 1.0 + max(0.0, fwidth(vMapUv.x) * 180.0) * 0.4;\n#include <alphatest_fragment>',
+      );
+  });
+  /* the same road when it is dry. Dry stone mirrors nothing, so it goes without the mirror that a wet road needs, which was
+     the dearest thing in the picture. What is left is the pale sheen of a road you look along */
+  const dry = matte({ map: tarmac, normalMap: tarmacN, normalScale: new T.Vector2(0.55, 0.55) }, 'ride-dry', s => {
+    s.uniforms.wear = { value: wear };
+    s.uniforms.skyLow = around.low;
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 lane;\nvarying vec2 vLane;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvLane = lane;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vLane; uniform sampler2D wear; uniform vec3 skyLow;\nfloat worn;')
+      .replace('#include <map_fragment>', STONE)
+      .replace(
+        '#include <opaque_fragment>',
+        'float graze_ = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );\ngraze_ *= graze_;\noutgoingLight += skyLow * graze_ * graze_ * graze_ * 0.09;\n#include <opaque_fragment>',
+      );
+  });
   L = {
     road: laid(tarmac),
+    dry,
     track: laid(earth, true),
     wall,
     leaf,
     earth,
     concrete,
     tarmac,
-    line: new T.MeshStandardMaterial({
-      color: 0xd9d6cb,
-      alphaMap: paint,
-      alphaTest: 0.35,
-      roughness: 0.75,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    }),
-    path: new T.MeshStandardMaterial({ map: paver, normalMap: paverN, roughness: 0.95, vertexColors: true }),
-    conc: new T.MeshStandardMaterial({ map: concrete, vertexColors: true, roughness: 0.92 }),
-    earthy: new T.MeshStandardMaterial({ map: earth, roughness: 1, color: 0xd8dcb8 }),
-    bark: patch(new T.MeshStandardMaterial({ map: concrete, vertexColors: true, roughness: 1 }), 'ride-bark', wind),
+    line: matte(
+      {
+        color: 0xc9c6bb,
+        alphaMap: paint,
+        alphaTest: 0.35,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      },
+      'ride-line',
+    ),
+    path: matte({ map: paver, vertexColors: true, color: new T.Color(1.5, 1.5, 1.5) }, 'ride-path'),
+    conc: matte({ map: concrete, vertexColors: true, color: new T.Color(1.5, 1.5, 1.5) }, 'ride-path'),
+    /* the ground beside the road: mostly the colour it is given, with the grain of the picture */
+    soil: matte(
+      {
+        map: earth,
+        vertexColors: true,
+        color: new T.Color(1.5, 1.5, 1.5),
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 4,
+      },
+      'ride-soil',
+      s =>
+        (s.fragmentShader = s.fragmentShader.replace(
+          '#include <map_fragment>',
+          `vec3 dirt_ = texture2D( map, vMapUv ).rgb;
+float grain_ = dot( dirt_, vec3( 0.333 ) );
+diffuseColor.rgb *= mix( vec3( grain_ ), dirt_, 0.3 ) * 2.6;`,
+        )),
+    ),
+    bark: matte({ map: concrete, vertexColors: true }, 'ride-bark', wind),
   };
   const weather = () => {
     const on = quality.level !== 'performance';
@@ -285,105 +318,6 @@ diffuseColor.rgb *= mix(vec3(.52, .48, .43), vec3(1.), smoothstep(-.15, 1.25, vA
   return L;
 }
 
-/* A growing pile of flat pieces that becomes one mesh. Every piece is cut from the sheet of walls and windows */
-export class Pile {
-  P = [];
-  N = [];
-  U = [];
-  C = [];
-  A = [];
-  I = [];
-  floor = 0; // the ground where the next pieces stand
-  lamp = null; // (x, y, z, normal) -> how much light the street lamps throw there
-  /* p: bottom left corner seen from the front, u: unit vector to the right, v: up or away. w, h in metres */
-  quad(p, u, v, w, h, tile, col = [1, 1, 1], { lit = 0, gloss = 0, crop = null, flip = false } = {}) {
-    const R = RECTS[tile] || RECTS.concrete,
-      k = this.P.length / 3,
-      nx = u[1] * v[2] - u[2] * v[1],
-      ny = u[2] * v[0] - u[0] * v[2],
-      nz = u[0] * v[1] - u[1] * v[0];
-    let [a, b, c, d] = crop || [0, 0, 1, 1];
-    if (flip) [a, c] = [c, a];
-    for (const [i, j] of [
-      [0, 0],
-      [1, 0],
-      [1, 1],
-      [0, 1],
-    ]) {
-      this.P.push(p[0] + u[0] * w * i + v[0] * h * j, p[1] + u[1] * w * i + v[1] * h * j, p[2] + u[2] * w * i + v[2] * h * j);
-      this.N.push(nx, ny, nz);
-      this.U.push(R[0] + R[2] * (i ? c : a), R[1] + R[3] * (j ? d : b));
-      this.C.push(...col);
-      const n = this.P.length;
-      this.A.push(
-        lit,
-        gloss,
-        this.P[n - 2] - this.floor,
-        this.lamp ? this.lamp(this.P[n - 3], this.P[n - 2], this.P[n - 1], nx, ny, nz) : 0,
-      );
-    }
-    this.I.push(k, k + 1, k + 2, k, k + 2, k + 3);
-  }
-  /* a stretch of plain wall: pieces no bigger than the picture, each cut from another place in it */
-  wall(p, u, v, w, h, tile, col, r = Math.random) {
-    const R = RECTS[tile],
-      nw = Math.max(1, Math.ceil(w / R[4] - 0.05)),
-      nh = Math.max(1, Math.ceil(h / R[5] - 0.05)),
-      a = w / nw,
-      b = h / nh,
-      fw = Math.min(1, a / R[4]),
-      fh = Math.min(1, b / R[5]);
-    for (let i = 0; i < nw; i++)
-      for (let j = 0; j < nh; j++) {
-        const x = r() * (1 - fw),
-          y = r() * (1 - fh),
-          q = [0, 1, 2].map(k => p[k] + u[k] * a * i + v[k] * b * j);
-        this.quad(q, u, v, a, b, tile, col, { crop: [x, y, x + fw, y + fh], flip: r() > 0.5 });
-      }
-  }
-  /* a box by its front bottom left corner: w to the right, h up, d away from you */
-  box(p, u, w, h, d, tile, col, { front = tile, lit = 0, top = true, under = false } = {}) {
-    const n = [-u[2], 0, u[0]], // towards you
-      b = [u[2], 0, -u[0]],
-      up = [0, 1, 0],
-      at = (i, j, k) => [p[0] + u[0] * i + b[0] * k, p[1] + j, p[2] + u[2] * i + b[2] * k],
-      m = [-u[0], 0, -u[2]],
-      crop = (x, y, t) => [0, 0, Math.min(1, x / RECTS[t][4]), Math.min(1, y / RECTS[t][5])],
-      whole = front !== tile;
-    this.quad(at(0, 0, 0), u, up, w, h, front, col, { lit, crop: whole ? null : crop(w, h, front) });
-    this.quad(at(w, 0, 0), b, up, d, h, tile, col, { crop: crop(d, h, tile) });
-    this.quad(at(0, 0, d), n, up, d, h, tile, col, { crop: crop(d, h, tile) });
-    this.quad(at(w, 0, d), m, up, w, h, tile, col, { crop: crop(w, h, tile) });
-    if (top) this.quad(at(0, h, 0), u, b, w, d, tile, col, { crop: crop(w, d, tile) });
-    if (under)
-      this.quad(
-        at(0, 0, d),
-        u,
-        n,
-        w,
-        d,
-        tile,
-        col.map(c => c * 0.7),
-        { crop: crop(w, d, tile) },
-      );
-  }
-  mesh(m) {
-    if (!this.I.length) return null;
-    const g = new T.BufferGeometry(),
-      f = (k, a, n) => g.setAttribute(k, new T.Float32BufferAttribute(a, n));
-    f('position', this.P, 3);
-    f('normal', this.N, 3);
-    f('uv', this.U, 2);
-    f('color', this.C, 3);
-    /* four small numbers per corner, in bytes: 0 to 2 in 256 steps */
-    g.setAttribute('aux', new T.Uint8BufferAttribute(new Uint8Array(this.A.map(v => clamp(v, 0, 2) * 127.5)), 4, true));
-    g.setIndex(this.I);
-    const q = new T.Mesh(g, m);
-    q.castShadow = q.receiveShadow = true;
-    return q;
-  }
-}
-
 /* ---------- trees ---------- */
 /* spray: which quarter of the leaf picture. The crown is a cloud of cards turned every way, lit as if it were one round shape */
 const KINDS = {
@@ -394,10 +328,11 @@ const KINDS = {
   pine: { h: 12, stem: 1.6, r: [2.3, 5.2], n: 88, card: 1.9, spray: 0, limbs: 0, cone: true },
 };
 const TREES = {};
-export function tree(kind, seed = 0) {
-  const id = kind + seed;
+/* far: the same outline from a fifth of the cards, for trees a hundred metres away */
+export function tree(kind, seed = 0, far = false) {
+  const id = kind + seed + (far ? 'far' : '');
   if (TREES[id]) return TREES[id];
-  const K = KINDS[kind];
+  const K = far ? { ...KINDS[kind], n: Math.round(KINDS[kind].n / 5), card: KINDS[kind].card * 1.75, limbs: 0 } : KINDS[kind];
   let q = seed * 977 + kind.length * 131 + 7;
   const r = () => {
     q = (q * 16807) % 2147483647;
@@ -419,7 +354,7 @@ export function tree(kind, seed = 0) {
       d = new T.Vector3().subVectors(b, a),
       x = new T.Vector3(d.y, -d.x, 0.01).normalize(),
       z = new T.Vector3().crossVectors(d, x).normalize(),
-      S = 6;
+      S = far ? 3 : 6;
     for (let e = 0; e < 2; e++)
       for (let i = 0; i <= S; i++) {
         const t = (i / S) * 6.2832,
@@ -510,15 +445,17 @@ export function tree(kind, seed = 0) {
   };
   return (TREES[id] = { leaf: geo(P, N, U, C, I), wood: wood[0].length ? geo(...wood) : null, trunk: K.h * 0.022 + 0.06 });
 }
-/* plants a list of [x, y, z, turn, size] as few instanced meshes. shine: (x, y, z) -> light from street lamps, at night */
-export function plant(G, kind, list, shine) {
+/* plants a list of [x, y, z, turn, size] as few instanced meshes. shine: light from street lamps at night, (x, y, z) -> n or
+   a number for each. far: the simple shapes, only drawn together with all others that far away */
+export function plant(G, kind, list, shine, far = false) {
   const { leaf, bark } = looks(),
     mt = new T.Matrix4(),
     qt = new T.Quaternion(),
     up = new T.Vector3(0, 1, 0);
   /* one of two shapes for a whole stretch: turned and scaled, nobody sees it twice */
   if (!list.length) return;
-  const t = tree(kind, Math.abs(Math.round(list[0][0])) % 2);
+  const t = tree(kind, Math.abs(Math.round(list[0][0])) % 2, far),
+    light = typeof shine === 'function' ? ([x, y, z, , k]) => shine(x, y + (kind === 'shrub' ? 0.8 : 4.5) * k, z) : (_, i) => shine[i];
   for (const [g, m] of [
     [t.leaf, leaf],
     [t.wood, bark],
@@ -528,12 +465,74 @@ export function plant(G, kind, list, shine) {
     list.forEach(([x, y, z, a, k], i) =>
       im.setMatrixAt(i, mt.compose(new T.Vector3(x, y, z), qt.setFromAxisAngle(up, a), new T.Vector3(k, k, k))),
     );
-    if (shine)
-      list.forEach(([x, y, z, , k], i) => im.setColorAt(i, tone.setRGB(shine(x, y + (kind === 'shrub' ? 0.8 : 4.5) * k, z), 0, 0)));
-    im.castShadow = im.receiveShadow = true;
+    if (shine) list.forEach((q, i) => im.setColorAt(i, tone.setRGB(light(q, i), 0, 0)));
+    im.castShadow = im.receiveShadow = !far;
     G.add(im);
-    (G.userData.herd ??= []).push({ im, close: true });
+    (G.userData.herd ??= []).push({ im, close: !far });
   }
+}
+/* The trees of the town. Places are worked out once per square; all trees of one shape are drawn at once, however many squares
+   they come from: the near ones in full and with shadows, the far ones light */
+export function planted(kind, list, shine, { x: ox, z: oz }, near) {
+  const m = new T.Matrix4(),
+    q = new T.Quaternion(),
+    up = new T.Vector3(0, 1, 0),
+    e = new Float32Array(list.length * 16),
+    light = new Float32Array(list.length);
+  list.forEach(([x, y, z, a, k], i) => {
+    m.compose(new T.Vector3(x + ox, y, z + oz), q.setFromAxisAngle(up, a), new T.Vector3(k, k, k)).toArray(e, i * 16);
+    light[i] = shine ? shine[i] : 0;
+  });
+  return { kind, seed: Math.abs(Math.round(list[0][0])) % 2, e, light, n: list.length, near };
+}
+export function createGrove(world) {
+  const pools = new Map();
+  /* groups: the squares on screen */
+  return groups => {
+    const lists = new Map();
+    for (const G of groups)
+      for (const t of G.userData.trees) {
+        const k = t.kind + (t.near ? t.seed + 'n' : 'f');
+        (lists.get(k) || lists.set(k, []).get(k)).push(t);
+      }
+    for (const [k, p] of pools) if (!lists.has(k)) p.forEach(im => (im.visible = false));
+    const { leaf, bark } = looks();
+    for (const [k, list] of lists) {
+      const n = list.reduce((s, t) => s + t.n, 0),
+        { kind, seed, near } = list[0];
+      let p = pools.get(k);
+      if (!p || p[0].instanceMatrix.count < n) {
+        p?.forEach(im => (world.remove(im), im.dispose()));
+        const t = tree(kind, near ? seed : 0, !near);
+        p = [
+          [t.leaf, leaf],
+          [t.wood, bark],
+        ]
+          .filter(([g]) => g)
+          .map(([g, m]) => {
+            const im = new T.InstancedMesh(g, m, Math.ceil(n * 1.3) + 8);
+            im.setColorAt(0, tone.setRGB(0, 0, 0));
+            im.frustumCulled = false;
+            im.castShadow = im.receiveShadow = near;
+            im.userData.shared = true;
+            world.add(im);
+            return im;
+          });
+        pools.set(k, p);
+      }
+      for (const im of p) {
+        let at = 0;
+        for (const t of list) {
+          im.instanceMatrix.array.set(t.e, at * 16);
+          for (let i = 0; i < t.n; i++) im.instanceColor.array[(at + i) * 3] = t.light[i];
+          at += t.n;
+        }
+        im.count = n;
+        im.visible = true;
+        im.instanceMatrix.needsUpdate = im.instanceColor.needsUpdate = true;
+      }
+    }
+  };
 }
 const tone = new T.Color();
 /* Past the reach of shadows, everything of one shape along the whole road is drawn at once.

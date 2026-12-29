@@ -12,7 +12,7 @@ export default defineConfig({
   base: './',
   publicDir: false,
   define: { __VERSION__: JSON.stringify(version) },
-  assetsInclude: ['**/*.glb'],
+  assetsInclude: ['**/*.glb', '**/*.bin'],
   resolve: {
     alias: {
       'meshoptimizer/decoder-reference': fileURLToPath(new URL('node_modules/meshoptimizer/meshopt_decoder_reference.js', import.meta.url)),

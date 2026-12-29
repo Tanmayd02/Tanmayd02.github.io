@@ -360,3 +360,5 @@ export const step = (dt = 0.016, t = 0, quiet) => {
   if (!quiet) draw();
 };
 export const pause = v => loop.allow('test', !v);
+/* something lies over the view and it should wait, such as the large map */
+export const hold = v => loop.allow('hold', !v);

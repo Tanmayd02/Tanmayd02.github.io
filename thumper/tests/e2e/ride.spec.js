@@ -23,20 +23,27 @@ test('ride: pull away, brake, stop, and leave without a trace', async ({ page })
   clean(errors);
 });
 
-/* puts the bike somewhere along the road, facing the way it goes */
+/* puts the bike somewhere along the road, facing the way it goes, with nobody in front */
 const stand = (page, s, v = 0) =>
   page.evaluate(
     ([s, v]) => {
-      const R = __t.RD,
-        p = R.at(s),
-        d = -R.w * 0.22;
-      R.st.s = s;
-      R.road.place(p.x - Math.sin(p.h) * d, p.z + Math.cos(p.h) * d, p.h);
+      const R = __t.RD;
+      R.place(s);
       R.m.v = v;
-      R.cars.forEach((c, i) => (c.s = s + 200 + i * 40));
+      R.cars.forEach((c, i) => (R.town?.net && R.line ? (c.live = c.g.visible = false) : (c.s = s + 200 + i * 40)));
     },
     [s, v],
   );
+/* the squares of the town round the bike are built one by one, by a worker, so they need real time */
+const built = page =>
+  page.evaluate(async () => {
+    const { town, road } = __t.RD;
+    for (let i = 0; i < 600 && !(i > 3 && town.settled(road.x, road.z)); i++) {
+      town.follow(road.x, road.z, road.x, road.z);
+      await new Promise(r => setTimeout(r, 15));
+    }
+    return town.settled(road.x, road.z);
+  });
 const real = (page, easy = 0) => page.locator(`[data-easy="${easy}"]`).click();
 
 test('ride: buttons work by touch', async ({ page, isMobile }) => {
@@ -103,7 +110,7 @@ test('ride: every control is on the screen, upright and on its side, clear of th
     await page.setViewportSize(size);
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets });
     const q = await page.evaluate(() =>
-      ['.spd', '.gear', '#r-cam', '#r-gear', '#r-end', '#r-str', '#p-up', '#p-dn', '[data-p=brk]', '[data-p=thr]'].map(s => {
+      ['.spd', '.gear', '#r-cam', '#r-gear', '#r-open', '#r-end', '#r-str', '#p-up', '#p-dn', '[data-p=brk]', '[data-p=thr]'].map(s => {
         const r = document.querySelector(s).getBoundingClientRect();
         return [s, r.left, r.top, r.right, r.bottom];
       }),
@@ -130,16 +137,29 @@ test('ride: every control is on the screen, upright and on its side, clear of th
 test('ride: nobody steers for you, unless you ask', async ({ page }) => {
   const errors = await open(page, { hash: 'ride' });
   await page.locator('[data-route=city]').click();
+  await page.locator('[data-from=s32]').click();
+  await page.locator('[data-to=s31]').click();
   const off = async easy => {
     await real(page, easy);
     await page.locator('#go').click();
-    await stand(page, 380, 9);
-    await page.evaluate(() => {
-      const R = __t.RD;
+    const corner = await page.evaluate(() => __t.RD.line.turns[0].s);
+    await stand(page, corner - 40, 9);
+    await page.evaluate(corner => {
+      const R = __t.RD,
+        line = R.line;
       R.inp.thr = 0.25;
-      for (let i = 0; i < 260 && !R.fall.on && R.st.s < 480; i++) __t.S.step(0.033, i * 0.033, true);
-    });
-    const r = await page.evaluate(() => ({ d: Math.abs(__t.RD.st.d) / (__t.RD.w / 2), down: __t.RD.fall.on, falls: __t.RD.st.falls }));
+      for (let i = 0; i < 260 && !R.fall.on && R.st.s < corner + 40 && R.line === line; i++) {
+        R.cars.forEach(c => (c.live = c.g.visible = false));
+        __t.S.step(0.033, i * 0.033, true);
+      }
+      window.__left = R.line !== line; // it went another way, and got a new line from there
+    }, corner);
+    const r = await page.evaluate(() => ({
+      d: Math.abs(__t.RD.st.d) / (__t.RD.w / 2),
+      down: __t.RD.fall.on,
+      falls: __t.RD.st.falls,
+      left: window.__left,
+    }));
     await page.evaluate(() => (__t.RD.inp.thr = 0));
     await page.locator('#r-end').click({ force: true });
     return r;
@@ -147,13 +167,15 @@ test('ride: nobody steers for you, unless you ask', async ({ page }) => {
   const easy = await off(1);
   expect(easy.falls).toBe(0);
   expect(easy.d).toBeLessThan(1);
+  expect(easy.left).toBe(false);
   const own = await off(0);
-  expect(own.down || own.d > 1, 'the bike went round the corner by itself').toBe(true);
+  expect(own.down || own.left || own.d > 1, 'the bike went round the corner by itself').toBe(true);
   clean(errors);
 });
 
 test('ride: a crash is a crash, and you can carry on', async ({ page }) => {
   const errors = await open(page, { hash: 'ride' });
+  await page.locator('[data-route=highway]').click();
   await page.locator('#go').click();
   await stand(page, 700, 14);
   /* a car stopped in your lane */
@@ -195,6 +217,7 @@ test('ride: a crash is a crash, and you can carry on', async ({ page }) => {
 
 test('ride: leave in the middle of a crash without a trace', async ({ page }) => {
   const errors = await open(page, { hash: 'ride' });
+  await page.locator('[data-route=highway]').click();
   await page.locator('#go').click();
   await stand(page, 700, 17);
   await page.evaluate(() => (__t.RD.inp.str = 1));
@@ -230,8 +253,12 @@ test('ride: a careful rider gets from Sector 39 to the chai with no help at all'
       }
       want = Math.min(want, Math.max(0, left * 0.35));
       for (const c of R.cars) {
-        const g = c.s - s;
-        if (g > 0 && g < 30 && Math.abs((c.o ?? 0) - R.st.d) < 1.5) want = Math.min(want, Math.max(0, (g - 9) * 0.6));
+        if (!c.g.visible) continue;
+        const dx = c.g.position.x - h.x,
+          dz = c.g.position.z - h.z,
+          g = dx * Math.cos(h.psi) + dz * Math.sin(h.psi),
+          o = Math.abs(-dx * Math.sin(h.psi) + dz * Math.cos(h.psi));
+        if (g > 0 && g < 34 && o < 2.4) want = Math.min(want, Math.max(0, (g - 10) * 0.55));
       }
       R.inp.thr = Math.max(0, Math.min(1, (want - v) * 0.5));
       R.inp.brk = v < 0.3 && Math.abs(left) < 12 ? 1 : Math.max(0, Math.min(0.7, (v - want) * 0.35 - 0.1));
@@ -256,31 +283,166 @@ test('ride: a careful rider gets from Sector 39 to the chai with no help at all'
   clean(errors);
 });
 
-test('ride: Gurgaon has two sectors to leave from, two places for chai, and a map that follows', async ({ page }) => {
+const picture = (page, sel) => page.evaluate(q => document.querySelector(q).toDataURL().length, sel);
+test('ride: Gurgaon has places to leave from, two places for chai, and a map that follows', async ({ page }) => {
   const errors = await open(page, { hash: 'ride' });
   await expect(page.locator('[data-route=city]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#r-map')).toContainText('OpenStreetMap');
+  await expect(page.locator('#r-map')).toContainText('Overture');
   const seen = new Set();
   for (const from of ['s32', 's39', 'cyber'])
     for (const to of ['s31', 'dhaba']) {
       await page.locator(`[data-from=${from}]`).click();
       await page.locator(`[data-to=${to}]`).click();
-      seen.add(await page.locator('#r-map .go').getAttribute('d'));
+      await expect(page.locator('#go')).toBeEnabled();
+      seen.add((await page.locator('#r-map p').textContent()).split(' km')[0]);
       await step(page, 2);
     }
+  expect([...seen].map(Number).every(k => k > 0.8 && k < 14)).toBe(true);
   expect(seen.size).toBe(6);
+  expect(await picture(page, '#r-map canvas')).toBeGreaterThan(8000);
   await page.locator('[data-from=s32]').click();
   await page.locator('[data-to=s31]').click();
+  await expect(page.locator('#go')).toBeEnabled();
   await page.locator('#go').click();
   await page.evaluate(() => (__t.RD.inp.thr = 0.6));
-  await step(page, 120);
-  const at = () => page.locator('#h-m [data-me]').getAttribute('transform');
-  const a = await at();
-  expect(a).toMatch(/translate/);
-  await expect(page.locator('#h-n')).toContainText(/Left|Right/);
   await step(page, 60);
-  expect(await at()).not.toBe(a);
+  const a = await page.evaluate(() => document.querySelector('#h-m').toDataURL());
+  await expect(page.locator('#h-n')).toBeVisible();
+  await step(page, 60);
+  expect(await page.evaluate(() => document.querySelector('#h-m').toDataURL())).not.toBe(a);
   await expect(page.locator('#h-d')).toContainText('to chai');
+  clean(errors);
+});
+
+test('ride: Sector 31 market is there, with shops, parked cars and the stall', async ({ page }) => {
+  const errors = await open(page, { hash: 'ride' });
+  await page.locator('[data-from=s39]').click();
+  await page.locator('[data-to=s31]').click();
+  await expect(page.locator('#go')).toBeEnabled();
+  await page.locator('#go').click();
+  await page.evaluate(() => __t.RD.place(__t.RD.line.length - 30));
+  expect(await built(page)).toBe(true);
+  const r = await page.evaluate(() => {
+    const R = __t.RD,
+      kinds = R.solidsNear(R.st.s, 70).map(o => o.kind),
+      n = k => kinds.filter(q => q === k).length;
+    return { shops: n('a shop'), cars: n('a parked car'), stall: n('the chai stall'), left: R.stall - R.st.s, name: R.dest.name };
+  });
+  expect(r.shops).toBeGreaterThan(5);
+  expect(r.cars).toBeGreaterThan(10);
+  expect(r.stall).toBe(1);
+  expect(r.left).toBeLessThan(40);
+  expect(r.name).toBe('Sector 31 market');
+  await step(page, 3);
+  clean(errors);
+});
+
+test('ride: you cannot ride through what stands in town', async ({ page }) => {
+  const errors = await open(page, { hash: 'ride' });
+  await page.locator('#go').click();
+  expect(await built(page)).toBe(true);
+  await page.evaluate(() => {
+    const R = __t.RD,
+      o = R.solidsNear(R.st.s, 60)
+        .filter(o => /house|building|tree|wall|pole/.test(o.kind))
+        .sort((a, b) => Math.hypot(a.x - R.road.x, a.z - R.road.z) - Math.hypot(b.x - R.road.x, b.z - R.road.z))
+        .find(o => Math.hypot(o.x - R.road.x, o.z - R.road.z) > o.R + 4);
+    R.cars.forEach(c => (c.live = c.g.visible = false));
+    R.road.place(R.road.x, R.road.z, Math.atan2(o.z - R.road.z, o.x - R.road.x));
+    R.m.v = 13;
+  });
+  await step(page, 90);
+  expect(await page.evaluate(() => __t.RD.st.falls)).toBe(1);
+  await step(page, 260);
+  await expect(page.locator('#f-h')).toHaveText(/^You hit an? /);
+  await page.locator('#f-up').click();
+  expect(await page.evaluate(() => Math.abs(__t.RD.st.d) < __t.RD.w / 2), 'back on the road').toBe(true);
+  clean(errors);
+});
+
+test('ride: free roam has no finish, goes on past every junction and starts where you tap', async ({ page }) => {
+  const errors = await open(page, { hash: 'ride' });
+  await page.locator('[data-to=free]').click();
+  await expect(page.locator('#go')).toBeEnabled();
+  await expect(page.locator('#r-map p')).toContainText('Tap the map');
+  const before = await page.evaluate(() => [__t.RD.road.x, __t.RD.road.z]);
+  const m = page.locator('#r-map canvas');
+  await m.scrollIntoViewIfNeeded();
+  const q = await m.boundingBox();
+  await m.click({ position: { x: q.width * 0.7, y: q.height * 0.35 } });
+  await expect(page.locator('#r-map p')).toContainText('Use the list');
+  const after = await page.evaluate(() => [__t.RD.road.x, __t.RD.road.z]);
+  expect(Math.hypot(after[0] - before[0], after[1] - before[1])).toBeGreaterThan(80);
+  await real(page, 1);
+  await page.locator('#go').click();
+  await expect(page.locator('#h-d')).toBeAttached();
+  const r = await page.evaluate(async () => {
+    const R = __t.RD,
+      lines = new Set();
+    let far = 0;
+    R.inp.thr = 1;
+    for (let i = 0; i < 2700; i++) {
+      /* now and then, lean on the bars: the next street on that side */
+      R.inp.str = i % 400 > 360 ? (i % 800 > 400 ? 0.8 : -0.8) : 0;
+      __t.S.step(1 / 30, i / 30, true);
+      lines.add(R.line);
+      far = Math.max(far, Math.hypot(R.road.x - R.line.pts[0].x, R.road.z - R.line.pts[0].z));
+      if (R.fall.on) R.pick();
+      if (i % 60 === 0) await new Promise(r => setTimeout(r));
+    }
+    R.inp.thr = R.inp.str = 0;
+    return { lines: lines.size, km: R.m.dist / 1000, done: R.st.done, off: R.town.net.edge(R.road.x, R.road.z, 0).e };
+  });
+  expect(r.done).toBe(false);
+  expect(r.km).toBeGreaterThan(0.4);
+  expect(r.lines, 'the way ahead was laid out again').toBeGreaterThan(2);
+  expect(r.off).toBeLessThan(3);
+  await expect(page.locator('#h-d')).toHaveText('Free roam');
+  clean(errors);
+});
+
+test('ride: the map during a ride waits for you, takes you somewhere and puts you somewhere', async ({ page }) => {
+  const errors = await open(page, { hash: 'ride' });
+  await page.locator('[data-to=free]').click();
+  await expect(page.locator('#go')).toBeEnabled();
+  await page.locator('#go').click();
+  await page.locator('#r-open').click();
+  const map = page.locator('#a-map');
+  await expect(map).toBeVisible();
+  await expect(page.locator('#a-go')).toBeDisabled();
+  const q = await map.boundingBox();
+  await map.click({ position: { x: q.width * 0.62, y: q.height * 0.4 } });
+  await expect(page.locator('#a-go')).toBeEnabled();
+  await page.locator('#a-go').click();
+  await expect(map).toBeHidden();
+  await step(page, 6);
+  await expect(page.locator('#h-d')).toContainText(/\d (m|km) to /);
+  const was = await page.evaluate(() => [__t.RD.road.x, __t.RD.road.z]);
+  await page.keyboard.press('m');
+  await expect(map).toBeVisible();
+  await map.click({ position: { x: q.width * 0.3, y: q.height * 0.3 } });
+  await page.locator('#a-put').click();
+  const now = await page.evaluate(() => [__t.RD.road.x, __t.RD.road.z, __t.RD.town.net.edge(__t.RD.road.x, __t.RD.road.z).e]);
+  expect(Math.hypot(now[0] - was[0], now[1] - was[1])).toBeGreaterThan(50);
+  expect(now[2]).toBeLessThan(0);
+  /* Escape closes the map first, then ends the ride */
+  await page.keyboard.press('m');
+  await page.keyboard.press('Escape');
+  await expect(map).toBeHidden();
+  expect(await page.evaluate(() => __t.RD.on)).toBe(true);
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => __t.RD.on)).toBe(false);
+  clean(errors);
+});
+
+test('ride: a page that may not start a worker builds the town by itself', async ({ page }) => {
+  await page.addInitScript(() => delete window.Worker);
+  const errors = await open(page, { hash: 'ride' });
+  await page.locator('#go').click();
+  expect(await page.evaluate(() => __t.RD.town.alone)).toBe(true);
+  expect(await built(page)).toBe(true);
+  expect(await page.evaluate(() => __t.RD.solidsNear(__t.RD.st.s, 50).length)).toBeGreaterThan(5);
   clean(errors);
 });
 
@@ -307,14 +469,16 @@ test('ride: Easy keeps you on the road with the throttle held open all the way',
     await page.locator(`[data-from=${from}]`).click();
     await page.locator('[data-to=s31]').click();
     await real(page, 1);
+    await expect(page.locator('#go')).toBeEnabled();
     await page.locator('#go').click();
-    const r = await page.evaluate(() => {
+    const r = await page.evaluate(async () => {
       const R = __t.RD;
       let top = 0;
       R.inp.thr = 1;
       for (let i = 0; i < 9000 && !R.st.done && !R.fall.on; i++) {
         __t.S.step(1 / 30, i / 30, true);
         top = Math.max(top, R.m.v * 3.6);
+        if (i % 20 === 0) await new Promise(r => setTimeout(r)); // the town needs a moment now and then
       }
       R.inp.thr = 0;
       return { done: R.st.done, falls: R.st.falls, quick: top > 50 };

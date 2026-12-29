@@ -60,7 +60,7 @@ const haze = `
 #ifdef USE_FOG
   float hazeDepth = vFogDepth;
   vec3 hazeColour = fogColor;
-  #if defined( STANDARD ) && defined( FOG_EXP2 )
+  #if ( defined( STANDARD ) || defined( HAZE ) ) && defined( FOG_EXP2 )
     vec3 hazeRay = - vViewPosition;
     float hazeRise = dot( viewMatrix[ 1 ].xyz, hazeRay ) / 34.0;
     hazeDepth *= abs( hazeRise ) < 0.02 ? 1.0 : clamp( ( 1.0 - exp( - hazeRise ) ) / hazeRise, 0.25, 1.3 );

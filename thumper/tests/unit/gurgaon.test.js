@@ -1,72 +1,253 @@
-import { describe, expect, it } from 'vitest';
-import { CREDIT, FROM, MARKS, PATHS, TO } from '../../src/data/gurgaon.js';
-import { layRoad, metres, zoneAt } from '../../src/features/ride/roads.js';
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { CREDIT, FROM, TO } from '../../src/data/gurgaon.js';
+import { SIZE, boxOf, createBuilder, cut } from '../../src/features/ride/town/build.js';
+import { LAND, readBlock, readNet, toWorld } from '../../src/features/ride/town/data.js';
+import { createNet } from '../../src/features/ride/town/net.js';
+import { STALLS, roomFor } from '../../src/features/ride/town/places.js';
+import { layWay } from '../../src/features/ride/town/way.js';
+import { createTraffic } from '../../src/features/ride/town/cars.js';
 
-const roads = Object.entries(PATHS).map(([k, p]) => [k, layRoad(p), p]);
-const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const file = f => new Uint8Array(readFileSync(new URL(`../../src/assets/town/${f}.bin`, import.meta.url)));
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)),
+  gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+let net, block, places, build;
+const ways = [];
+beforeAll(async () => {
+  net = await createNet(readNet(file('net')));
+  const read = new Map();
+  block = (i, j) => {
+    const k = `${i}${j}`;
+    if (i < 0 || j < 0 || i > 5 || j > 5) return null;
+    if (!read.has(k)) read.set(k, readBlock(file('b' + k), i, j, net.map));
+    return read.get(k);
+  };
+  places = {};
+  for (const [k, s] of Object.entries(STALLS)) {
+    const [x, z] = toWorld(...s.at, net.map);
+    places[k] = { ...s, ...roomFor(net, x, z, s) };
+  }
+  build = createBuilder({ net, block, places });
+  for (const [f, a] of Object.entries(FROM))
+    for (const t of ['s31', 'dhaba']) {
+      if (f === t) continue;
+      const [x, z] = toWorld(a.at[1], a.at[0], net.map),
+        from = net.nearest(x, z, { reach: 200, fit: r => r.rank < 9 }),
+        legs = net.plan(from, places[t].road, null);
+      ways.push({ k: `${f}-${t}`, from, legs, line: legs && layWay(legs) });
+    }
+}, 60_000);
 
-describe('the Gurgaon roads', () => {
-  it('join every start to every finish', () => {
-    expect(Object.keys(PATHS).sort()).toEqual(
-      Object.keys(FROM)
-        .flatMap(f => Object.keys(TO).map(t => `${f}-${t}`))
-        .sort(),
-    );
-    expect(CREDIT[0]).toMatch(/OpenStreetMap/);
+describe('the map of Gurgaon', () => {
+  it('has every road and building of the area, and says where they come from', () => {
+    expect(net.map.roads.length).toBeGreaterThan(20_000);
+    let n = 0;
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) n += block(i, j).buildings.length;
+    expect(n).toBeGreaterThan(130_000);
+    expect(CREDIT.map(c => c[0]).join()).toMatch(/OpenStreetMap.*Overture/);
+    expect(TO.free).toBeTruthy();
   });
-  it.each(roads)('%s begins and ends where the map says', (k, road, p) => {
-    const [f, t] = k.split('-');
-    expect(gap(metres(p[0]), metres(FROM[f].at))).toBeLessThan(60);
-    expect(gap(metres(p.at(-1)), metres(TO[t].at))).toBeLessThan(60);
-    expect(gap(road.pts[0], metres(p[0]))).toBeLessThan(1);
-    expect(gap(road.pts.at(-1), metres(p.at(-1)))).toBeLessThan(6);
+  it('knows the big roads by name', () => {
+    const names = new Set(net.map.roads.map(r => r.name));
+    for (const n of ['Sohna Road', 'Delhi-Gurugram Expressway']) expect(names).toContain(n);
   });
-  it.each(roads)('%s is one road: even steps, no kinks, corners a bike can take', (k, road) => {
-    for (let i = 1; i < road.pts.length; i++) {
-      const d = gap(road.pts[i], road.pts[i - 1]);
-      expect(d).toBeGreaterThan(3.7);
-      expect(d).toBeLessThan(4.05);
-      expect(Math.abs(road.pts[i][3])).toBeLessThan(1 / 15);
-      const turn = road.pts[i][2] - road.pts[i - 1][2];
-      expect(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)))).toBeLessThan(0.27);
+  it('Sector 31 market is a market: shops on the land there, with a road to it', () => {
+    const [x, z] = toWorld(28.4532, 77.0509, net.map);
+    let shops = 0;
+    for (let i = -60; i <= 60; i += 10) for (let j = -60; j <= 60; j += 10) shops += build.landAt(x + i, z + j) === LAND.shops;
+    expect(shops).toBeGreaterThan(40);
+    expect(net.nearest(x, z, { reach: 60 })).toBeTruthy();
+  });
+  it('finds the road under you, by height and by the way you go', () => {
+    const r = net.map.roads.find(r => r.y && Math.max(...r.y) > 5),
+      i = r.y.findIndex(v => v > 5);
+    expect(net.nearest(r.p[i * 2], r.p[i * 2 + 1], { y: r.y[i] }).y).toBeGreaterThan(3);
+    const flat = net.map.roads.find(r => !r.y && r.w > 5 && r.p.length === 4);
+    expect(net.edge(flat.p[0], flat.p[1]).e).toBeLessThan(0);
+  });
+});
+
+describe('the ways to the chai', () => {
+  it('join every start to every finish, at the length the streets have', () => {
+    const km = Object.fromEntries(ways.map(w => [w.k, w.line.length / 1000]));
+    expect(Object.keys(km).sort()).toEqual(['cyber-dhaba', 'cyber-s31', 's31-dhaba', 's32-dhaba', 's32-s31', 's39-dhaba', 's39-s31']);
+    for (const [k, w] of Object.entries({ 's39-s31': 0.95, 's32-s31': 1.79, 's32-dhaba': 5.2, 's39-dhaba': 6.2, 'cyber-dhaba': 12.8 }))
+      expect(Math.abs(km[k] - w) / w, `${k} is ${km[k]}`).toBeLessThan(0.05);
+  });
+  it('stay on real tarmac, but for the corners cut at junctions', () => {
+    for (const { k, line } of ways) {
+      const off = line.pts.slice(6).filter(p => net.edge(p.x, p.z, p.y).e > 0.5).length;
+      expect(off / line.pts.length, k).toBeLessThan(0.02);
     }
   });
-  it('are as long as the routes they were taken from, to one part in twenty', () => {
-    const L = Object.fromEntries(roads.map(([k, r]) => [k, r.length]));
-    for (const [k, m] of Object.entries({
-      's32-s31': 1340,
-      's39-s31': 875,
-      'cyber-s31': 7550,
-      's32-dhaba': 5180,
-      's39-dhaba': 6100,
-      'cyber-dhaba': 12660,
-    }))
-      expect(Math.abs(L[k] - m) / m, k).toBeLessThan(0.05);
+  it('have no kinks: even steps, headings without a jump, bends a bike can take', () => {
+    for (const { k, line } of ways)
+      for (let i = 1; i < line.pts.length; i++) {
+        const [a, b] = [line.pts[i - 1], line.pts[i]];
+        expect(gap(a, b), `${k} ${i}`).toBeLessThan(4.6);
+        expect(Math.abs(b.h - a.h), `${k} ${i}`).toBeLessThan(0.9);
+        expect(b.q, `${k} ${i}`).toBeLessThan(1 / 5);
+        expect(Math.abs(b.y - a.y), `${k} ${i}`).toBeLessThan(1);
+      }
   });
-  it('announce each junction once, in order, and the right way round', () => {
-    for (const [k, r] of roads) {
-      expect(r.turns.length, k).toBeGreaterThan(0);
-      r.turns.forEach((t, i) => i && expect(t.s).toBeGreaterThan(r.turns[i - 1].s));
-      for (const t of r.turns) {
-        const i = Math.round(t.s / 4),
-          a = r.pts[Math.max(0, i - 2)][2],
-          b = r.pts[Math.min(r.pts.length - 1, i + 10)][2];
-        expect(Math.sign(Math.atan2(Math.sin(b - a), Math.cos(b - a))), `${k} at ${t.s}`).toBe(t.side);
+  it('announce the turns in order, each to the side the road goes', () => {
+    for (const { k, line } of ways) {
+      line.turns.forEach((t, i) => i && expect(t.s).toBeGreaterThan(line.turns[i - 1].s));
+      for (const t of line.turns) {
+        const at = d => line.pts[Math.max(0, Math.min(line.pts.length - 1, Math.round(d / 4)))].h;
+        expect(Math.sign(at(t.s + 16) - at(t.s - 16)), `${k} at ${t.s}`).toBe(t.side);
       }
     }
   });
-  it('know which kind of street they are', () => {
-    const r = Object.fromEntries(roads.map(([k, r]) => [k, r]));
-    expect(zoneAt(r['cyber-dhaba'], 5).kind).toBe('office');
-    expect(zoneAt(r['cyber-dhaba'], 5000).kind).toBe('highway');
-    expect(zoneAt(r['s32-s31'], 5).kind).toBe('sector');
-    expect(zoneAt(r['s32-s31'], r['s32-s31'].length - 1).kind).toBe('market');
-    expect(zoneAt(r['s32-dhaba'], r['s32-dhaba'].length - 1).kind).toBe('elevated');
+  it('never go the wrong way down a one-way road', () => {
+    for (const { k, legs } of ways)
+      for (const { road, pts } of legs) {
+        if (!road.one || pts.length < 2) continue;
+        const near = q => {
+          let best = [1e9, 0];
+          for (let i = 0; i < road.p.length; i += 2) {
+            const d = Math.hypot(road.p[i] - q[0], road.p[i + 1] - q[1]);
+            if (d < best[0]) best = [d, i];
+          }
+          return best;
+        };
+        const [da, a] = near(pts[0]),
+          [db, b] = near(pts.at(-1));
+        if (da < 0.5 && db < 0.5) expect(b, k).toBeGreaterThanOrEqual(a);
+      }
   });
-  it('keep the places in the right order on the ground', () => {
-    const at = Object.fromEntries(MARKS.map(([n, lon, lat]) => [n, metres([lon, lat])]));
-    /* IFFCO Chowk is north of Rajiv Chowk, which is north of Subhash Chowk; z grows southwards */
-    expect(at['IFFCO Chowk'][1]).toBeLessThan(at['Rajiv Chowk'][1]);
-    expect(at['Rajiv Chowk'][1]).toBeLessThan(at['Subhash Chowk'][1]);
+  it('both stalls stand clear of every road, with a road in front of them', () => {
+    for (const [k, p] of Object.entries(places)) {
+      expect(net.edge(p.x, p.z).e, k).toBeGreaterThan(1);
+      expect(gap(p, p.road), k).toBeLessThan(20);
+    }
+  });
+});
+
+describe('riding on without a goal', () => {
+  it('follows the road, and takes the turning you ask for', () => {
+    const { from } = ways.find(w => w.k === 's39-s31'),
+      on = net.onward(from, from.h, 500);
+    expect(on.length).toBeGreaterThan(1);
+    expect(layWay(on).length).toBeGreaterThan(300);
+    let left = 0,
+      right = 0;
+    for (const side of [-1, 1]) {
+      const l = net.onward(from, from.h, 500, { side, after: 10 });
+      if (!l.turned) continue;
+      side < 0 ? left++ : right++;
+      const line = layWay(l),
+        at = d => line.pts[Math.round((line.start + d) / 4)].h;
+      expect(Math.sign(wrap(at(l.turned + 20) - at(l.turned - 16))), `side ${side}`).toBe(side);
+    }
+    expect(left + right).toBeGreaterThan(0);
+  });
+  it('gives up where the road ends instead of going round for ever', () => {
+    const end = [...net.nodes.values()].find(n => n.out.length === 1 && n.out[0].len > 40 && !n.out[0].road.one),
+      e = end.out[0],
+      p = net.pointsOf(e),
+      h = Math.atan2(p[0][1] - p[1][1], p[0][0] - p[1][0]),
+      at = net.nearest((p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2, { y: p[0][2] });
+    const l = net.onward(at, h, 5000);
+    expect(l === null || l.length < 400).toBe(true);
+  });
+});
+
+describe('what stands along the streets', () => {
+  const run = (cx, cz, near = true) => {
+    const g = build.build(cx, cz, near);
+    let r;
+    do r = g.next();
+    while (!r.done);
+    return r.value;
+  };
+  it('nothing solid is in your lane, on any way', { timeout: 120_000 }, () => {
+    const done = new Map(),
+      bad = [];
+    for (const { k, line } of ways)
+      for (const p of line.pts.slice(6)) {
+        const cx = Math.floor(p.x / SIZE),
+          cz = Math.floor(p.z / SIZE),
+          key = cx + ',' + cz;
+        if (!done.has(key)) done.set(key, run(cx, cz).hits);
+        const d = -p.w * (p.road.one ? 0.17 : 0.24),
+          x = p.x - Math.sin(p.h) * d,
+          z = p.z + Math.cos(p.h) * d;
+        for (const h of done.get(key)) {
+          const ring = h.length === 6,
+            [high, low, kind] = ring ? [h[3], h[5], h[4]] : [h[5], h[7], h[6]];
+          if (high < p.y + 0.2 || low > p.y + 1.5) continue;
+          const dx = x - h[0],
+            dz = z - h[1],
+            c = Math.cos(h[2]),
+            s = Math.sin(h[2]),
+            far = ring
+              ? Math.hypot(dx, dz) - h[2]
+              : Math.hypot(Math.max(0, Math.abs(dx * c + dz * s) - h[3]), Math.max(0, Math.abs(-dx * s + dz * c) - h[4]));
+          if (far < 0.2) bad.push(`${k}: ${kind} at ${h[0].toFixed()}, ${h[1].toFixed()}`);
+        }
+      }
+    expect([...new Set(bad)]).toEqual([]);
+  });
+  it('the market has shops, parked cars, parked scooters and lamps; its far version has none of the small things', () => {
+    const p = places.s31,
+      at = [Math.floor(p.x / SIZE), Math.floor(p.z / SIZE)],
+      near = run(...at),
+      far = run(...at, false);
+    expect(near.cars.length).toBeGreaterThan(20);
+    expect(near.bikes.length).toBeGreaterThan(5);
+    expect(near.lamps.length).toBeGreaterThan(2);
+    expect(near.hits.some(h => h.includes('the chai stall'))).toBe(true);
+    expect(far.cars.length + far.bikes.length + far.hits.length).toBe(0);
+    expect(far.walls.index.length).toBeLessThan(near.walls.index.length / 2);
+  });
+  it('a roof covers its whole footprint, whatever the shape', () => {
+    const L = [0, 0, 10, 0, 10, 4, 4, 4, 4, 9, 0, 9],
+      t = cut(L);
+    let a = 0;
+    for (let i = 0; i < t.length; i += 3) {
+      const [p, q, r] = [t[i] * 2, t[i + 1] * 2, t[i + 2] * 2];
+      a += Math.abs((L[q] - L[p]) * (L[r + 1] - L[p + 1]) - (L[q + 1] - L[p + 1]) * (L[r] - L[p])) / 2;
+    }
+    expect(a).toBeCloseTo(60, 6);
+    expect(boxOf(L)).toMatchObject({ area: 60, fill: expect.closeTo(60 / 90, 6) });
+  });
+});
+
+describe('traffic', () => {
+  const car = (kind, lane = 1) => ({
+    kind,
+    lane,
+    wait: 0,
+    g: {
+      visible: true,
+      position: {
+        x: 0,
+        y: 0,
+        z: 0,
+        set(x, y, z) {
+          Object.assign(this, { x, y, z });
+        },
+      },
+      rotation: { set() {} },
+      userData: { half: kind === 'bus' ? 5 : 2, wide: 0.9 },
+    },
+  });
+  it('keeps to the roads, moves on, and turns up again when you have left it behind', () => {
+    const flow = createTraffic(net),
+      cars = ['hatch', 'suv', 'bus', 'auto', 'scooter', 'scooter'].map((k, i) => car(k, i % 2 ? 1 : -1)),
+      { from } = ways[0],
+      me = { x: from.x, z: from.z, y: 0, h: from.h, v: 0, w: 8, first: true };
+    let far = 0;
+    for (let i = 0; i < 1800; i++) {
+      flow.step(1 / 30, cars, me);
+      me.first = false;
+      for (const c of cars) if (c.live) far = Math.max(far, net.edge(c.g.position.x, c.g.position.z, c.g.position.y).e);
+    }
+    expect(cars.filter(c => c.live).length).toBeGreaterThan(3);
+    expect(far, 'metres off the tarmac').toBeLessThan(4);
+    me.x += 3000;
+    flow.step(1 / 30, cars, me);
+    for (const c of cars) if (c.live) expect(gap(c.g.position, me)).toBeLessThan(400);
   });
 });

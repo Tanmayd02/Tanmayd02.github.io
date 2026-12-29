@@ -126,19 +126,16 @@ features/blueprint/
   facts.js    the three engine families and what follows from their figures by arithmetic
   engine.js   one engine cut open     power.js   crank to tyre from above     sheets.js   clutch, wheel, gearing chart
   draw.js     small helpers for lines, sizes and hatching
-data/gurgaon.js                 real road points, starts, finishes, landmarks, credit
-features/ride/roads.js          points -> metres -> a smooth road with corners, street kinds and turns
-features/ride/city.js           what stands beside it
-features/ride/map.js            the map, from the same points
+data/gurgaon.js                 starts, finishes, credit
 ```
+
+The roads, houses and map of that milestone were replaced in 2.1.0, see the end of this page.
 
 - **One set of numbers drives everything.** The 3D gears, the flat drawings, the ride and the tests all read `data/bikes.js` and `data/drivetrain.js`.
 - **Shafts are turned by ratio, not by animation.** `drive.turn(crank angle, time, ratios)` returns how far the wheel turns. A browser test turns the crank and measures the wheel in first and fifth.
 - **Every tooth count says how it is known:** `published`, `derived` or `drawn`. The page prints that next to it.
 - **The Blueprint page is SVG, not 3D.** It stays sharp at any size, works without a graphics card, and only moves while it is on screen.
 - **A shut engine is not drawn inside.** Its parts sit on a layer no camera sees until the engine opens, turns to glass, or one is picked. That more than pays for the new gears.
-- **A ride route is either noise or a place.** `ROUTES.city` takes its shape from `layRoad()`; the other three are unchanged. Everything after that (physics, traffic, camera, scoring) is shared.
-- **Road points are typed in, not fetched.** They were taken once from OpenStreetMap routes and simplified. No map service is called, so nothing can break or track a visitor.
 - **Starts are sectors, not addresses.** The site is public.
 
 | `npm run measure`, 28 December 2026 | Download | Triangles drawn | Meshes drawn | Geometry | Textures |
@@ -159,7 +156,6 @@ features/ride/
   fall.js       a crash from first touch to standing up: sparks, marks, broken parts, sound
   looks.js      shared textures and materials, one big batch per stretch of road, trees, sky
   ribbon.js     anything long and flat that follows the road: surface, kerb, footpath, paint
-  city.js       what stands beside each kind of street. Returns its solids with its shapes
   traffic.js    cars, autos, buses and people, near and far versions
   scene.js      puts it together: physics, camera, traffic, stops
 tools/ride/     the Blender and Python scripts that make every picture and vehicle in assets/ride
@@ -218,3 +214,34 @@ features/ride/air.js     time, night, rain: values all materials of the road sha
 - **A view is drawn only when it is ready.** `prepare()` lays out shapes bit by bit, asks for all shaders in slices of about 9 ms, sends pictures to the card one at a time and waits until the card says the shaders are done. Until then the loop's `ready` gate is closed and the host has the class `making`. A view can bring its own `lay()` for the slow part.
 - **A picture that exists is not drawn again.** `side()` returns the stored thumbnail unless you painted the bike or need it larger.
 - **Fingers on a bike belong to the bike.** `.stage` allows scrolling but no zoom. Everywhere else the page can still be zoomed, because people need that to read.
+
+## 2.1.0: the real Gurgaon
+
+Until 2.0.1 the ride followed one line of simplified road, and everything beside it was invented. Sector 31 market was a row of made-up shops at the end of that line. Now the town is the real one, twelve kilometres square, and you can go anywhere in it.
+
+```text
+src/assets/town/     the map, packed: net.bin (roads), b00 to b55 (buildings and land use). Under the ODbL
+tools/ride/town.py   makes those files
+features/ride/town/
+  data.js     reads the packed files
+  net.js      the road network: which road is here, how far its edge is, the quickest way, the way on without a goal
+  way.js      a list of roads -> one smooth line with distance, bends, heights and turns to announce
+  build.js    one square of town, 150 metres wide: road, kerbs, paint, houses, shops, towers, flyovers, trees, parked cars
+  pile.js     the lists of numbers that build.js fills
+  names.js    signs and what is written on them
+  places.js   where you can stop for chai, and where there is room for the stall
+  worker.js   runs build.js beside the page
+  index.js    asks for squares round you, puts one a frame into the scene, answers what is where
+  cars.js     traffic that drives from junction to junction
+  chart.js    the maps: in the set-up, during the ride, and the small one
+features/ride/matte.js   the material of walls, ground, leaves and dry road
+```
+
+- **The ride still counts in metres along a line.** `way.js` turns the roads of a plan into the same kind of line the other routes have, so physics, score, turns and Easy did not have to change. Leave that line and `look()` lays a new one from the road you are on. Without a goal the line simply goes on, and Easy takes the next turning on the side you push to.
+- **The town is built away from the page.** A worker builds squares; the page only copies the result, one square a frame. Building on the page is what used to stop the picture every 100 metres. If a page may not start a worker, the same code runs on the page in small bites, and a test covers that.
+- **Two versions of every square.** Within about 150 metres everything is there. Beyond, houses are plain boxes with a picture of windows, and nothing small is drawn.
+- **Hard things have a top and a bottom,** so you can ride over a street and under a flyover.
+- **Houses that stand on the tarmac are trimmed, not kept.** Road widths in the data are estimates. 34,922 of 134,070 outlines lost a strip; 966 small ones that stood wholly on a road were left out.
+- **Matte things do not look up a picture of the sky.** Walls, ground, leaves and dry road get one soft light from above and one from below, worked out from the colours of the sky. The wet road keeps the mirror.
+- **Traffic gives way.** Whoever comes from the side, or turns across you, waits until you are through. In real Gurgaon they would not.
+- **A unit test looks at every way** and fails if anything solid stands in your lane, if a bend is tighter than a bike can turn, or if a plan goes the wrong way down a one-way road.

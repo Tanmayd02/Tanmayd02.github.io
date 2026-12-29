@@ -10,12 +10,16 @@ import { lerp, clamp, fuse, box, cyl } from '../../models/procedural/kit.js';
 import * as S from '../../core/stage.js';
 import { quality } from '../../app/graphics.js';
 import * as A from '../../audio/engine.js';
-import { PATHS, TO } from '../../data/gurgaon.js';
-import { layRoad, widthAt, zoneAt } from './roads.js';
-import { createCity, DIVIDED, farSide } from './city.js';
+import { FROM, TO } from '../../data/gurgaon.js';
+import { createTown } from './town/index.js';
+import { createTraffic } from './town/cars.js';
+import { kerbed } from './town/build.js';
+import { layWay } from './town/way.js';
+import { toWorld } from './town/data.js';
+import { around as air } from './air.js';
 import { GRIP, TRACTION, WET, createHandling, clearLine, follow, locate, pace } from './handling.js';
 import { HURT, block, circle, strike } from './solids.js';
-import { createHerd, looks, night, now, plant, settled, sky as skyPic, wet as wetness } from './looks.js';
+import { createGrove, createHerd, looks, night, now, plant, settled, sky as skyPic, wet as wetness } from './looks.js';
 import { ribbon } from './ribbon.js';
 import * as Traffic from './traffic.js';
 import { createFall } from './fall.js';
@@ -87,7 +91,7 @@ export const ROUTES = {
   /* a real place: the shape comes from data/gurgaon.js instead of from noise */
   city: {
     name: 'Gurgaon',
-    note: 'Real roads at real distances, from the sectors to Sohna Road',
+    note: 'The real city: every road and every plot from open map data',
     city: true,
     w: 9,
     k: 0,
@@ -99,7 +103,7 @@ export const ROUTES = {
     grip: 1,
     rough: 0.08,
     edge: 40,
-    breaker: 260,
+    breaker: 0,
     sides: 'city',
     tree: 'round',
     col: [0x6f7048, 0x9a8a68, 0xa39878],
@@ -114,7 +118,8 @@ export const TIMES = {
     top: 0x5c86b5,
     low: 0xf6c9a4,
     fog: 0xe3d9cd,
-    sun: 0xffcf9c,
+    over: 0xb0b2be, // what lights the ground from above, when the horizon has another colour
+    sun: 0xffd8ae,
     si: 4.2,
     amb: 1.5,
     env: 1.9,
@@ -140,8 +145,9 @@ export const TIMES = {
     top: 0x3a3f6b,
     low: 0xee8a5a,
     fog: 0xdcb596,
-    sun: 0xff9a55,
-    si: 3.6,
+    sun: 0xffc090,
+    over: 0x8a8ea8,
+    si: 3.3,
     amb: 1.2,
     env: 1.5,
     el: 0.15,
@@ -235,6 +241,7 @@ export function Ride(hud) {
   }
   const skyM = new T.MeshBasicMaterial({ map: skyT, side: T.BackSide, fog: false, depthWrite: false, toneMapped: false }),
     sky = new T.Mesh(dome, skyM);
+  sky.renderOrder = 3; // behind everything, so it comes last and only fills what is left
   scene.add(sky);
   const stars = new T.Points(
     new T.BufferGeometry().setAttribute(
@@ -293,10 +300,17 @@ export function Ride(hud) {
     manual = false,
     seed = 3,
     easy = false, // the bike follows the road by itself
-    way = 's32-s31',
-    road = null, // laid out when the city is chosen
+    way = 's32-s31', // from where to where; '-free' at the end means nowhere in particular
+    road = null, // the line through the real streets: laid out from where you are, and again when you take another turning
     STALL = 20 + GOAL,
     town = null,
+    flow = null, // its traffic
+    here = null, // where a ride starts when you picked the spot on the map: { x, z }
+    dest = null, // where the line leads: { x, z, name, chai } or null when you just ride
+    path = 0, // counts the lines, because places along one mean nothing on the next
+    ask = 0, // seconds until the line is looked at again
+    lean_ = 0, // how long you have pushed to one side, in the easy setting
+    chosen = null, // a turning you asked for
     env = null, // what paint and chrome mirror
     one = null, // the bike's pieces, joined for the road
     wheels = null, // they blur when they turn fast
@@ -346,13 +360,9 @@ export function Ride(hud) {
           q = pts[i - 1] || { x: 0, y: 0, z: 0, h: 0, k: 0, g: 0 },
           s = i * DS;
         if (R.city) {
-          const e = road.pts[i],
-            a = pts[i - 1],
-            g = noise(s * 0.004 + 11) * R.grade,
-            y = q.y + g * DS;
+          const a = pts[i - 1] || { x: 0, z: 0, y: 0, h: 0, w: 7 };
           /* past the end the last street simply goes on */
-          if (e) pts.push({ x: e[0], z: e[1], y, h: e[2], k: e[3], g });
-          else pts.push({ x: a.x + Math.cos(a.h) * DS, z: a.z + Math.sin(a.h) * DS, y, h: a.h, k: 0, g });
+          pts.push(road?.pts[i] || { ...a, x: a.x + Math.cos(a.h) * DS, z: a.z + Math.sin(a.h) * DS, k: 0, g: 0 });
           continue;
         }
         let k = noise(s * R.kf + seed) * 1.5;
@@ -376,11 +386,17 @@ export function Ride(hud) {
       h: lerp(a.h, c.h, u),
       k: lerp(a.k, c.k, u),
       g: lerp(a.g, c.g, u),
+      q: a.q === undefined ? undefined : Math.max(a.q, c.q),
     };
   };
-  const wide = s => (R.city ? widthAt(road, s) : R.w);
+  const wide = s => {
+    if (!R.city) return R.w;
+    const i = Math.max(0, Math.round(s / DS));
+    grow(i + 1);
+    return pts[i].w;
+  };
   const brkAt = s => {
-    if (!R.breaker || (R.city && zoneAt(road, s).kind !== 'sector')) return 0;
+    if (!R.breaker) return 0;
     const n = Math.round(s / R.breaker),
       c = n * R.breaker + 30 * noise(n * 3.3);
     if (n < 1) return 0;
@@ -446,13 +462,11 @@ export function Ride(hud) {
   };
   const EVERY = 750,
     village = s => {
-      if (R.city) return [0, STALL, Math.abs(s - STALL)];
       const n = Math.round((s - 20 - GOAL) / EVERY),
         c = 20 + GOAL + n * EVERY;
       return c > 200 ? [n, c, Math.abs(s - c)] : [0, 0, 1e9];
     };
   const land = (s, off) => {
-    if (R.city) return Math.abs(off) < 50 ? -0.07 : -0.07 + noise(s * 0.02 + off * 0.03) * 1.2;
     const y = land0(s, off),
       a = Math.abs(off) - R.w / 2;
     if (off > 0 || a > 34) return y;
@@ -555,7 +569,6 @@ export function Ride(hud) {
           cq.copy(j < 2 ? cC : cA)
             .lerp(cB, v * 0.35 + 0.25 * (noise((s0 + i * DS) * 0.03 + j * 2 + side * 9) * 0.5 + 0.5))
             .multiplyScalar(1.02 + v * 0.16);
-          if (R.city) cq.setRGB(0.5, 0.49, 0.45).multiplyScalar(0.92 + v * 0.16);
           C.push(cq.r, cq.g, cq.b);
           UV.push((Q[Q.length - 3] % 1000) / 5, ((Q[Q.length - 1] % 1000) + Q[Q.length - 2] * 0.8) / 5);
           if (i < N && j < m - 1) {
@@ -579,14 +592,6 @@ export function Ride(hud) {
       lm.receiveShadow = true;
       flat(lm);
       G.add(lm);
-    }
-    if (R.city) {
-      town ??= createCity({ join, solidM, board, glowM, parked });
-      hits.push(...town.chunk(G, n, { at, road, end: STALL, name: [TO[way.split('-')[1]].board, 'You have arrived'] }));
-      humps(G, s0);
-      world.add(G);
-      chunks.set(n, G);
-      return;
     }
     const near = village(s0 + 50),
       cnt = R.tree === 'pine' ? 58 : R.tree === 'round' ? 20 : 46,
@@ -1039,24 +1044,6 @@ export function Ride(hud) {
         return { q, y: 0.8, z: 0, x0: -0.75, x1: 0.64, hy: 0.92, half: 1.0, wide: 0.4 };
       },
     ];
-  /* parked cars share one shape and differ in paint */
-  let hatch = null;
-  const PAINTS = [0xf2f2ef, 0xe9e9e6, 0xb4b8bb, 0x5f6468, 0x7a1b19, 0x24364f, 0xcfc9bb, 0x1c1d1f].map(c => new T.Color(c)),
-    parked = (G, list) => {
-      if (Traffic.ready()) return Traffic.parked(G, list);
-      hatch ??= join(KIND[3](0).q);
-      const im = new T.InstancedMesh(hatch, solidM, list.length),
-        mt = new T.Matrix4(),
-        qt = new T.Quaternion(),
-        up = new T.Vector3(0, 1, 0),
-        one = new T.Vector3(1, 1, 1);
-      list.forEach(({ a, r: q, turn }, i) => {
-        im.setMatrixAt(i, mt.compose(new T.Vector3(a[0], a[1], a[2]), qt.setFromAxisAngle(up, turn), one));
-        im.setColorAt(i, PAINTS[Math.floor(q * 97) % PAINTS.length]);
-      });
-      im.castShadow = im.receiveShadow = true;
-      G.add(im);
-    };
   const vehicle = (kind, i) => {
     const g = new T.Group(),
       v = KIND[kind](i),
@@ -1133,9 +1120,20 @@ export function Ride(hud) {
       c.g = g;
     });
     drive = Traffic.fleet(scene, cars);
-    if (R.city && b) [...chunks.keys()].forEach(drop);
+    if (R.city && b) town?.clear(); // built again, now with parked cars
   });
-  const seedCars = () =>
+  const seedCars = () => {
+    if (R.city) {
+      cars.forEach((c, i) => {
+        c.kind = c.g.userData.kind || ['truck', 'auto', 'bus', 'hatch', 'scooter'][c.k];
+        c.lane = i % 2 ? 1 : -1;
+        c.live = false;
+        c.g.visible = false;
+        c.wait = 0;
+        c.now = c.v = 0;
+      });
+      return;
+    }
     cars.forEach((c, i) => {
       c.g.visible = i < R.traffic;
       c.s = st.s + 110 + i * 105;
@@ -1144,6 +1142,7 @@ export function Ride(hud) {
       c.wait = 0;
       c.lane = i % 4 === 2 ? -1 : 1;
     });
+  };
 
   /* what paint, chrome and glass mirror: this sky over this ground */
   function around() {
@@ -1184,7 +1183,7 @@ export function Ride(hud) {
     x.fillRect(0, 0, 4, 256);
     skyT.needsUpdate = true;
     scene.fog = new T.FogExp2(haze, TM.night ? 0.0052 : R.city ? 0.0034 : 0.0021);
-    hemi.color.set(low);
+    hemi.color.set((!wet && TM.over) || low);
     hemi.groundColor.set(R.col[1]);
     hemi.intensity = TM.amb;
     sun.color.set(TM.sun);
@@ -1199,7 +1198,8 @@ export function Ride(hud) {
       m.position.y = -14 - k * 6;
       m.visible = !R.city; // no hills there
     });
-    roadM = R === ROUTES.trail ? looks().track : looks().road;
+    roadM = R === ROUTES.trail ? looks().track : wet ? looks().road : looks().dry;
+    town?.pave(roadM);
     wetness.value = wet && R !== ROUTES.trail ? 1 : 0;
     pond.set(wetness.value > 0);
     night.value = TM.night ? 1.5 : TM === TIMES.dusk ? 0.55 : 0;
@@ -1217,6 +1217,17 @@ export function Ride(hud) {
       p.offset.y = -472 / 552;
     }
     skyM.needsUpdate = true;
+    {
+      /* the same light for everything matte, from the colours of this sky */
+      const a = TM.over && !wet ? new T.Color(TM.over) : new T.Color(top).lerp(new T.Color(low), 0.45),
+        grey = c => c.lerp(new T.Color().setScalar(c.r * 0.21 + c.g * 0.72 + c.b * 0.07), 0.2),
+        b = new T.Color(haze).multiplyScalar(TM.night ? 0.6 : 0.34),
+        k = Math.PI * TM.env * (wet ? 0.8 : 1) * 0.72;
+      air.above.value.copy(grey(a)).multiplyScalar(k);
+      air.below.value.copy(grey(b)).multiplyScalar(k);
+      air.low.value.set(low).multiplyScalar(TM.env * 0.9);
+      air.high.value.set(top).multiplyScalar(TM.env * 0.9);
+    }
     around();
     const asked = TM;
     settled().then(() => {
@@ -1236,12 +1247,15 @@ export function Ride(hud) {
     [...chunks.keys()].forEach(drop);
     pts = [];
     seed = 3 + Object.values(ROUTES).indexOf(R) * 5;
-    road = R.city ? layRoad(PATHS[way], DS) : null;
-    STALL = R.city ? Math.round(road.length) - 6 : 20 + GOAL;
+    road = null;
+    STALL = 20 + GOAL;
+    if (R.city) begin();
+    else town?.clear();
+    const s0 = road?.start ?? 20;
     Object.assign(st, {
-      s: 20,
-      d: homeLine(20),
-      line: homeLine(20),
+      s: s0,
+      d: homeLine(s0),
+      line: homeLine(s0),
       vd: 0,
       lean: 0,
       str: 0,
@@ -1267,7 +1281,7 @@ export function Ride(hud) {
       cool: 0,
     });
     mend();
-    stand(20);
+    stand(s0);
     if (M) {
       M.v = 0;
       M.gear = 1;
@@ -1278,7 +1292,85 @@ export function Ride(hud) {
   }
   /* metres right of the middle where you belong: the left half of a two-way street, the left lanes of a divided one */
   function homeLine(s) {
-    return -wide(s) * (R.city && DIVIDED.has(zoneAt(road, s).kind) ? 0.17 : 0.24);
+    const one = R.city && at(s) && pts[Math.max(0, Math.round(s / DS))].road?.one;
+    return -wide(s) * (one ? 0.17 : 0.24);
+  }
+  /* ---- the town: where you start, and the line ahead ---- */
+  const spotOf = ([lon, lat]) => {
+    const [x, z] = toWorld(lat, lon, town.net.map);
+    return { x, z };
+  };
+  function begin() {
+    if (!town?.net) return; // the map is still on its way; lay() starts again when it is here
+    const [f, t] = way.split('-'),
+      p = here || spotOf(FROM[f].at);
+    dest = t === 'free' ? null : { ...town.places[t], name: TO[t].name, chai: true };
+    if (dest) dest.on = dest.road;
+    const from = town.net.nearest(p.x, p.z, { reach: 200, fit: r => r.rank < 9 });
+    chosen = null;
+    if (!lead(from, null)) lead(from, from.h);
+    town.follow(from.x, from.z, from.x, from.z);
+  }
+  /* the line from a place on the roads: to where you want to go, or simply on. want: a turning you asked for */
+  function lead(from, heading, want = null) {
+    if (!from) return false;
+    const { net } = town;
+    let legs = dest && net.plan(from, dest.on, heading);
+    /* nowhere to turn before the end of the road: then the other way is right after all */
+    if (dest && !legs) legs = net.plan(from, dest.on, null);
+    const turned = !dest && net.onward(from, heading ?? from.h, 520, want);
+    if (want && !turned?.turned) return false;
+    legs ||= turned;
+    const l = legs && layWay(legs, { step: DS });
+    if (!l) return false;
+    road = l;
+    pts = [];
+    path++;
+    STALL = dest ? Math.max(l.start + 2, l.length - 4) : 1e6;
+    return turned?.turned ? l.start + turned.turned : true;
+  }
+  /* once in a while: are you still on the line? Somebody who takes another turning gets a new one from there */
+  function look(dt, v) {
+    if (!town?.net || (ask -= dt) > 0) return;
+    ask = 0.25;
+    const p = st.p || at(st.s),
+      off = Math.abs(st.d) > wide(st.s) / 2 + 2.6,
+      away = Math.cos(hd.psi - p.h) < -0.3,
+      short = !dest && road && road.length - st.s < 270;
+    st.astray = off || away ? (st.astray || 0) + 0.25 : 0;
+    if (!short && st.astray < (away && !off ? 1.2 : 0.5)) return;
+    if (!short && v < 1.2) return;
+    const from = town.net.nearest(hd.x, hd.z, { reach: 16, y: rig.position.y, heading: hd.psi });
+    if (!from || (!short && from.d > from.road.w / 2 + 1)) return;
+    /* on the line's own road, only over the edge of it: no reason for another */
+    if (off && !away && from.road === pts[Math.max(0, Math.round(st.s / DS))]?.road && Math.abs(st.d) < 14 && !short) return;
+    if (lead(from, hd.psi)) take();
+  }
+  /* go on from the same place, on the new line */
+  function take() {
+    st.astray = 0;
+    const q = locate(at, hd.x, hd.z, road.start);
+    Object.assign(st, q);
+    st.line = clamp(st.d, -wide(st.s) / 2 + 0.9, wide(st.s) / 2 - 0.9);
+    if (easy) st.line = homeLine(st.s + 10);
+  }
+  /* the easy setting without a goal: push the bars to one side and it takes the next turning there */
+  function steerTo(dt) {
+    if (dest || !easy || !town?.net) return;
+    if (chosen && (st.s > chosen.s + 12 || path !== chosen.path)) chosen = null;
+    lean_ = Math.abs(st.str) > 0.45 ? lean_ + dt * Math.sign(st.str) : 0;
+    if (chosen || Math.abs(lean_) < 0.3) return;
+    const side = Math.sign(lean_);
+    lean_ = 0;
+    const from = town.net.nearest(hd.x, hd.z, { reach: 16, y: rig.position.y, heading: hd.psi }),
+      was = [road, pts, path, STALL],
+      s = lead(from, hd.psi, { side, after: Math.max(9, M.v * 1.1) });
+    if (!s || s - road.start > 130) {
+      [road, pts, path, STALL] = was;
+      return;
+    }
+    take();
+    chosen = { s, path, side };
   }
   /* upright on the road at s, facing the way the road goes */
   function stand(s) {
@@ -1287,6 +1379,9 @@ export function Ride(hud) {
     st.s = s;
     st.d = st.line = d;
     hd.place(p.x - Math.sin(p.h) * d, p.z + Math.cos(p.h) * d, p.h);
+    st.y = undefined;
+    st.p = p;
+    rig.position.set(hd.x, p.y, hd.z);
     lc.set(0, 0, 0);
   }
   /* whatever a fall broke is whole again */
@@ -1305,7 +1400,7 @@ export function Ride(hud) {
       fz = Math.sin(hd.psi),
       floor = (x, z) => p.y + p.g * ((x - p.x) * Math.cos(p.h) + (z - p.z) * Math.sin(p.h));
     const near = solidsNear(st.s, 70);
-    for (const c of cars) if (c.g.visible && Math.abs(c.s - st.s) < 60) near.push(carBlock(c));
+    for (const c of cars) if (c.g.visible && gapTo(c) < 60 && level(c)) near.push(carBlock(c));
     if (R.wall)
       for (const e of [-1, 1])
         for (let i = -3; i < 9; i++) {
@@ -1356,10 +1451,14 @@ export function Ride(hud) {
     if (broken.length) st.bent = clamp(st.bent + (hash(st.falls + st.s) > 0.5 ? 0.05 : -0.05), -0.08, 0.08);
     st.gone = [...new Set([...st.gone, ...broken])];
     st.down = null;
-    const s = clamp(st.s, 8, R.city || goal ? Math.max(8, STALL - 30) : 1e9);
+    const s = clamp(st.s, 8, R.city || goal ? Math.max(8, STALL - (R.city ? 12 : 30)) : 1e9);
     stand(s);
     cars.forEach((c, i) => {
       if (c.wait > 1e6) c.wait = 0;
+      if (R.city) {
+        if (gapTo(c) < 24) c.live = c.g.visible = false; // it turns up again somewhere else
+        return;
+      }
       if (Math.abs(c.s - s) < 24) c.s = s + (c.dir > 0 ? 60 : 130) + i * 18;
       c.v = c.v0;
     });
@@ -1377,7 +1476,15 @@ export function Ride(hud) {
     }, 480);
   }
   /* everything standing within reach of a stretch of road */
+  const gapTo = c => (R.city ? Math.hypot(c.g.position.x - hd.x, c.g.position.z - hd.z) : Math.abs(c.s - st.s));
+  /* not on the bridge above, or on the road below it */
+  const level = (c, most = 2.5) => !R.city || Math.abs(c.g.position.y - rig.position.y) < most;
   const solidsNear = (s, far = 30) => {
+    if (R.city) {
+      const by = Math.abs(s - st.s) < 1,
+        p = by ? hd : at(s);
+      return town.solids(p.x, p.z, far, by ? rig.position.y : p.y);
+    }
     const out = [];
     for (let i = Math.floor((s - far) / 100); i <= Math.floor((s + far) / 100); i++) out.push(...(chunks.get(i)?.userData.solids || []));
     return out;
@@ -1388,7 +1495,7 @@ export function Ride(hud) {
       lead = [],
       see = 14 + v * 1.7;
     for (const o of solidsNear(st.s + see / 2, see / 2 + 4)) {
-      o.on ??= locate(at, o.x, o.z, st.s);
+      if (!o.on || o.path !== path) ((o.on = locate(at, o.x, o.z, st.s)), (o.path = path));
       const x = o.on.s - st.s;
       if (x < -4 || x > see) continue;
       const a = o.r === undefined ? Math.atan2(o.s, o.c) - o.on.p.h : 0,
@@ -1396,12 +1503,27 @@ export function Ride(hud) {
       if (Math.abs(o.on.d) - half < wide(o.on.s) / 2) near.push({ d: o.on.d, r: half + 1 });
     }
     for (const c of cars) {
-      if (!c.g.visible) continue;
-      const x = c.s - st.s,
-        { half, wide: w } = c.g.userData,
+      let across = 0;
+      if (!c.g.visible || (R.city && (gapTo(c) > 90 || !level(c, 6)))) continue;
+      if (R.city) {
+        /* where it is on your line, and whether it comes towards you */
+        const q = locate(at, c.g.position.x, c.g.position.z, st.s);
+        if (Math.abs(q.d) > wide(q.s) / 2 + 2) continue;
+        c.s = q.s;
+        c.o = q.d;
+        const a = c.h - q.p.h;
+        c.dir = Math.cos(a) > 0 ? 1 : -1;
+        /* a bus that turns out in front of you takes the whole road */
+        across = Math.abs(Math.sin(a));
+      }
+      const u = c.g.userData,
+        straight = Math.sqrt(1 - across * across),
+        half = u.half * straight + u.wide * across,
+        w = u.wide * straight + u.half * across,
+        x = c.s - st.s,
         gap = x - half - 1,
         meet = gap / Math.max(1, v - c.now * c.dir); // seconds until you are beside it
-      if (x > 0 && c.dir > 0 && Math.abs(c.o - st.d) < w + 0.6) lead.push({ gap, v: c.now });
+      if (x > 0 && (c.dir > 0 || across > 0.45) && Math.abs(c.o - st.d) < w + 0.6) lead.push({ gap, v: c.dir > 0 ? c.now * straight : 0 });
       /* you meet oncoming traffic on your own side of the road, whatever you were doing */
       else if (Math.abs(x) < half + 3 || (x > 0 && meet < 5)) near.push({ d: c.o, r: w + 1, side: c.dir < 0 ? -1 : 0 });
     }
@@ -1486,19 +1608,16 @@ export function Ride(hud) {
     let a = null,
       da = 1e9,
       db = 1e9;
-    for (const G of chunks.values())
+    for (const G of (R.city && town ? town.chunks : chunks).values())
       for (const l of G.userData.lamps || []) {
         if (l[4] < 1) continue; // the bulbs at the stall
         const d = Math.hypot(l[0] - x, l[2] - z);
         if (d < da) ((db = da), (da = d), (a = l));
         else if (d < db) db = d;
       }
-    const p = at(STALL),
-      o = -wide(STALL) / 2 - 3,
-      sx = p.x - Math.sin(p.h) * o,
-      sz = p.z + Math.cos(p.h) * o;
-    if (R.city && Math.hypot(sx - x, sz - z) < 30) {
-      street.position.set(sx, p.y + 2.5, sz);
+    const tea = R.city && town && Object.values(town.places).find(p => Math.hypot(p.x - x, p.z - z) < 30);
+    if (tea) {
+      street.position.set(tea.x - Math.sin(tea.h) * 2, 2.5, tea.z + Math.cos(tea.h) * 2);
       street.intensity = TM.night ? 26 : 14;
     } else if (a) {
       street.position.set(a[0], a[1] - 0.3, a[2]);
@@ -1508,7 +1627,7 @@ export function Ride(hud) {
   /* the parts of the world that move or have to be built, whoever is in control */
   const facing = new T.Vector3(),
     spot = new T.Vector3();
-  function surroundings(dt, v) {
+  function strip(dt, v) {
     const n = Math.floor(st.s / 100),
       far = R.city ? Math.min(TM.night ? 4 : 9, quality.get('far')) : TM.night ? 4 : quality.get('far') + 3;
     let made = 0;
@@ -1529,8 +1648,6 @@ export function Ride(hud) {
     herd(chunks, close);
     cars.forEach((c, i) => {
       if (!c.g.visible) return;
-      const zone = R.city ? zoneAt(road, clamp(c.s, 0, STALL)).kind : '',
-        split = DIVIDED.has(zone); // their side of the divider
       const W_ = wide(c.s);
       /* nobody drives into you from behind: they slow down, and stop behind a fallen bike */
       const gap = (st.s - c.s) * c.dir,
@@ -1538,7 +1655,7 @@ export function Ride(hud) {
         yours = v * Math.cos(hd.psi - at(st.s).h) * c.dir,
         want = c.wait > 1e6 ? 0 : same && gap > 0 && gap < 9 + c.v * 1.6 ? clamp(yours * 0.95 + (gap - 8) * 0.4, 0, c.v0) : c.v0;
       c.v += clamp(want - c.v, -9 * dt, 2.2 * dt);
-      c.now = c.v * (split ? 1.4 : 1);
+      c.now = c.v;
       c.s += c.now * c.dir * dt;
       if (c.s < st.s - 70 || c.s > st.s + 760) {
         c.s = c.dir > 0 ? (v > c.v ? st.s + 430 + hash(i + st.s) * 260 : st.s - 60) : st.s + 520 + hash(i * 3 + st.s) * 200;
@@ -1546,7 +1663,7 @@ export function Ride(hud) {
       }
       c.s = Math.max(4, c.s);
       const q = at(c.s),
-        o = split && c.dir < 0 ? farSide(W_) + W_ * 0.25 * c.lane : -W_ * 0.25 * c.dir * (split ? c.lane : 1);
+        o = -W_ * 0.25 * c.dir;
       c.o = o;
       c.g.position.set(q.x - Math.sin(q.h) * o, q.y, q.z + Math.cos(q.h) * o);
       c.g.rotation.set(0, -q.h + (c.dir < 0 ? Math.PI : 0), 0);
@@ -1556,6 +1673,23 @@ export function Ride(hud) {
       }
       c.horn = Math.max(0, (c.horn || 0) - dt);
     });
+  }
+  /* the town: squares round you, and its own traffic */
+  const grove = createGrove(world);
+  let first = true;
+  function streets(dt, v) {
+    if (!town?.net) return;
+    const c = Math.cos(hd.psi),
+      z = Math.sin(hd.psi),
+      ahead = Math.min(120, 30 + v * 5);
+    if (town.follow(hd.x, hd.z, hd.x + c * ahead, hd.z + z * ahead) || first) grove(town.shown());
+    flow ??= createTraffic(town.net);
+    flow.step(dt, cars, { x: hd.x, z: hd.z, y: rig.position.y, h: hd.psi, v, w: wide(st.s), first });
+    first = false;
+  }
+  function surroundings(dt, v) {
+    if (R.city) streets(dt, v);
+    else strip(dt, v);
     sky.position.copy(camera.position);
     stars.position.copy(camera.position);
     ranges.forEach(m => {
@@ -1569,10 +1703,10 @@ export function Ride(hud) {
       fx = rig.position.x + Math.cos(hd.psi) * REACH * 0.55,
       fz = rig.position.z + Math.sin(hd.psi) * REACH * 0.55;
     sun.target.position.set(Math.round(fx / g) * g, Math.round(rig.position.y), Math.round(fz / g) * g);
-    drive?.(camera);
+    drive?.(camera, R.city ? town?.parked() : null);
     if (street.visible) streetlight();
     rig.updateMatrixWorld();
-    glows.gather(chunks, cars, chase || fall.on ? rig : null);
+    glows.gather(R.city && town ? town.chunks : chunks, cars, chase || fall.on ? rig : null);
     const { x, y, z } = rig.position;
     under.gather(cars, fall.on ? null : [x, y, z, -hd.psi, BIKES[id].spec.wb / 2000]);
     limbs?.();
@@ -1633,20 +1767,25 @@ export function Ride(hud) {
         }
       }
       if (o.way) way = o.way;
-      if (o.route || (o.way && R.city)) {
+      if (o.here !== undefined) here = o.here;
+      if (o.route || ((o.way || o.here !== undefined) && R.city)) {
         if (o.route) R = ROUTES[o.route];
         if (b) reset();
+        if (R.city && !town?.net) S.prepare(); // the map has to come first
       }
       if (o.time) {
         TM = TIMES[o.time];
         if (b) {
           dress();
-          [...chunks.keys()].forEach(drop);
+          if (!R.city) [...chunks.keys()].forEach(drop);
         }
       }
       if (o.wet !== undefined && o.wet !== wet) {
         wet = o.wet;
-        if (b) (dress(), [...chunks.keys()].forEach(drop));
+        if (b) {
+          dress();
+          if (!R.city) [...chunks.keys()].forEach(drop);
+        }
       }
       if (o.goal !== undefined) goal = o.goal;
       if (o.cm) {
@@ -1699,6 +1838,45 @@ export function Ride(hud) {
     reset,
     /* put the bike somewhere else on the road, upright and in its lane */
     place: stand,
+    get town() {
+      return town;
+    },
+    get line() {
+      return road;
+    },
+    get dest() {
+      return dest;
+    },
+    /* stand somewhere else in town, on the road nearest to there */
+    land(p) {
+      const to = town?.net?.nearest(p.x, p.z, { reach: 120 });
+      if (!to) return;
+      const was = dest;
+      chosen = null;
+      if (!lead(to, null)) {
+        dest = null;
+        lead(to, to.h);
+        dest = was;
+      }
+      stand(road.start);
+      if (M) M.v = 0;
+      st.astray = 0;
+      cars.forEach(c => (c.live = c.g.visible = false));
+      first = true;
+      S.prepare();
+    },
+    /* ride to a place on the map from where you are, or nowhere in particular */
+    goTo(p, name = 'your pin') {
+      if (!town?.net) return false;
+      const to = p && town.net.nearest(p.x, p.z, { reach: 120 }),
+        from = town.net.nearest(hd.x, hd.z, { reach: 40, y: st.y || 0, heading: hd.psi });
+      if (p && !to) return false;
+      dest = to ? { x: to.x, z: to.z, on: to, name } : null;
+      chosen = null;
+      if (!lead(from, hd.psi) && !lead(from, null)) return false;
+      take();
+      return true;
+    },
     /* let go of everything: the page lost the finger or the key that was holding it */
     release() {
       for (const k in keys) keys[k] = 0;
@@ -1712,14 +1890,29 @@ export function Ride(hud) {
       go.v.set(Math.cos(hd.psi) * v, 0, Math.sin(hd.psi) * v);
       go.side.set(-Math.sin(h), 0, Math.cos(h));
       go.high = Math.max(0.6, camera.position.y - rig.position.y);
-      go.wide = R.city ? wide(st.s) / 2 + 3 : wide(st.s) / 2 + 6;
+      go.wide = R.city ? wide(st.s) / 2 + 4 : wide(st.s) / 2 + 6;
       return go;
     },
     relit: around,
     /* builds the road ahead, a stretch at a time, and waits a moment for its pictures, or the trees would stand bare */
     async lay(pause, left) {
       cold = false;
-      for (let n = -1; n !== chunks.size && !left();) {
+      if (R.city) {
+        town ??= createTown({ world, glowM });
+        const first = !town.net;
+        await Promise.all([town.load(pause), Traffic.load()]);
+        if (left()) return;
+        if (first || !road) reset();
+        const until = performance.now() + 20000;
+        while (!left() && performance.now() < until) {
+          town.follow(hd.x, hd.z, hd.x, hd.z, true);
+          if (town.settled(hd.x, hd.z)) break;
+          await new Promise(r => setTimeout(r, 12));
+        }
+        if (left()) return;
+        surroundings(0, 0);
+      }
+      for (let n = -1; !R.city && n !== chunks.size && !left();) {
         n = chunks.size;
         surroundings(0, 0);
         await pause();
@@ -1802,7 +1995,8 @@ export function Ride(hud) {
       st.str += clamp(S_ - st.str, -rate * dt, rate * dt);
       let p = at(st.s);
       const W_ = wide(st.s),
-        offr = Math.abs(st.d) > W_ / 2,
+        ground = R.city && town?.net ? town.net.edge(hd.x, hd.z, rig.position.y) : null,
+        offr = ground ? ground.e > 0 : Math.abs(st.d) > W_ / 2,
         mu = (offr ? (R.city ? GRIP.kerb : GRIP.verge) : R === ROUTES.trail ? GRIP.trail : GRIP.road) * (wet ? WET : 1),
         head = Math.atan2(Math.sin(hd.psi - p.h), Math.cos(hd.psi - p.h)),
         free = easy ? 1 : hd.left();
@@ -1834,6 +2028,11 @@ export function Ride(hud) {
       }
       Object.assign(st, locate(at, hd.x, hd.z, st.s));
       p = st.p;
+      if (R.city && on) {
+        steerTo(dt);
+        look(dt, v);
+        p = st.p;
+      }
       st.lean = hd.lean;
       st.grip = Math.min(1.2, hd.use);
       st.maxLean = Math.max(st.maxLean, Math.abs(st.lean));
@@ -1848,9 +2047,9 @@ export function Ride(hud) {
       /* what is in the way */
       if (!fall.on && v > 0.05) {
         const list = solidsNear(st.s, 6);
-        for (const c of cars) if (c.g.visible && Math.abs(c.s - st.s) < 14) list.push(carBlock(c));
+        for (const c of cars) if (c.g.visible && gapTo(c) < 14 && level(c)) list.push(carBlock(c));
         let q = strike(list, hd, v);
-        const lim = wide(st.s) / 2 + R.edge;
+        const lim = R.city ? 1e9 : wide(st.s) / 2 + R.edge; // in town you may ride anywhere there is room
         if (!q && Math.abs(st.d) > lim) {
           const e = Math.sign(st.d),
             nx = Math.sin(p.h) * e,
@@ -1932,8 +2131,11 @@ export function Ride(hud) {
       });
       const gy = surf(st.s, st.d),
         yaw = hd.psi,
-        step = R.city && offr ? 0.14 * clamp((Math.abs(st.d) - wide(st.s) / 2) / 0.3, 0, 1) : 0; // up on the footpath
-      rig.position.set(hd.x, p.y + gy * 0.5 + step, hd.z);
+        step = ground?.road && kerbed(ground.road) && ground.e < 2.4 ? 0.14 * clamp(ground.e / 0.3, 0, 1) : 0; // up on the footpath
+      /* in town the height is that of the road under you, not of the line you were given */
+      const floor = !ground ? p.y : ground.e < 1.5 ? ground.y : 0;
+      st.y = st.y === undefined || !R.city || Math.abs(floor - st.y) > 9 ? floor : st.y + (floor - st.y) * Math.min(1, dt * 16);
+      rig.position.set(hd.x, st.y + gy * 0.5 + step, hd.z);
       rig.rotation.set(0, 0, 0);
       rig.rotateY(-yaw);
       rig.rotateZ(Math.atan(p.g) * Math.cos(head));
@@ -1987,10 +2189,20 @@ export function Ride(hud) {
         if (offr) st.off += dt;
       }
       st.la += (M.acc - st.la) * Math.min(1, dt * 6);
-      if (on && (goal || R.city) && !st.done) {
-        const to = STALL - st.s;
-        /* nobody brakes for you: stop within reach of the stall */
-        if (easy ? to <= 5 + (v * v) / 13 : Math.abs(to) < 13 && v < 0.6 && st.time > 3) st.done = true;
+      if (on && (R.city ? dest : goal) && !st.done) {
+        const to = STALL - st.s,
+          near = R.city ? Math.hypot(hd.x - dest.on.x, hd.z - dest.on.z) : Math.abs(to);
+        if (R.city && !dest.chai) {
+          /* somewhere you picked on the map: say so, and ride on */
+          if (near < 14) {
+            hud.arrived(dest.name);
+            dest = null;
+            chosen = null;
+            if (lead(town.net.nearest(hd.x, hd.z, { reach: 16, y: st.y, heading: hd.psi }), hd.psi)) take();
+          }
+        } else if (easy ? to <= 5 + (v * v) / 13 && near < 30 : near < 13 && v < 0.6 && st.time > 3)
+          /* nobody brakes for you: stop within reach of the stall */
+          st.done = true;
         else if (to < -26 && !st.missed) {
           st.missed = 1;
           hud.say('You rode past it. Turn round');
@@ -2050,17 +2262,20 @@ export function Ride(hud) {
       surroundings(dt, v);
       if (snd) snd.set(M.rpm + (M.cut ? -200 : 0), M.cut ? 0 : st.thr, 0.95);
       if (wind) wind.set(v, offr ? 0.9 : R.rough);
-      if (R.city) {
-        const e = road.turns.find(q => q.s > st.s - 4);
+      if (R.city && road) {
+        const e = road.turns.find(q => q.s > st.s - 4),
+          sign = chosen ? { s: chosen.s, side: chosen.side } : e;
         hud.way(
           hd.x,
           hd.z,
           hd.psi,
-          Math.abs(head) > 2 ? { back: true } : e && e.s - st.s < 400 ? { m: Math.max(0, e.s - st.s), side: e.side, name: e.name } : null,
-          zoneAt(road, st.s).name,
+          (dest || chosen) && sign && sign.s - st.s < 400 ? { m: Math.max(0, sign.s - st.s), side: sign.side, name: sign.name } : null,
+          ground?.road?.name || '',
+          road,
+          st.s,
         );
       }
-      hud.goal(goal || R.city ? Math.max(0, STALL - st.s) : -1);
+      hud.goal(R.city ? (dest ? Math.max(0, STALL - st.s) : -1) : goal ? Math.max(0, STALL - st.s) : -1, dest?.name);
       hud.tick(v * 3.6, on ? M.rpm : 0, v < 0.3 && st.thr < 0.05 ? 0 : M.gear, st, sp);
     },
   };

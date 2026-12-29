@@ -5,7 +5,7 @@ import * as T from 'three';
 import { night } from './air.js';
 
 let M = null;
-function material() {
+export function material() {
   if (M) return M;
   M = new T.ShaderMaterial({
     name: 'ground',

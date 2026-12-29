@@ -2960,7 +2960,7 @@ details ul {
 .ride .seg button {
   text-align: left;
 }
-.ride .setup:has(#r-map svg) {
+.ride .setup:has(#r-map canvas) {
   background: linear-gradient(#11111259, #111112e6 60%);
 }
 .ride .seg small {
@@ -2968,52 +2968,6 @@ details ul {
   font-size: 13px;
   font-weight: 400;
   color: var(--mute);
-}
-.map {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.map path {
-  fill: none;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.map .rd {
-  stroke: #ededeb38;
-  stroke-width: calc(3.2 * var(--u));
-}
-.map .go {
-  stroke: var(--amber);
-  stroke-width: calc(5 * var(--u));
-}
-.map text {
-  fill: var(--ink);
-  font-family: Archivo, sans-serif;
-  font-weight: 500;
-  paint-order: stroke;
-  stroke: #111112cc;
-  stroke-width: calc(4 * var(--u));
-  stroke-linejoin: round;
-}
-.map .sub,
-.map .mk {
-  fill: var(--soft);
-  font-weight: 400;
-}
-.map .mkd {
-  fill: var(--soft);
-}
-.map .a circle {
-  fill: var(--ink);
-}
-.map .b circle {
-  fill: var(--amber);
-}
-.map [data-me] path {
-  fill: #fff;
-  stroke: #111112;
-  stroke-width: calc(1.5 * var(--u));
 }
 #r-map:empty {
   display: none;
@@ -3023,6 +2977,78 @@ details ul {
   border: 1px solid var(--hair);
   border-radius: 12px;
   overflow: hidden;
+}
+#r-map canvas {
+  display: block;
+  width: 100%;
+  height: clamp(220px, 38vh, 380px);
+  touch-action: none;
+  cursor: grab;
+  background: #151617;
+}
+.link {
+  display: inline;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 24px;
+}
+/* the large map, over the ride */
+.atlas {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #151617;
+}
+.atlas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.atlas .hint {
+  position: absolute;
+  left: 50%;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  translate: -50% 0;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: #111112d9;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.atlas .zoom {
+  position: absolute;
+  right: var(--gut);
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  display: grid;
+  gap: 8px;
+}
+.atlas .zoom button {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: #242527;
+  font-size: 20px;
+}
+.atlas .row {
+  position: absolute;
+  left: var(--gut);
+  right: var(--gut);
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.atlas .btn.ghost {
+  background: #242527;
+}
+.atlas .btn:disabled {
+  opacity: 0.45;
 }
 #r-map p {
   margin: 0;
@@ -3043,6 +3069,10 @@ details ul {
   font-weight: 500;
   white-space: nowrap;
 }
+.hud .nav.name {
+  background: #111112b8;
+  color: #ededeb;
+}
 .hud .nav.near {
   background: #a86400;
 }
@@ -3051,6 +3081,7 @@ details ul {
   left: var(--gut);
   top: 160px;
   width: 168px;
+  height: 168px;
   border-radius: 12px;
   background: #111112cc;
   overflow: hidden;
@@ -3070,8 +3101,68 @@ details ul {
     bottom: 40px;
     width: min(38vw, 520px);
   }
-  .ride .setup:has(#r-map svg) :is(.opts, #r-best, .row) {
+  .ride .setup:has(#r-map canvas) :is(.opts, #r-best, .row) {
     max-width: calc(100% - min(38vw, 520px) - 48px);
+  }
+}
+/* on a computer: the choices on a calm side, the road and the map on the other. A low window scrolls the panel */
+@media (min-width: 760px) {
+  .ride .setup {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    padding-top: 16px;
+  }
+  .ride .setup > :first-child {
+    margin-top: auto;
+  }
+  .ride .setup > * {
+    flex: none;
+  }
+  .ride .setup:has(#r-map canvas) {
+    background: linear-gradient(90deg, #111112f2 34%, #11111259 78%);
+  }
+  .ride .setup .opts {
+    gap: 12px 40px;
+  }
+  .ride .setup .opts fieldset:first-child {
+    width: 100%;
+  }
+  .ride .setup .chips {
+    flex-wrap: wrap;
+  }
+  .ride .setup .keys {
+    flex-basis: 100%;
+    margin: 0 !important;
+  }
+}
+@media (min-width: 760px) and (max-height: 860px) {
+  .ride .setup {
+    gap: 12px;
+    padding-bottom: 16px;
+  }
+  .ride .setup h1 {
+    font-size: 28px;
+    line-height: 32px;
+  }
+  .ride .setup #r-sum {
+    font-size: 14px;
+    line-height: 20px;
+    margin-top: 4px !important;
+  }
+  .ride .setup .opts {
+    gap: 4px 32px;
+  }
+  .ride .setup .opts legend {
+    margin-bottom: 0;
+  }
+  .ride .setup .opts button {
+    min-height: 32px;
+    padding: 4px 0;
+  }
+  .ride .setup .seg small {
+    line-height: 16px;
   }
 }
 @media (max-width: 759px) {
@@ -3087,6 +3178,7 @@ details ul {
   }
   .hud .mini {
     width: 104px;
+    height: 104px;
     top: 212px;
   }
   /* more choices than one screen holds, so the panel scrolls */
@@ -3096,6 +3188,9 @@ details ul {
     gap: 16px;
     overflow-y: auto;
     background: #111112b3;
+  }
+  .ride .setup:has(#r-map canvas) {
+    background: #111112cc;
   }
   .ride .setup > :first-child {
     margin-top: auto;
@@ -3165,6 +3260,7 @@ details ul {
     left: calc(var(--gut) + 168px);
     top: 12px;
     width: 88px;
+    height: 88px;
   }
   .hud .meters {
     display: none;

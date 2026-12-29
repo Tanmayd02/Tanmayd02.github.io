@@ -32,6 +32,14 @@
   - On phones the bike is clear of its name, every button is on the screen, the menu is a sheet at the bottom, and the rider looks up the road.
   - Pages that only show bikes use stored pictures. Nothing is drawn unless you painted a bike.
 
+- **2.1.0, the real Gurgaon and a lighter site (live since 29 December 2026):** how it works is in [ARCHITECTURE.md](ARCHITECTURE.md), figures in [PERFORMANCE.md](PERFORMANCE.md)
+  - Every road, flyover and building outline of a twelve kilometre square, from OpenStreetMap and Overture Maps data. Sector 31 market is where it really is, with its parking loops and shops.
+  - Free roam: ride anywhere, choose a start on the map, pick a place during the ride and be led there or put there.
+  - Four starts (Sector 32, Sector 39, Sector 31, Cyber City).
+  - The ride no longer stops while the road ahead is built.
+  - Auto notices slow frames in half a second instead of several, and also when they are slower than 120 ms, which it used to ignore.
+  - The set-up fits a laptop window.
+
 ## Next
 - **Speed test on the iPhone,** with and without "Try the computer effects at Quality", and on a laptop. It decides whether phones get bloom and road blur.
 - **Mirrors that show the road behind.** They are plain now. A second drawing of the street is too much for a phone, so this needs a cheap trick.
@@ -43,7 +51,8 @@
 - [ ] CB350RS on a real phone: how long the first load takes on mobile data (about 2.2 MB), and how smoothly it turns.
 - [ ] CB350RS colours: the black mudguards and silver stripes on Rebel Red are estimates. Compare with the real bike.
 - [ ] Listen to the engine start in the garage.
-- [ ] Ride the Gurgaon routes and say what does not match. The roads are real; which side a stall is on, the shops and the houses are not.
+- [ ] Ride round your own streets and say what does not match: a missing road, a wrong one-way, a building that is not there.
+- [ ] Speed test on the laptop that lagged, at Auto. Nobody has measured a real laptop yet.
 - [ ] Ride on a real phone: is the steering pad quick enough, and does it stay smooth in the market?
 - [ ] On the iPhone again: tap Ride, switch tabs and come back, pinch the bike, open the "..." menu.
 - [ ] Listen to the crash and the scraping.
@@ -55,15 +64,18 @@
 - Side panels and mudguards share the tank's finish. Only their colour can differ.
 - A `.glb` you load yourself can be pulled apart, but not painted, hidden part by part or turned to glass.
 - Real frame rate is known only from one iPhone recording: 43 to 55 in the ride, about 50 in the garage, 30 while bikes change. No laptop yet. Test machines here have no graphics card.
-- Easy is not a guarantee. Hold the throttle open and push the bars hard one way, and you can still hit something.
+- Easy is not a guarantee. Hold the throttle open and push the bars about, and you can still hit something, about once in ten minutes.
 - Only the CB350RS is a detailed model. The other seven are drawn from dimensions and photos. None is scanned.
 - The detailed CB350RS stands about 25 mm taller at the seat than published. See [MODELS.md](MODELS.md).
 - Seventy-three parts can be chosen on the CB350RS. The milestone's goal was 80 to 140: bolts, brackets and hoses are modelled but belong to the part they hold.
 - The five extra bikes use maker figures from general knowledge. The gear ratios of the H'ness, Classic, Bullet and Hunter are taken from the CB350RS and the Meteor, which share their engines. Values do not carry source labels yet (Milestone 7).
 - No maker prints how many plates its clutch has, how long the rod is or how the gears sit along their shafts. Those are drawn, and the page says so.
 - Honda's and Royal Enfield's gearbox teeth are worked out from the printed ratios. Only one set of teeth fits, and a test checks that. The first step from crank to clutch is drawn for both.
-- Gurgaon leaves out U-turns round a divider, so the dhaba is on your side of the road. Each kind of street has one width.
-- Gurgaon's buildings are invented. Google does not allow its map pictures or 3D buildings to be copied or traced, and has no 3D map of India. Building outlines from OpenStreetMap would be allowed, but have not been fetched.
+- Gurgaon is flat, and underpasses are drawn at street level. The data has no ground heights.
+- Most building heights are estimates, and so are many road widths. Houses, shop signs, trees, lamps, parked cars and people are made up.
+- The exact spot of the two stalls is a guess: Shri Ram Dhaba stands on the service road beside Sohna Road, nearest to its place on the map with room for it.
+- Nobody checks one-way streets or red lights. Traffic waits for you, which it would not do in real life.
+- Google does not allow its map pictures or 3D buildings to be copied or traced, so none are used.
 - Grip, lean limits and crash speeds are chosen to feel right. No maker publishes them. The crash is worked out from weights and speeds, but nobody has compared it with a real one.
 - Broken parts are for show. The bike rides as before once you pick it up.
 - Makers' badges and lettering are not copied. They are trademarks, so the names stay in this site's own font.

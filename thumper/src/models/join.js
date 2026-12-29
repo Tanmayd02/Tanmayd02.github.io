@@ -7,6 +7,7 @@
      those three stored in the shape. Everything else is joined only with its own material */
 import * as T from 'three';
 
+const still = () => {};
 const ASIDE = 3; // the layer for pieces that have been joined
 const MAPS = ['aoMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'bumpMap'];
 const plain = m =>
@@ -253,6 +254,7 @@ export function join(b, loose = []) {
   for (const [to, m] of made) to.add(m);
   for (const o of aside) {
     o.layers.set(ASIDE);
+    if (!o.children.length) o.updateMatrixWorld = still; // nobody asks where it is
     o.geometry.dispose(); // off the graphics card; it goes back by itself when it is drawn again
   }
   return {
@@ -267,7 +269,10 @@ export function join(b, loose = []) {
         if (m.isInstancedMesh) m.dispose();
       }
       for (const m of owned) m.dispose();
-      for (const o of aside) o.layers.set(0);
+      for (const o of aside) {
+        o.layers.set(0);
+        delete o.updateMatrixWorld;
+      }
       for (const o of quiet) o.castShadow = true;
     },
   };
