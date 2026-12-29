@@ -40,7 +40,7 @@
   - Auto notices slow frames in half a second instead of several, and also when they are slower than 120 ms, which it used to ignore.
   - The set-up fits a laptop window.
 
-- **2.2.0, every bike modelled (going live one bike at a time from 29 December 2026):** the same pipeline as the CB350RS, see [MODELS.md](MODELS.md)
+- **2.2.0, every bike modelled (live since 30 December 2026):** the same pipeline as the CB350RS, see [MODELS.md](MODELS.md)
   - Meteor 350, Fireball Grey: live.
   - Scrambler 400 X, Matt Khaki Green and Fusion White: live. Its chain is on the right and its clutch on the left, as the maker's pictures show; the drawn one had them the wrong way round.
   - Speed 400, Racing Yellow: live. Seat, width and height now follow Triumph India's page (803, 829 and 1096 mm).
@@ -48,6 +48,7 @@
   - Bullet 350, black with gold lines: live.
   - Hunter 350, blue and white: live.
   - H'ness CB350, Athletic Blue: live. No picture of it could be measured, so its mudguards, seat, exhaust and tail are estimates built on the CB350RS.
+  - On a laptop no bike covers its own name or figures any more. A test checks all eight.
   - CB350RS: red thread in the seat, seen on the owner's own scan of his bike. The scan itself is not in the repository, because it shows a number plate and a person.
 
 ## Next

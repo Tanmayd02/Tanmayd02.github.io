@@ -133,22 +133,22 @@
   },
   "stats": {
     "lod0": {
-      "triangles": 181436,
+      "triangles": 181382,
       "draws": 181,
-      "bytes": 3441472,
-      "gzip": 2699184
+      "bytes": 3434900,
+      "gzip": 2691636
     },
     "lod1": {
-      "triangles": 83590,
+      "triangles": 83540,
       "draws": 180,
-      "bytes": 1987148,
-      "gzip": 1491234
+      "bytes": 1984368,
+      "gzip": 1487833
     },
     "lod2": {
-      "triangles": 30158,
+      "triangles": 28613,
       "draws": 177,
-      "bytes": 1003084,
-      "gzip": 672031
+      "bytes": 971908,
+      "gzip": 650565
     }
   },
   "parts": [

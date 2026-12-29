@@ -428,9 +428,11 @@ export function Garage() {
     resize(vw, vh) {
       if (vw > 1000 && !clean) {
         const tight = vw < 1280; // keeps the mirrors clear of the figures under the name
-        camera.setViewOffset(vw, vh, 170, vh * (tight ? 0.05 : 0.075), vw, vh);
+        // a little to the right, so that the seat rail does not cover the weight
+        const tall = Math.max(0, vh - 760); // the near wheel comes closer to the buttons as the picture grows
+        camera.setViewOffset(vw, vh, tight ? 170 : 120, vh * (tight ? 0.05 : 0.075) + tall * 0.06, vw, vh);
         camera.userData.a = (vw - (tight ? 470 : 380)) / vh;
-        camera.userData.free = (vh - 285) / vh; // clear of the buttons and the row of bikes
+        camera.userData.free = (vh - 285 - tall * 0.12) / vh; // clear of the buttons and the row of bikes
       } else {
         /* On a phone the name sits over the top of the picture, so the bike gets what is below it. In a low picture (your phone
            on its side, or while a panel is open) there is no name */

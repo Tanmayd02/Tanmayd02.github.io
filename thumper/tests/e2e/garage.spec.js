@@ -391,3 +391,41 @@ test('on a small phone the bike is clear of its name and every button is on the 
   expect(await off('#more, #more button')).toEqual([]);
   clean(errors);
 });
+
+test('on a laptop no bike covers its name or its figures', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'phones have their own test above');
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const errors = await open(page);
+  for (const id of BIKES) {
+    if (id !== BIKES[0]) await press(page, `#gchips [data-bike=${id}]`);
+    await settle(page);
+    const over = await page.evaluate(() => {
+      const G = __t.G,
+        cam = G.camera;
+      G.look('three');
+      for (let i = 0; i < 80; i++) __t.S.step(0.033, i * 0.033, true);
+      G.bike.root.updateWorldMatrix(true, false);
+      G.bike.root.updateMatrixWorld(true);
+      cam.updateMatrixWorld(true);
+      const view = document.querySelector('.garage .gl').getBoundingClientRect(),
+        words = document.createRange(),
+        hit = new Set(),
+        v = new cam.position.constructor();
+      words.selectNodeContents(document.querySelector('#gname'));
+      const boxes = [words, ...document.querySelectorAll('#gnums > *')].map(e => e.getBoundingClientRect());
+      G.bike.root.traverseVisible(o => {
+        const a = o.isMesh && o.geometry.attributes.position;
+        if (!a) return;
+        for (let i = 0; i < a.count; i += Math.max(1, Math.floor(a.count / 800))) {
+          v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).project(cam);
+          const x = view.left + ((v.x + 1) / 2) * view.width,
+            y = view.top + ((1 - v.y) / 2) * view.height;
+          boxes.forEach((b, k) => x > b.left && x < b.right && y > b.top && y < b.bottom && hit.add(k ? 'figure ' + k : 'name'));
+        }
+      });
+      return [...hit];
+    });
+    expect(over, id).toEqual([]);
+  }
+  clean(errors);
+});

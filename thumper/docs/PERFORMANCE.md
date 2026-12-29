@@ -170,4 +170,17 @@ Auto starts at Balanced on phones. On computers it goes by the graphics card: Qu
 - Road blur does not know how far each dot is. It takes everything for road or houses, so a car right beside you blurs as if it stood still.
 - The wet road is mirrored as if it were flat, and the mirror fades out from 45 to 110 metres.
 - Lamp light in walls and trees is worked out once. It does not cast shadows.
-- Seven of the eight bikes are still drawn by code, not modelled.
+- The figures above were taken when seven of the eight bikes were still drawn by code. Sizes of the modelled ones are below.
+
+## 2.2.0: eight modelled bikes
+
+Measured on 30 December 2026. File sizes are after compression, as a visitor downloads them.
+
+| | Finest (computers) | Middle (phones) | Far away |
+|---|---|---|---|
+| Download for one bike | 2.2 to 2.7 MB | 1.2 to 1.5 MB | 0.5 to 0.7 MB |
+| Triangles for one bike | 157,000 to 181,000 | 73,000 to 84,000 | 23,000 to 29,000 |
+
+- Only the bike on show is downloaded. A test checks this.
+- After showing all eight one by one and going back to the first, the graphics card holds the same 220 shapes and 12 pictures as at the start (Safari's engine on Linux). No leak.
+- A detailed bike costs more to draw than the plain one it replaces. How that feels on a real laptop or phone has not been measured, so nothing is claimed here.
