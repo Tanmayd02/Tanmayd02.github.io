@@ -1,8 +1,45 @@
-# Milestone 6: speed, phones and light
+# Speed
+
+## 2.1.0: computers
+
+Reported on 29 December 2026: on a computer the ride stops now and then, and the whole site lags. Measured the same day, 2.0.1 against 2.1.0, on a machine without a graphics card. So this shows where time goes. **It is not a frame rate, and no real laptop has been measured yet.**
+
+| Cause | Fix |
+|---|---|
+| Every 100 metres the page built the next stretch of road and the picture stood still meanwhile | a worker builds the town beside the page; one finished square a frame is put into the scene |
+| Auto threw away every frame slower than 120 ms as a hiccup, so on the slowest machines it never did anything | they count, and it reacts within about half a second |
+| Every computer started at Quality | Auto starts by the graphics card: laptops with built-in graphics at Balanced |
+| Large and sharp screens were painted dot for dot | a limit on dots for each level |
+| Shaders were prepared in the middle of a ride | all of them before the first frame |
+| Walls, ground, leaves and dry road looked up a picture of the sky for every dot | one soft light instead |
+
+| Ride, script only, 25 seconds of it | 2.0.1 | 2.1.0 |
+|---|---|---|
+| Longest frame, this machine | 92 ms | 14 ms |
+| Longest frame, at a quarter of its speed | 267 ms | 58 ms |
+| Frames over 100 ms, at a quarter of its speed | 8 | 0 |
+| Middle frame, at a quarter of its speed | 22 ms | 17 ms |
+
+| Drawn in software, window of 1536 × 730 | 2.0.1 | 2.1.0 |
+|---|---|---|
+| Garage, one picture | 1,042 ms | 592 ms |
+| Ride at Quality, four places | 949 to 1,212 ms | 823 to 1,065 ms |
+| Ride at Balanced, four places | 870 to 1,190 ms | 630 to 787 ms |
+
+Part of that gain is fewer dots: this machine is so slow that 2.1.0 paints about half as many of them, which 2.0.1 did not do. **Dot for dot the new town costs about the same as the old street:** some less on a main road, up to a quarter more in the market, which now has hundreds of parked cars. The garage is about a third lighter dot for dot.
+
+Opening the ride takes 2.2 to 2.7 seconds instead of 1.4 to 2.1, because the map has to be read. The choices are on screen sooner than before, after 43 ms instead of 100. Memory does not grow: 33 to 40 squares are kept, also after 12.8 km.
+
+| Easy, throttle held open | 2.1.0 |
+|---|---|
+| All seven ways to the chai, 0.9 to 12.8 km | no fall, all arrive |
+| Free roam, four starts, a push on the bars every eight seconds, 27 minutes together | one fall |
+
+## Milestone 6: speed, phones and light
 
 Measured on 29 December 2026 on the build of this milestone, against the version that was live the day before. Same scripts, same places on the road, same screen sizes.
 
-## On a real iPhone
+### On a real iPhone
 
 Read from a screen recording made in Chrome on an iPhone, 60 pictures a second, by counting how many of them were new. The version was 2.0.0, at Quality.
 
@@ -41,13 +78,13 @@ These are from a computer, so the real gain on the iPhone is **not known yet**.
 
 The falls that are left happen when the bars are pushed hard one way or shoved about.
 
-## What was and was not measured
+### What was and was not measured
 
 - **Measured here:** graphics memory, draw calls, triangles, download, script time per frame, loading time. The machine has no graphics card, so everything is drawn in software.
 - **Not measured here: frames a second.** That needs a real device. Open **Graphics**, start the speed test, and copy the report. The goals are 45 to 60 on an iPhone and 60 on a laptop.
 - **Checked in Safari's engine** (WebKitGTK 2.52): every section, the ride, bloom, blur and wet roads. That is not the same as a real iPhone.
 
-## Before and after
+### Before and after
 
 Classic 350, first person, noon, dry. Four places on the way from Sector 32 to Sector 31.
 
@@ -87,21 +124,22 @@ Classic 350, first person, noon, dry. Four places on the way from Sector 32 to S
 
 From behind the bike the count goes up to about 320 in a few places, a little over the 300 that was planned.
 
-## Levels
+### Levels
 
 | | Performance | Balanced | Quality |
 |---|---|---|---|
-| Dots per CSS pixel, at most | 1.25 | 1.75 | 2 |
-| Ride shadow map, phone / computer | 1024 / 1536 | 1536 / 2048 | 2048 / 2560 |
+| Dots per CSS pixel at most, phone / computer | 1.25 / 1 | 1.75 / 1.5 | 2 |
+| Dots in the picture at most, in millions, phone / computer | 0.9 / 1.1 | 1.5 / 1.9 | 2.2 / 3.4 |
+| Ride shadow map, phone / computer | 1024 | 1536 | 2048 |
 | Model of the CB350RS | middle | middle on phones, finest on computers | finest |
 | Garage floor mirrors the bike | no | computers | yes |
-| Lamps | painted glow | painted glow, bloom on computers | painted glow, bloom on computers |
+| Lamps | painted glow | painted glow | painted glow, bloom on computers |
 | Motion blur | wheels | wheels | wheels, and the road on computers |
 | Wet road mirrors the street | no | no | computers |
 
-Auto starts at Balanced on phones and Quality on computers. If frames stay slow it first softens the picture, then steps down one level, and tries again after a week. A phone can try bloom and road blur from the Graphics page. They are off until a real iPhone has shown it can take them.
+Auto starts at Balanced on phones. On computers it goes by the graphics card: Quality with a separate one or an Apple M chip, Balanced with built-in graphics, Performance without one. If frames stay slow it first softens the picture, then steps down one level, and tries again after a week. A phone can try bloom and road blur from the Graphics page. They are off until a real iPhone has shown it can take them.
 
-## Problems found and fixed
+### Problems found and fixed
 
 | Problem | Where | Fix |
 |---|---|---|
@@ -114,7 +152,7 @@ Auto starts at Balanced on phones and Quality on computers. If frames stay slow 
 | Black line round every leaf | ride, Safari and phones | leaf picture sent multiplied by its alpha |
 | Moving cars had wheels that stood still | ride | they blur |
 
-## Check on a real phone
+### Check on a real phone
 
 - [ ] Graphics, speed test at all levels. Send the copied report.
 - [ ] The same with "Try the computer effects" on.
@@ -125,7 +163,7 @@ Auto starts at Balanced on phones and Quality on computers. If frames stay slow 
 - [ ] Night ride through the market: can you read the road?
 - [ ] Rain at night on a laptop at Quality.
 
-## Limits
+### Limits
 
 - Frame rate from one iPhone only, read from a recording. None from a laptop.
 - Bloom works on the finished picture. A lamp and a sheet of pure white look the same to it, so a few very bright walls glow a little too.

@@ -241,7 +241,7 @@ features/ride/matte.js   the material of walls, ground, leaves and dry road
 - **The town is built away from the page.** A worker builds squares; the page only copies the result, one square a frame. Building on the page is what used to stop the picture every 100 metres. If a page may not start a worker, the same code runs on the page in small bites, and a test covers that.
 - **Two versions of every square.** Within about 150 metres everything is there. Beyond, houses are plain boxes with a picture of windows, and nothing small is drawn.
 - **Hard things have a top and a bottom,** so you can ride over a street and under a flyover.
-- **Houses that stand on the tarmac are trimmed, not kept.** Road widths in the data are estimates. 34,922 of 134,070 outlines lost a strip; 966 small ones that stood wholly on a road were left out.
+- **Houses that stand on the tarmac are trimmed, not kept.** Road widths in the data are estimates. 37,788 of 134,861 outlines lost a strip; 175 that stood wholly on a road were left out.
 - **Matte things do not look up a picture of the sky.** Walls, ground, leaves and dry road get one soft light from above and one from below, worked out from the colours of the sky. The wet road keeps the mirror.
 - **Traffic gives way.** Whoever comes from the side, or turns across you, waits until you are through. In real Gurgaon they would not.
 - **A unit test looks at every way** and fails if anything solid stands in your lane, if a bend is tighter than a bike can turn, or if a plan goes the wrong way down a one-way road.

@@ -145,13 +145,16 @@ export async function createNet(map, pause = null) {
     return { e, road: on, y: high };
   };
 
-  /* the edges you can take from somewhere on a road: { edge, along } one or two ways */
+  /* The ways to go from somewhere on a road, to the next place where roads meet. Somebody already riding up a one-way street
+     the wrong way can go on to the end of it: `wrong` says so. `back` is a way that starts with turning round */
   const joins = (at, heading) => {
     const out = [],
       { road: r, i, t } = at;
-    for (const dir of r.one ? [1] : [1, -1]) {
-      const h = dir > 0 ? at.h : at.h + Math.PI;
-      if (heading !== null && heading !== undefined && Math.cos(h - heading) < -0.2 && !r.one) continue;
+    const facing = heading !== null && heading !== undefined ? Math.cos(at.h - heading) : null;
+    for (const dir of r.one && !(facing < -0.2) ? [1] : [1, -1]) {
+      const h = dir > 0 ? at.h : at.h + Math.PI,
+        back = facing !== null && facing * dir < -0.2;
+      if (back && !r.one) continue;
       /* walk to the next place where roads meet */
       const pts = [[at.x, at.z, at.y]];
       let j = dir > 0 ? i + 1 : i,
@@ -165,7 +168,7 @@ export async function createNet(map, pause = null) {
       }
       void t;
       const n = nodes.get(key(pts.at(-1)[0], pts.at(-1)[1]));
-      if (n) out.push({ node: n, pts, len, road: r, h });
+      if (n) out.push({ node: n, pts, len, road: r, h, back, wrong: r.one && dir < 0 });
     }
     return out;
   };
@@ -237,8 +240,8 @@ export async function createNet(map, pause = null) {
       }
     }
     for (const s of starts) {
-      const g = (s.len / pace(s.road)) * 3.6;
-      push({ f: g + left(s.node), g, n: s.node, h: Math.atan2(...tail(s.pts)), via: { pts: s.pts, road: s.road }, was: null });
+      const g = (s.len / pace(s.road)) * 3.6 * (s.wrong ? 2 : 1) + (s.back ? 25 : 0);
+      push({ f: g + left(s.node), g, n: s.node, h: arriving(s), via: { pts: s.pts, road: s.road }, was: null });
     }
     let end = null;
     while (open.length) {
@@ -268,6 +271,8 @@ export async function createNet(map, pause = null) {
     for (let q = end; q; q = q.was) legs.unshift({ road: q.via.road, pts: q.via.pts || pointsOf(q.via.e) });
     return legs.filter(l => l.pts.length > 1);
   }
+  /* the way you go when you get to the junction. Standing right at it there is no piece of road to tell */
+  const arriving = j => (j.len > 0.5 ? Math.atan2(...tail(j.pts)) : j.h);
   const tail = pts => {
     const [a, b] = pts.slice(-2);
     return [b[1] - a[1], b[0] - a[0]];
@@ -300,7 +305,7 @@ export async function createNet(map, pause = null) {
     const legs = [{ road: first.road, pts: first.pts }],
       been = new Set();
     let n = first.node,
-      h = Math.atan2(...tail(first.pts)),
+      h = arriving(first),
       len = first.len,
       turned = null;
     while (len < far) {

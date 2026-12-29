@@ -103,7 +103,11 @@ def clear(p, h):
             if keep.geom_type == 'Polygon' and (best is None or keep.area > best.area): best = keep
         if best is None: break
         a = best
-    if a.area < first * 0.3 or a.area < 8: return None if first < 90 else p
+    if a.area < first * 0.3 or a.area < 8 or a.intersection(road).area > 2:
+        # straight cuts take too much of it, or not enough: cut along the road, and keep the largest piece
+        b = Polygon(p).difference(road.buffer(0.2)); b = max(getattr(b, 'geoms', [b]), key=lambda g: g.area)
+        if b.area < 12 or b.area < first * 0.1: return None
+        a = Polygon(b.exterior).simplify(0.4)
     out = list(a.simplify(0.05).exterior.coords)[:-1]
     return out if len(out) > 2 else p
 

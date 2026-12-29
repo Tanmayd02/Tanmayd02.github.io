@@ -142,6 +142,29 @@ describe('riding on without a goal', () => {
     }
     expect(left + right).toBeGreaterThan(0);
   });
+  it('lets you go on to the next junction when you are riding up a one-way street the wrong way', () => {
+    const r = net.map.roads.find(r => r.one && !r.y && r.p.length === 4 && Math.hypot(r.p[2] - r.p[0], r.p[3] - r.p[1]) > 60),
+      at = net.nearest((r.p[0] + r.p[2]) / 2, (r.p[1] + r.p[3]) / 2, { fit: q => q === r }),
+      on = net.onward(at, at.h + Math.PI, 40);
+    expect(Math.cos(Math.atan2(on[0].pts[1][1] - at.z, on[0].pts[1][0] - at.x) - at.h)).toBeLessThan(-0.9);
+    expect(net.joins(at, at.h)).toHaveLength(1);
+    expect(net.joins(at, null)).toHaveLength(1);
+  });
+  it('goes on the way you ride, also when you stand right at a junction', () => {
+    let seen = 0;
+    for (const n of net.nodes.values()) {
+      if (n.out.length < 3 || n.y > 1 || ++seen > 400) continue;
+      const e = n.out[0],
+        [p, q] = net.pointsOf(e);
+      if (e.road.one || e.len < 40) continue;
+      const h = Math.atan2(q[1] - p[1], q[0] - p[0]);
+      for (const heading of [h, h + Math.PI]) {
+        const at = net.nearest(n.x, n.z, { heading, reach: 5 }),
+          line = layWay(net.onward(at, heading, 100) ?? []);
+        if (line) expect(Math.cos(line.pts[7].h - heading), `${n.x}, ${n.z}`).toBeGreaterThan(-0.9);
+      }
+    }
+  });
   it('gives up where the road ends instead of going round for ever', () => {
     const end = [...net.nodes.values()].find(n => n.out.length === 1 && n.out[0].len > 40 && !n.out[0].road.one),
       e = end.out[0],

@@ -9,4 +9,4 @@ Made by `tools/ride/town.py` from the city pack of [karanb192/gurgaon](https://g
 
 These files are a database derived from that data. They are available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/), not under the terms of the rest of this repository.
 
-What was changed: points on straight lines left out, tracks left out, places rounded to 20 cm, and houses that stood on a road trimmed back to its edge. A few hundred small ones that stood wholly on a road were left out.
+What was changed: points on straight lines left out, tracks left out, places rounded to 20 cm, and houses that stood on a road trimmed back to its edge. 175 that stood wholly on a road were left out.

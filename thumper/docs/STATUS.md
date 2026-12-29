@@ -64,7 +64,7 @@
 - Side panels and mudguards share the tank's finish. Only their colour can differ.
 - A `.glb` you load yourself can be pulled apart, but not painted, hidden part by part or turned to glass.
 - Real frame rate is known only from one iPhone recording: 43 to 55 in the ride, about 50 in the garage, 30 while bikes change. No laptop yet. Test machines here have no graphics card.
-- Easy is not a guarantee. Hold the throttle open and push the bars about, and you can still hit something, about once in ten minutes.
+- Easy is not a guarantee. Hold the throttle open and push the bars about, and you can still hit something: once in 27 minutes in the last test.
 - Only the CB350RS is a detailed model. The other seven are drawn from dimensions and photos. None is scanned.
 - The detailed CB350RS stands about 25 mm taller at the seat than published. See [MODELS.md](MODELS.md).
 - Seventy-three parts can be chosen on the CB350RS. The milestone's goal was 80 to 140: bolts, brackets and hoses are modelled but belong to the part they hold.

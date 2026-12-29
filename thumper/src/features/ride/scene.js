@@ -1364,8 +1364,9 @@ export function Ride(hud) {
     lean_ = 0;
     const from = town.net.nearest(hd.x, hd.z, { reach: 16, y: rig.position.y, heading: hd.psi }),
       was = [road, pts, path, STALL],
-      s = lead(from, hd.psi, { side, after: Math.max(9, M.v * 1.1) });
-    if (!s || s - road.start > 130) {
+      /* not before there is room to slow down for it */
+      s = lead(from, hd.psi, { side, after: Math.max(9, M.v * 0.6 + (M.v * M.v) / 7) });
+    if (!s || s - road.start > 170) {
       [road, pts, path, STALL] = was;
       return;
     }
