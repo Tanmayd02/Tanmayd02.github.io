@@ -24,7 +24,7 @@
   - Lamps glow, the whole street is lit at night, haze takes the colour of the sun, and every time of day has its own colours.
   - Contact shade, drains, ramps, power boxes, water tanks. No more flickering walls.
   - On computers: bloom, a road that blurs with speed, and a wet road that mirrors the street.
-- **2.0.1, what an iPhone recording showed (29 December 2026, in review):** the first time the site was seen on a real iPhone. Figures and causes in [PERFORMANCE.md](PERFORMANCE.md)
+- **2.0.1, what an iPhone recording showed (live since 29 December 2026):** the first time the site was seen on a real iPhone. Figures and causes in [PERFORMANCE.md](PERFORMANCE.md)
   - Two fingers or two quick taps no longer zoom the page while you handle a bike.
   - Tapping Ride answers at once. The choices come first and Start waits for the road.
   - After switching tabs, the page appears before the 3D starts again.
