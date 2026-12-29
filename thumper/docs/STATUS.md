@@ -44,11 +44,12 @@
   - Meteor 350, Fireball Grey: live.
   - Scrambler 400 X, Matt Khaki Green and Fusion White: live. Its chain is on the right and its clutch on the left, as the maker's pictures show; the drawn one had them the wrong way round.
   - Speed 400, Racing Yellow: live. Seat, width and height now follow Triumph India's page (803, 829 and 1096 mm).
+  - Classic 350, green with gold lines: live.
 
 ## Next
 - **Speed test on the iPhone,** with and without "Try the computer effects at Quality", and on a laptop. It decides whether phones get bloom and road blur.
 - **Mirrors that show the road behind.** They are plain now. A second drawing of the street is too much for a phone, so this needs a cheap trick.
-- **The other four bikes** through the same pipeline: H'ness CB350, Classic 350, Bullet 350, Hunter 350.
+- **The other three bikes** through the same pipeline: H'ness CB350, Bullet 350, Hunter 350.
 - **Anatomy Lab.** Much of what it was planned for is now in See inside and Blueprint, so decide first what is still missing.
 
 ## To check by hand
@@ -69,7 +70,7 @@
 - A `.glb` you load yourself can be pulled apart, but not painted, hidden part by part or turned to glass.
 - Real frame rate is known only from one iPhone recording: 43 to 55 in the ride, about 50 in the garage, 30 while bikes change. No laptop yet. Test machines here have no graphics card.
 - Easy is not a guarantee. Hold the throttle open and push the bars about, and you can still hit something: once in 27 minutes in the last test.
-- The CB350RS, Meteor 350, Scrambler 400 X and Speed 400 are detailed models. The other four are drawn from dimensions and photos. None is scanned.
+- The CB350RS, Meteor 350, Scrambler 400 X, Speed 400 and Classic 350 are detailed models. The other three are drawn from dimensions and photos. None is scanned.
 - The detailed CB350RS stands about 25 mm taller at the seat than published. See [MODELS.md](MODELS.md).
 - Seventy-three parts can be chosen on the CB350RS. The milestone's goal was 80 to 140: bolts, brackets and hoses are modelled but belong to the part they hold.
 - The five extra bikes use maker figures from general knowledge. The gear ratios of the H'ness, Classic, Bullet and Hunter are taken from the CB350RS and the Meteor, which share their engines. Values do not carry source labels yet (Milestone 7).

@@ -8,7 +8,7 @@ import { DRIVE } from '../../data/drivetrain.js';
 import { BIKES } from '../../data/bikes.js';
 import { addNames } from '../names.js';
 import { grain } from './grain.js';
-import { flake, FINISH, ZONES } from './paint.js';
+import { flake, FACTORY, FINISH, ZONES } from './paint.js';
 import {
   V,
   lerp,
@@ -2940,7 +2940,7 @@ export function buildBike(id, { geo, skip } = {}) {
     for (const z of ['paint', 'panel', 'guard']) {
       const m = M[z];
       const own = z !== 'paint' && !o[z] && base[z] !== undefined, // this area has a factory colour of its own
-        L = F || (own ? FINISH[base.how?.[z] || 'satin'] : null);
+        L = F || (own ? FACTORY[base.how?.[z] || 'satin'] : null);
       m.color.set(z === 'paint' ? (o.color ?? base.color) : (o[z] ?? base[z] ?? o.color ?? base.color));
       for (const k of ['roughness', 'metalness', 'clearcoat', 'clearcoatRoughness']) m[k] = L ? L[k] : base[k];
       m.userData.flake.value = L ? L.flake : base.flake;

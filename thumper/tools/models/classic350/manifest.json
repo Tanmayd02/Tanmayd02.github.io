@@ -1,0 +1,154 @@
+{
+  "id": "classic350",
+  "displayName": "Royal Enfield Classic 350",
+  "variant": "Green with gold lines, polished engine, wire wheels",
+  "assetVersion": 1,
+  "format": "glb",
+  "units": "metres",
+  "coordinateSystem": {
+    "up": "+Y",
+    "forward": "+Z",
+    "right": "-X"
+  },
+  "paint": {
+    "paint": [
+      "mat.paint.tank"
+    ],
+    "panel": [
+      "mat.paint.panel"
+    ],
+    "guard": [
+      "mat.paint.guard"
+    ],
+    "accent": [
+      "mat.paint.accent"
+    ],
+    "rim": [
+      "mat.paint.rim"
+    ],
+    "caliper": [
+      "mat.paint.caliper"
+    ],
+    "seat": [
+      "mat.paint.seat"
+    ]
+  },
+  "factory": {
+    "accent": "#c9a24a",
+    "seat": "#3f2718"
+  },
+  "lights": {
+    "lamp": "mat.lamp",
+    "drl": "mat.drl",
+    "red": "mat.red",
+    "amber": "mat.amber"
+  },
+  "schematic": [
+    "piston",
+    "conrod",
+    "crankshaft",
+    "balancer",
+    "alternator",
+    "camshaft",
+    "valves",
+    "timing-chain",
+    "clutch-pack",
+    "gearbox-input",
+    "gearbox-output",
+    "shift-drum",
+    "oil-filter",
+    "front-sprocket",
+    "chain",
+    "air-filter",
+    "fuel-pump",
+    "battery",
+    "ecu",
+    "cush-drive"
+  ],
+  "mixed": [
+    "dials"
+  ],
+  "keep": [
+    "dial"
+  ],
+  "dial": {
+    "at": [
+      0.3715,
+      1.079,
+      0
+    ],
+    "tilt": 20,
+    "r": 0.0432
+  },
+  "geometry": {
+    "crank": [
+      0.061,
+      0.382
+    ],
+    "clutch": [
+      -0.118,
+      0.019
+    ],
+    "sprocket": [
+      -0.114,
+      0.397
+    ],
+    "barrel": 0.1,
+    "head": 0.066,
+    "pivot": [
+      -0.21,
+      0.384
+    ],
+    "grip": [
+      0.196,
+      1.086,
+      0.33
+    ],
+    "peg": [
+      -0.038,
+      0.31,
+      0.214
+    ],
+    "hip": [
+      -0.32,
+      0.89
+    ]
+  },
+  "tint": {
+    "chain": "#75777a"
+  },
+  "explode": {
+    "saree-guard": [
+      -0.3,
+      0.16,
+      -0.62
+    ],
+    "indicators": [
+      -0.86,
+      0.36,
+      0
+    ]
+  },
+  "provenance": "sources.json",
+  "without": [
+    "seat-springs"
+  ],
+  "finish": "gloss",
+  "how": {},
+  "names": {
+    "tank": [
+      "royal-enfield",
+      0.66,
+      0.5,
+      13,
+      0
+    ],
+    "panel": [
+      0.5,
+      0.44,
+      11,
+      0
+    ],
+    "finish": "brass"
+  }
+}

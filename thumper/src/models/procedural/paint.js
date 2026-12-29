@@ -7,6 +7,8 @@ export const FINISH = {
   satin: { roughness: 0.42, metalness: 0.2, clearcoat: 0.55, clearcoatRoughness: 0.38, flake: 0 },
   matt: { roughness: 0.6, metalness: 0.06, clearcoat: 0.08, clearcoatRoughness: 0.6, flake: 0 },
 };
+/* what a maker may use as well, but is not offered as a paint */
+export const FACTORY = { ...FINISH, chrome: { roughness: 0.08, metalness: 1, clearcoat: 0, clearcoatRoughness: 0, flake: 0 } };
 /* material names a bike may have. Which of them it really has is worked out when it is built. */
 export const ZONES = ['paint', 'panel', 'guard', 'accent', 'rim', 'caliper', 'seat'];
 

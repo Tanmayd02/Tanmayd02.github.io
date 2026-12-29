@@ -1,0 +1,113 @@
+{
+  "bike": "Royal Enfield Classic 350, green with gold lines, India",
+  "unit": "mm unless named otherwise",
+  "checked": "2026-12-29",
+  "how": "Positions were read off the maker's 36-frame turntable, scaled by the published wheelbase (0.457 px per mm). Expect about 5 mm of error on large shapes and more on small ones.",
+  "values": [
+    {
+      "name": "Wheelbase",
+      "value": 1390,
+      "model": 1390,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Seat height",
+      "value": 805,
+      "model": 827,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Fork angle from upright, degrees",
+      "value": 26,
+      "model": 26,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Front tyre",
+      "value": "100/90-19",
+      "model": "331 radius, 100 wide",
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Rear tyre",
+      "value": "120/80-18",
+      "model": "324 radius, 122 wide",
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Front brake disc",
+      "value": 300,
+      "model": 300,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Rear brake disc",
+      "value": 270,
+      "model": 270,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Fork tube",
+      "value": 41,
+      "model": 41,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Tank length",
+      "value": 496,
+      "model": 496,
+      "confidence": "derived",
+      "source": "re-turntable"
+    },
+    {
+      "name": "Tank width",
+      "value": 330,
+      "model": 330,
+      "confidence": "derived",
+      "source": "re-turntable"
+    },
+    {
+      "name": "Rider seat width",
+      "value": 340,
+      "model": 340,
+      "confidence": "derived",
+      "source": "re-turntable"
+    },
+    {
+      "name": "Wire spokes in each wheel",
+      "value": null,
+      "model": 36,
+      "confidence": "estimated",
+      "source": "re-turntable-bronze"
+    },
+    {
+      "name": "Pillion seat",
+      "value": null,
+      "model": "254 long",
+      "confidence": "estimated",
+      "source": null
+    },
+    {
+      "name": "Gold lines on the green bike",
+      "value": null,
+      "model": "follow the tank and panel edges",
+      "confidence": "estimated",
+      "source": null
+    },
+    {
+      "name": "Everything under the tank and seat",
+      "value": null,
+      "model": "plausible tubes and boxes",
+      "confidence": "estimated",
+      "source": null
+    }
+  ]
+}

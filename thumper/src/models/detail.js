@@ -69,10 +69,15 @@ export function dress(id, gltf, manifest, lod = 0) {
 
   const own = new Set(manifest.parts),
     keep = new Set(manifest.keep || []), // drawn pieces that stay inside a replaced part, by material
-    b = buildBike(id, { geo: manifest.geometry, skip: p => own.has(p) && !manifest.mixed?.includes(p) }),
+    absent = new Set(manifest.without || []), // drawn, but not on this version of the bike
+    b = buildBike(id, { geo: manifest.geometry, skip: p => absent.has(p) || (own.has(p) && !manifest.mixed?.includes(p)) }),
     zoneOf = Object.fromEntries(Object.entries(manifest.paint).flatMap(([z, l]) => l.map(n => [n, z]))),
     lit = Object.fromEntries(Object.entries(manifest.lights || {}).map(([k, n]) => [n, k])),
     mine = new Map(); // material in the file -> material in use
+  for (const p of absent) {
+    b.parts[p]?.removeFromParent();
+    delete b.parts[p];
+  }
   let shade = null;
   const material = src => {
     if (mine.has(src)) return mine.get(src);
