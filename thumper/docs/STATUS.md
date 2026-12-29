@@ -45,17 +45,21 @@
   - Scrambler 400 X, Matt Khaki Green and Fusion White: live. Its chain is on the right and its clutch on the left, as the maker's pictures show; the drawn one had them the wrong way round.
   - Speed 400, Racing Yellow: live. Seat, width and height now follow Triumph India's page (803, 829 and 1096 mm).
   - Classic 350, green with gold lines: live.
+  - Bullet 350, black with gold lines: live.
+  - Hunter 350, blue and white: live.
+  - H'ness CB350, Athletic Blue: live. No picture of it could be measured, so its mudguards, seat, exhaust and tail are estimates built on the CB350RS.
+  - CB350RS: red thread in the seat, seen on the owner's own scan of his bike. The scan itself is not in the repository, because it shows a number plate and a person.
 
 ## Next
 - **Speed test on the iPhone,** with and without "Try the computer effects at Quality", and on a laptop. It decides whether phones get bloom and road blur.
 - **Mirrors that show the road behind.** They are plain now. A second drawing of the street is too much for a phone, so this needs a cheap trick.
-- **The other three bikes** through the same pipeline: H'ness CB350, Bullet 350, Hunter 350.
 - **Anatomy Lab.** Much of what it was planned for is now in See inside and Blueprint, so decide first what is still missing.
 
 ## To check by hand
 - [ ] The list in [PERFORMANCE.md](PERFORMANCE.md): speed test, calls, turning the phone, coming back after ten minutes. Firefox has not been tried.
 - [ ] CB350RS on a real phone: how long the first load takes on mobile data (about 2.2 MB), and how smoothly it turns.
-- [ ] CB350RS colours: the black mudguards and silver stripes on Rebel Red are estimates. Compare with the real bike.
+- [ ] CB350RS colours: the scan agrees on the seat, badge, engine covers and exhaust. It was taken at night, so the mudguard colour and the exact red are still open.
+- [ ] H'ness CB350: compare with a real one, or with photos from the side, front and rear.
 - [ ] Listen to the engine start in the garage.
 - [ ] Ride round your own streets and say what does not match: a missing road, a wrong one-way, a building that is not there.
 - [ ] Speed test on the laptop that lagged, at Auto. Nobody has measured a real laptop yet.
@@ -70,7 +74,7 @@
 - A `.glb` you load yourself can be pulled apart, but not painted, hidden part by part or turned to glass.
 - Real frame rate is known only from one iPhone recording: 43 to 55 in the ride, about 50 in the garage, 30 while bikes change. No laptop yet. Test machines here have no graphics card.
 - Easy is not a guarantee. Hold the throttle open and push the bars about, and you can still hit something: once in 27 minutes in the last test.
-- The CB350RS, Meteor 350, Scrambler 400 X, Speed 400 and Classic 350 are detailed models. The other three are drawn from dimensions and photos. None is scanned.
+- All eight bikes are detailed models, measured from pictures and published figures. None is scanned. How close each is: [MODELS.md](MODELS.md).
 - The detailed CB350RS stands about 25 mm taller at the seat than published. See [MODELS.md](MODELS.md).
 - Seventy-three parts can be chosen on the CB350RS. The milestone's goal was 80 to 140: bolts, brackets and hoses are modelled but belong to the part they hold.
 - The five extra bikes use maker figures from general knowledge. The gear ratios of the H'ness, Classic, Bullet and Hunter are taken from the CB350RS and the Meteor, which share their engines. Values do not carry source labels yet (Milestone 7).

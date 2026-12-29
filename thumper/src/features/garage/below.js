@@ -4,7 +4,7 @@ import { icon } from '../../ui/icons.js';
 import { $, $$, esc, nf, links, say } from '../../ui/dom.js';
 import { realBand } from '../../ui/pieces.js';
 import { save, inClaude } from '../../core/host.js';
-import { hasDetail } from '../../models/bikes.js';
+import { hasDetail, madeHow } from '../../models/bikes.js';
 import { toGLB, zip, readModel } from '../../models/glb.js';
 
 export function below(id, G) {
@@ -14,7 +14,7 @@ export function below(id, G) {
     `<section class="band"><div class="wrap split"><div><h2>What the ${B.name} is like</h2><p class="lede">${B.verdict}</p></div><div class="two"><div><h3>For it</h3><ul class="lines">${B.good.map(x => `<li>${x}</li>`).join('')}</ul></div><div><h3>Against it</h3><ul class="lines">${B.bad.map(x => `<li>${x}</li>`).join('')}</ul></div></div></div></section>
     ${REAL[id] ? realBand(id) : ''}<section class="band"><div class="wrap split"><h2>How it got here</h2><ul class="story">${B.story.map(([y, h, t]) => `<li><b>${y}</b><div><h3>${h}</h3><p>${t}</p></div></li>`).join('')}</ul></div></section>
     <section class="band"><div class="wrap split"><h2>How it sells</h2><div><p>${SALES.notes[id]}</p><p style="margin-top:12px"><a href="#bikes">Compare with the whole class</a></p><p class="src">Sales: ${links(SALES.src)}. ${X ? 'Specs for this bike are maker figures from general knowledge, not re-checked against a brochure.' : `Specs: ${links(B.src)}.`} The opinions are this site's own.</p></div></div></section>
-    <section class="band"><div class="wrap split"><div><h2>The 3D files</h2><p class="lede">${hasDetail(id) ? `Modelled by hand from the maker’s published figures and pictures, not scanned. The inside of the engine is simplified, and hidden shapes are estimates.` : 'This bike is drawn from published numbers, not scanned.'} If you have an exact model, load it here and the pull-apart slider works on it too.</p></div><div><div class="row"><button class="btn" id="glbsave">${icon('download')}<span>Download as .glb</span></button><label class="btn ghost" for="glbfile">${icon('upload')}Load a .glb</label><input type="file" id="glbfile" accept=".glb,.gltf,model/gltf-binary" hidden><button class="btn ghost" id="glbclear" hidden>Back to the built-in bike</button></div><ul class="lines" style="margin-top:24px" ${X ? 'hidden' : ''}>${B.glb.map(([a, u, t]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(a)}</a><br><span class="soft">${t}</span></li>`).join('')}</ul></div></div></section>`;
+    <section class="band"><div class="wrap split"><div><h2>The 3D files</h2><p class="lede">${hasDetail(id) ? madeHow(id) || `Modelled by hand from the maker’s published figures and pictures, not scanned. The inside of the engine is simplified, and hidden shapes are estimates.` : 'This bike is drawn from published numbers, not scanned.'} If you have an exact model, load it here and the pull-apart slider works on it too.</p></div><div><div class="row"><button class="btn" id="glbsave">${icon('download')}<span>Download as .glb</span></button><label class="btn ghost" for="glbfile">${icon('upload')}Load a .glb</label><input type="file" id="glbfile" accept=".glb,.gltf,model/gltf-binary" hidden><button class="btn ghost" id="glbclear" hidden>Back to the built-in bike</button></div><ul class="lines" style="margin-top:24px" ${X ? 'hidden' : ''}>${B.glb.map(([a, u, t]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(a)}</a><br><span class="soft">${t}</span></li>`).join('')}</ul></div></div></section>`;
   $$('[data-embed]').forEach(
     b =>
       (b.onclick = () => {

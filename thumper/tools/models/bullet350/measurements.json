@@ -1,0 +1,120 @@
+{
+  "bike": "Royal Enfield Bullet 350, black with gold lines, India",
+  "unit": "mm unless named otherwise",
+  "checked": "2026-12-29",
+  "how": "Positions were read off the maker's right side picture, scaled by the published wheelbase (0.603 px per mm). Widths, front and left side come from the turntable of the Classic 350, which shares frame, forks and engine. Expect about 5 mm of error in side view and 10 to 15 mm in width.",
+  "values": [
+    {
+      "name": "Wheelbase",
+      "value": 1390,
+      "model": 1390,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Overall length",
+      "value": 2110,
+      "model": 2156,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Overall width",
+      "value": 785,
+      "model": 814,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Overall height, without mirrors",
+      "value": 1125,
+      "model": 1152,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Seat height",
+      "value": 805,
+      "model": 783,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Fork angle from upright, degrees",
+      "value": 26,
+      "model": 26,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Front tyre",
+      "value": "100/90-19",
+      "model": "331 radius, 100 wide",
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Rear tyre",
+      "value": "120/80-18",
+      "model": "324 radius, 122 wide",
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Front brake disc",
+      "value": 300,
+      "model": 300,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Rear brake disc",
+      "value": 270,
+      "model": 270,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Fork tube",
+      "value": 41,
+      "model": 41,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Tank length",
+      "value": 482,
+      "model": 482,
+      "confidence": "derived",
+      "source": "re-side"
+    },
+    {
+      "name": "Seat length",
+      "value": 774,
+      "model": 774,
+      "confidence": "derived",
+      "source": "re-side"
+    },
+    {
+      "name": "Tank width",
+      "value": null,
+      "model": 326,
+      "confidence": "estimated",
+      "source": "re-classic-turntable"
+    },
+    {
+      "name": "Wire spokes in each wheel",
+      "value": null,
+      "model": 36,
+      "confidence": "estimated",
+      "source": "re-side"
+    },
+    {
+      "name": "Everything under the tank and seat",
+      "value": null,
+      "model": "plausible tubes and boxes",
+      "confidence": "estimated",
+      "source": null
+    }
+  ]
+}

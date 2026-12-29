@@ -184,7 +184,7 @@ export const PAINT = {
   hness: 0x163a63,
   classic350: 0x1d3a2b,
   bullet350: 0x0f1012,
-  hunter350: 0x1c4f9c,
+  hunter350: 0x1b4a86,
   speed400: 0xd99a10,
 };
 
@@ -1992,8 +1992,9 @@ export function buildBike(id, { geo, skip } = {}) {
     for (let i = 0; i < 4; i++) add(box(sc ? 0.15 : 0.09, 0.004, 0.152, 0.001), M.satin, [ab[0], ab[1] - 0.03 + i * 0.02, 0]);
   });
   part('air-filter', [-0.3, 0.4, 0.52], add => {
-    add(box(0.1, 0.1, 0.03, 0.004), M.plastic, [ab[0], ab[1], 0.02]);
-    for (let i = 0; i < 15; i++) add(box(0.0028, 0.088, 0.034, 0.0008), M.paper, [ab[0] - 0.042 + i * 0.006, ab[1], 0.02]);
+    const f = g.at?.airFilter || ab;
+    add(box(0.1, 0.1, 0.03, 0.004), M.plastic, [f[0], f[1], 0.02]);
+    for (let i = 0; i < 15; i++) add(box(0.0028, 0.088, 0.034, 0.0008), M.paper, [f[0] - 0.042 + i * 0.006, f[1], 0.02]);
   });
   const ex0 = [ih[0] + cw / 2 + 0.018, ih[1] - 0.006];
   const head = cb
@@ -2313,7 +2314,7 @@ export function buildBike(id, { geo, skip } = {}) {
 
   /* ---------- electrics ---------- */
   part('battery', [-0.16, 0.24, -0.52], add => {
-    const p = cb ? [-0.3, 0.64, 0] : me ? [-0.31, 0.6 + up_ * 0.6, 0] : [-0.36, id === 'speed400' ? 0.675 : 0.7, 0];
+    const p = g.at?.battery || (cb ? [-0.3, 0.64, 0] : me ? [-0.31, 0.6 + up_ * 0.6, 0] : [-0.36, id === 'speed400' ? 0.675 : 0.7, 0]);
     add(box(0.115, me || cb ? 0.1 : 0.085, 0.072, 0.006), M.black, p);
     add(box(0.117, 0.014, 0.074, 0.004), M.satin, [p[0], p[1] + 0.045, p[2]]);
     for (const [z, m] of [
@@ -2323,7 +2324,7 @@ export function buildBike(id, { geo, skip } = {}) {
       add(cyl(0.0065, 0.0065, 0.014, 'y', 6), m, [p[0] + 0.04, p[1] + 0.056, z]);
   });
   part('ecu', [-0.34, 0.46, -0.4], add => {
-    const p = cb ? [-0.46, 0.775, 0] : me ? [-0.44, 0.735 + up_, 0] : [-0.5, id === 'speed400' ? 0.77 : 0.8, 0];
+    const p = g.at?.ecu || (cb ? [-0.46, 0.775, 0] : me ? [-0.44, 0.735 + up_, 0] : [-0.5, id === 'speed400' ? 0.77 : 0.8, 0]);
     add(box(0.1, 0.022, 0.075, 0.005), M.alu, p);
     for (let i = 0; i < 7; i++) add(box(0.09, 0.004, 0.003, 0.001), M.alu, [p[0], p[1] + 0.012, -0.027 + i * 0.009]);
     add(box(0.024, 0.024, 0.055, 0.004), M.black, [p[0] - 0.058, p[1], 0]);
@@ -2406,16 +2407,16 @@ export function buildBike(id, { geo, skip } = {}) {
       bolt(add, [cap[0] + Math.cos((i / 6) * TW) * 0.0325, cap[1] + 0.006, cap[2] + Math.sin((i / 6) * TW) * 0.0325], 'y', 0.0032, 0.004);
   });
   part('fuel-pump', [0.1, 0.3, 0.36], add => {
-    const y = 0.81;
-    add(ext(circ(0.042), 0.006, 0.001, 36), M.steel, [0.04, y - 0.02, 0], [PI / 2, 0, 0]);
-    add(cyl(0.026, 0.026, 0.075, 'y', 28), M.plastic, [0.04, y + 0.02, 0]);
-    add(cyl(0.017, 0.017, 0.06, 'y', 20), M.paper, [0.075, y + 0.015, 0.0]);
+    const [x, y] = g.at?.pump || [0.04, 0.81];
+    add(ext(circ(0.042), 0.006, 0.001, 36), M.steel, [x, y - 0.02, 0], [PI / 2, 0, 0]);
+    add(cyl(0.026, 0.026, 0.075, 'y', 28), M.plastic, [x, y + 0.02, 0]);
+    add(cyl(0.017, 0.017, 0.06, 'y', 20), M.paper, [x + 0.035, y + 0.015, 0.0]);
     add(
       tube(
         [
-          [0.04, y + 0.055, 0],
-          [0.0, y + 0.07, 0.02],
-          [-0.03, y + 0.05, 0.05],
+          [x, y + 0.055, 0],
+          [x - 0.04, y + 0.07, 0.02],
+          [x - 0.07, y + 0.05, 0.05],
         ],
         0.003,
         14,
@@ -2423,7 +2424,7 @@ export function buildBike(id, { geo, skip } = {}) {
       ),
       M.steel,
     );
-    add(ball(0.012, 12), M.brass, [-0.032, y + 0.05, 0.052], null, [1.8, 0.6, 1]);
+    add(ball(0.012, 12), M.brass, [x - 0.072, y + 0.05, 0.052], null, [1.8, 0.6, 1]);
   });
   const rib = (k, a) => t => (Math.cos(t * TW * k) > 0.82 ? -a : 0);
   if (X.seat) {

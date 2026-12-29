@@ -2,7 +2,7 @@
   "bike": "Triumph Speed 400, 349 cc, Racing Yellow, India",
   "unit": "mm unless named otherwise",
   "checked": "2026-12-29",
-  "how": "Positions were read off the maker's 36-frame turntable, scaled by the published wheelbase (0.481 px per mm). The turntable shows the bike on lower tyres than the Indian one, so everything above the axles was lifted by 13 mm, which also brings the seat to its published height. Expect about 6 mm of error in side view and 12 mm in width.",
+  "how": "Positions were read off the maker's 36-frame turntable, scaled by the published wheelbase (0.481 px per mm). The turntable shows the bike on lower tyres than the Indian one, so everything above the axles was lifted by 13 mm. Expect about 6 mm of error in side view and 12 mm in width.",
   "values": [
     {
       "name": "Wheelbase",
@@ -12,9 +12,30 @@
       "source": "triumph-specs"
     },
     {
+      "name": "Overall length",
+      "value": 2091,
+      "model": 2086,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Overall width",
+      "value": 829,
+      "model": 825,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Overall height, without mirrors",
+      "value": 1096,
+      "model": 1090,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
       "name": "Seat height",
       "value": 803,
-      "model": 824,
+      "model": 823,
       "confidence": "verified",
       "source": "triumph-specs"
     },

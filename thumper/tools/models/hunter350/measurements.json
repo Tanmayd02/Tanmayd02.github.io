@@ -1,0 +1,99 @@
+{
+  "bike": "Royal Enfield Hunter 350, blue and white, India",
+  "unit": "mm unless named otherwise",
+  "checked": "2026-12-29",
+  "how": "Positions were read off the maker's 36-frame turntable, scaled by the published wheelbase. The engine is the one measured on the Classic 350. Expect about 6 mm of error on large shapes and more on small ones.",
+  "values": [
+    {
+      "name": "Wheelbase",
+      "value": 1370,
+      "model": 1370,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Overall length",
+      "value": 2055,
+      "model": 2049,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Overall width",
+      "value": 800,
+      "model": 831,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Overall height, without mirrors",
+      "value": 1055,
+      "model": 1066,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Seat height",
+      "value": 790,
+      "model": 782,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Fork angle from upright, degrees",
+      "value": 25,
+      "model": 25,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Front tyre",
+      "value": "110/70-17",
+      "model": "293 radius, 110 wide",
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Rear tyre",
+      "value": "140/70-17",
+      "model": "314 radius, 140 wide",
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Front brake disc",
+      "value": 300,
+      "model": 300,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Rear brake disc",
+      "value": 270,
+      "model": 270,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Fork tube",
+      "value": 41,
+      "model": 41,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Spokes in each alloy wheel",
+      "value": 10,
+      "model": 10,
+      "confidence": "derived",
+      "source": "re-turntable"
+    },
+    {
+      "name": "Everything under the tank and seat",
+      "value": null,
+      "model": "plausible tubes and boxes",
+      "confidence": "estimated",
+      "source": null
+    }
+  ]
+}

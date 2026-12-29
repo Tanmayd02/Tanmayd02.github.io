@@ -1,6 +1,6 @@
 # Detailed models
 
-How the CB350RS was made, and how to make the next one. Written for Milestone 3.
+How the eight bikes are made, how close they are, and how to make another. First written for the CB350RS in Milestone 3.
 
 ## The idea
 
@@ -8,6 +8,10 @@ A detailed bike is the drawn bike with its **visible parts replaced** by modelle
 
 ```text
 tools/models/kit.py                 shapes: tubes, lathes, lofts, plates, bolts
+tools/models/common.py              wheels, brakes, forks, bars, lamps, guards, shocks, silencers, told their sizes
+tools/models/enfield.py             the J engine: Meteor, Classic, Bullet, Hunter
+tools/models/retro.py               what the Classic and Bullet share: frame, wire wheels, forks, exhaust
+tools/models/triumph.py             the TR engine, frame and side panels: Speed 400 and Scrambler 400 X
 tools/models/export.py              materials, textures, baked shadow, .glb
 tools/models/<bike>/build.py        the bike itself, in millimetres
                     manifest.json   what is in the file and how the site should treat it
@@ -46,10 +50,32 @@ Needs Python with `bpy` (Blender as a module, 5.x), `numpy` and `pillow`. A norm
 2. Collect published figures first, then views from every side. Write each size in `measurements.json` as verified, derived, estimated or unknown.
 3. Set the scale from the wheelbase and check it with the tyre sizes. If they disagree, the perspective has not been removed.
 4. Model big shapes first: wheels, tank, seat, frame, engine outline. Compare every 15 degrees before adding any detail.
-5. In the manifest, move the schematic engine to fit with `geometry` (crank, clutch, sprocket, barrel, head). List `shift-drum` and `cush-drive` under `schematic`, and give the bike a line in `PLACE` in `src/models/names.js`.
-6. Run the steps above. Nothing in the site's code has to change: a folder in `src/assets/models` is enough.
+5. In the manifest, move the schematic engine to fit with `geometry` (crank, clutch, sprocket, barrel, head, `chain` 1 for the right side, `at` for battery, electronics, air filter and pump). List `shift-drum` and `cush-drive` under `schematic`.
+6. Say in the manifest where the names go (`names`), which areas have a factory colour (`factory`) and finish (`finish` for the tank, `how` for the rest), and which drawn parts this bike does not have (`without`).
+7. Run the steps above. Nothing in the site's code has to change: a folder in `src/assets/models` is enough.
 
-Wheels, brakes, bolts, tubes and controls in `kit.py` can be reused. The tank, seat, panels, frame and engine covers have to be made again for each bike.
+A `build.py` may set `SURF` (materials in another colour or finish), `DETAIL` (curve quality for each level, to stay inside the budget) and `TREAD = 'block'`. The tank, seat, panels and mudguards have to be made again for each bike.
+
+## How close the eight are
+
+Overall sizes in millimetres, model first, published figure in brackets. The site always shows the published ones.
+
+| | Length | Width | Height without mirrors | Seat | Shape from |
+|---|---|---|---|---|---|
+| CB350RS | 2,159 (2,171) | 804 (782) | 1,124 (1,097) | 825 (800) | 24-frame turntable |
+| Meteor 350 | 2,121 (2,140) | 865 (845) | 1,163 (1,140) | 766 (765) | right side view |
+| Scrambler 400 X | 2,118 (2,117) | 914 (901) | 1,183 (1,169) | 848 (835) | right side view, small |
+| Speed 400 | 2,086 (2,091) | 825 (829) | 1,090 (1,096) | 823 (803) | 36-frame turntable |
+| Classic 350 | 2,150 (2,145) | 814 (785) | 1,152 (1,090) | 826 (805) | 36-frame turntable |
+| Bullet 350 | 2,156 (2,110) | 814 (785) | 1,152 (1,125) | 783 (805) | right side view |
+| Hunter 350 | 2,049 (2,055) | 831 (800) | 1,066 (1,055) | 782 (790) | 36-frame turntable |
+| H'ness CB350 | 2,159 (2,163) | 810 (800) | 1,144 (1,107) | 822 (800) | no picture: CB350RS plus published differences |
+
+- Width is measured over grips and levers. Heights are for a standing bike with nobody on it.
+- **Least certain:** the H'ness. Its mudguards, seat, exhaust, tail lamp, bar and pegs follow written descriptions, not pictures.
+- **Estimated elsewhere:** left sides, fronts and rears of the Meteor, Bullet and Scrambler (from the bike that shares their frame or engine), the colour layout of the yellow Speed 400, the gold lines and pillion seat of the green Classic, everything under a tank or seat.
+- **Left out on purpose:** the makers' badges and logos. Names are set in this site's own font.
+- **Schematic on all:** the inside of the engine, apart from bore, stroke and tooth counts.
 
 ## Letters, vehicles and streets
 

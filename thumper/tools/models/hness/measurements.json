@@ -1,0 +1,85 @@
+{
+  "bike": "Honda H'ness CB350, Athletic Blue, India",
+  "unit": "mm unless named otherwise",
+  "checked": "2026-12-29",
+  "how": "Built from the measured CB350RS, which shares its engine, frame, forks and most of the front end. The parts that differ (18-inch rear wheel, mudguards, seat, silencer, bar, pegs, tail) follow the published dimensions and descriptions. No picture of the H'ness could be measured, so those parts are estimates.",
+  "values": [
+    {
+      "name": "Wheelbase",
+      "value": 1441,
+      "model": 1441,
+      "confidence": "verified",
+      "source": "honda-specs"
+    },
+    {
+      "name": "Overall length",
+      "value": 2163,
+      "model": 2159,
+      "confidence": "verified",
+      "source": "honda-specs"
+    },
+    {
+      "name": "Overall width",
+      "value": 800,
+      "model": 810,
+      "confidence": "verified",
+      "source": "honda-specs"
+    },
+    {
+      "name": "Overall height, without mirrors",
+      "value": 1107,
+      "model": 1144,
+      "confidence": "verified",
+      "source": "honda-specs"
+    },
+    {
+      "name": "Seat height",
+      "value": 800,
+      "model": 822,
+      "confidence": "verified",
+      "source": "honda-specs"
+    },
+    {
+      "name": "Front tyre",
+      "value": "100/90-19",
+      "model": "331 radius, 100 wide",
+      "confidence": "verified",
+      "source": "honda-specs"
+    },
+    {
+      "name": "Rear tyre",
+      "value": "130/70-18",
+      "model": "320 radius, 130 wide",
+      "confidence": "verified",
+      "source": "honda-specs"
+    },
+    {
+      "name": "Front brake disc",
+      "value": 310,
+      "model": 310,
+      "confidence": "verified",
+      "source": "honda-specs"
+    },
+    {
+      "name": "Rear brake disc",
+      "value": 240,
+      "model": 240,
+      "confidence": "verified",
+      "source": "honda-specs"
+    },
+    {
+      "name": "Mudguards, seat, tail lamp, silencer, bar, pegs",
+      "value": null,
+      "model": "see build.py",
+      "confidence": "estimated",
+      "source": null
+    },
+    {
+      "name": "Everything under the tank and seat",
+      "value": null,
+      "model": "plausible tubes and boxes",
+      "confidence": "estimated",
+      "source": null
+    }
+  ]
+}

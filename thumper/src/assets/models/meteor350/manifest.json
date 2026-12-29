@@ -100,6 +100,12 @@
     ],
     "barrel": 0.1,
     "head": 0.066,
+    "at": {
+      "airFilter": [
+        -0.262,
+        0.604
+      ]
+    },
     "grip": [
       0.16,
       1.099,
@@ -157,20 +163,20 @@
     "lod0": {
       "triangles": 163647,
       "draws": 161,
-      "bytes": 3084964,
-      "gzip": 2363201
+      "bytes": 3099760,
+      "gzip": 2378422
     },
     "lod1": {
-      "triangles": 76943,
+      "triangles": 76935,
       "draws": 160,
-      "bytes": 1789008,
-      "gzip": 1318025
+      "bytes": 1788180,
+      "gzip": 1317271
     },
     "lod2": {
       "triangles": 26262,
       "draws": 158,
-      "bytes": 883132,
-      "gzip": 588206
+      "bytes": 883412,
+      "gzip": 588602
     }
   },
   "parts": [

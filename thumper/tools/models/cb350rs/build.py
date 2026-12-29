@@ -7,7 +7,7 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 import numpy as np
 from kit import *  # noqa
-from common import boss_cap, caliper, case_bolts, disc, rim, sprocket, turn_to, tyre, tyre_profile  # noqa
+from common import boss_cap, caliper, case_bolts, disc, dome, rim, sprocket, turn_to, tyre, tyre_profile  # noqa
 
 WB = 1441
 XF, RF = WB / 2, 331
@@ -16,6 +16,8 @@ CRANK = (101, 360)
 TILT = 3.0
 LEG_Z = 100
 RAKE = 26.0
+# the red thread was seen on a scan of a Rebel Red bike
+SURF = {'stitch': ('stitch', 0x7A1A1C, 0.6, 0.0, {})}
 
 
 def leg(y):

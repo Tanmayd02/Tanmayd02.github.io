@@ -1,0 +1,154 @@
+{
+  "id": "hness",
+  "displayName": "Honda H'ness CB350",
+  "variant": "Athletic Blue with white stripes, chrome mudguards",
+  "assetVersion": 1,
+  "format": "glb",
+  "units": "metres",
+  "coordinateSystem": {
+    "up": "+Y",
+    "forward": "+Z",
+    "right": "-X"
+  },
+  "paint": {
+    "paint": [
+      "mat.paint.tank"
+    ],
+    "panel": [
+      "mat.paint.panel"
+    ],
+    "guard": [
+      "mat.paint.guard"
+    ],
+    "accent": [
+      "mat.paint.accent"
+    ],
+    "rim": [
+      "mat.paint.rim"
+    ],
+    "caliper": [
+      "mat.paint.caliper"
+    ],
+    "seat": [
+      "mat.paint.seat"
+    ]
+  },
+  "factory": {
+    "guard": "#e4e6e8",
+    "accent": "#d8dbdd",
+    "seat": "#3a241a"
+  },
+  "lights": {
+    "lamp": "mat.lamp",
+    "drl": "mat.drl",
+    "red": "mat.red",
+    "amber": "mat.amber"
+  },
+  "schematic": [
+    "piston",
+    "conrod",
+    "crankshaft",
+    "balancer",
+    "alternator",
+    "camshaft",
+    "valves",
+    "timing-chain",
+    "clutch-pack",
+    "gearbox-input",
+    "gearbox-output",
+    "shift-drum",
+    "oil-filter",
+    "front-sprocket",
+    "chain",
+    "air-filter",
+    "fuel-pump",
+    "battery",
+    "ecu",
+    "cush-drive"
+  ],
+  "mixed": [
+    "dials"
+  ],
+  "keep": [
+    "dial"
+  ],
+  "dial": {
+    "at": [
+      0.4595,
+      1.065,
+      0
+    ],
+    "tilt": 40,
+    "r": 0.0495
+  },
+  "geometry": {
+    "crank": [
+      0.101,
+      0.36
+    ],
+    "pivot": [
+      -0.19,
+      0.372
+    ],
+    "clutch": [
+      -0.125,
+      0.045
+    ],
+    "sprocket": [
+      -0.074,
+      0.36
+    ],
+    "barrel": 0.1,
+    "head": 0.069,
+    "grip": [
+      0.174,
+      1.088,
+      0.335
+    ],
+    "peg": [
+      -0.088,
+      0.312,
+      0.206
+    ],
+    "hip": [
+      -0.32,
+      0.872
+    ]
+  },
+  "tint": {
+    "chain": "#75777a"
+  },
+  "explode": {
+    "saree-guard": [
+      -0.3,
+      0.16,
+      -0.62
+    ],
+    "indicators": [
+      -0.86,
+      0.36,
+      0
+    ]
+  },
+  "provenance": "sources.json",
+  "note": "Modelled by hand from published figures and from the CB350RS, which has the same engine and frame. No picture of this one could be measured, so its mudguards, seat, exhaust and tail are estimates.",
+  "how": {
+    "guard": "chrome"
+  },
+  "names": {
+    "tank": [
+      "honda",
+      0.6,
+      0.7,
+      21,
+      0
+    ],
+    "panel": [
+      0.5,
+      0.68,
+      9,
+      0
+    ],
+    "finish": "chrome"
+  }
+}

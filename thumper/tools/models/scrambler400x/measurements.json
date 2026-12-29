@@ -12,6 +12,27 @@
       "source": "triumph-specs"
     },
     {
+      "name": "Overall length",
+      "value": 2117,
+      "model": 2118,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Overall width",
+      "value": 901,
+      "model": 914,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Overall height, without mirrors",
+      "value": 1169,
+      "model": 1183,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
       "name": "Seat height",
       "value": 835,
       "model": 848,

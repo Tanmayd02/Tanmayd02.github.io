@@ -1,0 +1,38 @@
+{
+  "bike": "hness",
+  "sources": [
+    {
+      "id": "honda-specs",
+      "claim": "Dimensions, tyre and brake sizes, fork",
+      "by": "Honda",
+      "title": "H'ness CB350 specifications",
+      "url": "https://www.honda2wheelersindia.com/motorcycle/Hness-CB350",
+      "accessed": "2026-12-29",
+      "licence": "Honda's copyright. Read for facts only, nothing copied",
+      "redistributed": false,
+      "confidence": "verified",
+      "variant": "India"
+    },
+    {
+      "id": "honda-rs-turntable",
+      "claim": "Everything shared with the CB350RS",
+      "by": "Honda Motorcycle and Scooter India",
+      "title": "CB350RS 360 degree view, 24 frames",
+      "url": "https://www.honda2wheelersindia.com/motorcycle/CB350RS",
+      "accessed": "2026-12-29",
+      "licence": "Honda Motorcycle and Scooter India's copyright. Looked at and measured. The pictures are not in this repository or on the site",
+      "redistributed": false,
+      "confidence": "derived",
+      "variant": "CB350RS, same engine and frame"
+    }
+  ],
+  "assets": [
+    {
+      "name": "All geometry, textures and baked shadow in model*.glb",
+      "by": "Made for Thumper with tools/models/hness/build.py",
+      "licence": "Same as this repository",
+      "redistributed": true,
+      "notes": "No third-party model, scan, photograph or logo is used"
+    }
+  ]
+}

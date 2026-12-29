@@ -35,6 +35,7 @@ export const bike = id => (
 /* told when a bike's insides have been replaced */
 export const onChange = f => (watchers.add(f), () => watchers.delete(f));
 export const hasDetail = id => !!DETAILED[id];
+export const madeHow = id => DETAILED[id]?.note; // when a model needs a caveat of its own
 export const isReady = (id, lod = 1) => !DETAILED[id] || failed.has(id) || (assets.peek(key(id))?.lod ?? 9) <= lod;
 export const detailFailed = id => failed.has(id);
 

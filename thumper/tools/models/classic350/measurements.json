@@ -12,9 +12,30 @@
       "source": "re-specs"
     },
     {
+      "name": "Overall length",
+      "value": 2145,
+      "model": 2150,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Overall width",
+      "value": 785,
+      "model": 814,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Overall height, without mirrors",
+      "value": 1090,
+      "model": 1152,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
       "name": "Seat height",
       "value": 805,
-      "model": 827,
+      "model": 826,
       "confidence": "verified",
       "source": "re-specs"
     },

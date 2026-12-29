@@ -4,19 +4,124 @@
   "checked": "2026-12-29",
   "how": "Positions were read off the maker's right side picture, scaled by the published wheelbase (0.586 px per mm) and checked against the tyre sizes. Widths and the left side of the engine come from the maker's turntable of the Classic 350, which has the same engine. Expect about 5 mm of error in side view and 10 to 15 mm in width.",
   "values": [
-    { "name": "Wheelbase", "value": 1400, "model": 1400, "confidence": "verified", "source": "re-specs" },
-    { "name": "Seat height", "value": 765, "model": 769, "confidence": "verified", "source": "re-specs" },
-    { "name": "Front tyre", "value": "100/90-19", "model": "331 radius, 100 wide", "confidence": "verified", "source": "re-specs" },
-    { "name": "Rear tyre", "value": "140/70-17", "model": "314 radius, 140 wide", "confidence": "verified", "source": "re-specs" },
-    { "name": "Front brake disc", "value": 300, "model": 300, "confidence": "verified", "source": "re-specs" },
-    { "name": "Rear brake disc", "value": 270, "model": 270, "confidence": "verified", "source": "re-specs" },
-    { "name": "Fork tube", "value": 41, "model": 41, "confidence": "verified", "source": "re-specs" },
-    { "name": "Fork angle from upright, degrees", "value": 26, "model": 26, "confidence": "verified", "source": "re-specs" },
-    { "name": "Spokes in each alloy wheel", "value": 10, "model": 10, "confidence": "derived", "source": "re-side" },
-    { "name": "Tank length", "value": 485, "model": 485, "confidence": "derived", "source": "re-side" },
-    { "name": "Headlamp, outside diameter", "value": 200, "model": 202, "confidence": "derived", "source": "re-side" },
-    { "name": "Tank width", "value": null, "model": 314, "confidence": "estimated", "source": "re-classic-turntable" },
-    { "name": "Handlebar width", "value": null, "model": 844, "confidence": "estimated", "source": "re-specs" },
-    { "name": "Everything under the tank and seat", "value": null, "model": "plausible tubes and boxes", "confidence": "estimated", "source": null }
+    {
+      "name": "Wheelbase",
+      "value": 1400,
+      "model": 1400,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Overall length",
+      "value": 2140,
+      "model": 2121,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Overall width",
+      "value": 845,
+      "model": 865,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Overall height, without mirrors",
+      "value": 1140,
+      "model": 1163,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Seat height",
+      "value": 765,
+      "model": 766,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Front tyre",
+      "value": "100/90-19",
+      "model": "331 radius, 100 wide",
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Rear tyre",
+      "value": "140/70-17",
+      "model": "314 radius, 140 wide",
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Front brake disc",
+      "value": 300,
+      "model": 300,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Rear brake disc",
+      "value": 270,
+      "model": 270,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Fork tube",
+      "value": 41,
+      "model": 41,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Fork angle from upright, degrees",
+      "value": 26,
+      "model": 26,
+      "confidence": "verified",
+      "source": "re-specs"
+    },
+    {
+      "name": "Spokes in each alloy wheel",
+      "value": 10,
+      "model": 10,
+      "confidence": "derived",
+      "source": "re-side"
+    },
+    {
+      "name": "Tank length",
+      "value": 485,
+      "model": 485,
+      "confidence": "derived",
+      "source": "re-side"
+    },
+    {
+      "name": "Headlamp, outside diameter",
+      "value": 200,
+      "model": 202,
+      "confidence": "derived",
+      "source": "re-side"
+    },
+    {
+      "name": "Tank width",
+      "value": null,
+      "model": 314,
+      "confidence": "estimated",
+      "source": "re-classic-turntable"
+    },
+    {
+      "name": "Handlebar width",
+      "value": null,
+      "model": 844,
+      "confidence": "estimated",
+      "source": "re-specs"
+    },
+    {
+      "name": "Everything under the tank and seat",
+      "value": null,
+      "model": "plausible tubes and boxes",
+      "confidence": "estimated",
+      "source": null
+    }
   ]
 }
