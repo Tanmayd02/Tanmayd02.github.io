@@ -41,7 +41,7 @@
   - The set-up fits a laptop window.
 
 - **2.2.0, every bike modelled (live since 30 December 2026):** the same pipeline as the CB350RS, see [MODELS.md](MODELS.md)
-  - Meteor 350, Fireball Grey: live.
+  - Meteor 350: live. Fireball Grey at first, Stellar Matt Grey since 2.2.2.
   - Scrambler 400 X, Matt Khaki Green and Fusion White: live. Its chain is on the right and its clutch on the left, as the maker's pictures show; the drawn one had them the wrong way round.
   - Speed 400, Racing Yellow: live. Seat, width and height now follow Triumph India's page (803, 829 and 1096 mm).
   - Classic 350, green with gold lines: live.
@@ -53,6 +53,10 @@
 - **2.2.1, the owner's scan and his iPhone (live since 30 December 2026):**
   - CB350RS: the graphic on the tank follows the scan. It is a grey panel with two dark stripes, a thin line and RS; before, it was a dark panel with silver lines. The side plate has its white edge and the name inside it.
   - The speed test recommends the right level, see [PERFORMANCE.md](PERFORMANCE.md).
+- **2.2.2, colours from the owner's photos (live since 30 December 2026):**
+  - CB350RS: a deep maroon instead of a bright red, and a light silver panel with grey stripes on the tank, matched by eye to a daylight photo under the garage lamps. The photo also shows that the front mudguard is black.
+  - Meteor 350: Stellar Matt Grey on tank, mudguards and side panels, black lettering, no red lines. Not modelled yet: the metal badge on the tank and the backrest of that version.
+  - The photos are not in the repository.
 
 ## Next
 - **Speed test on a laptop.** The iPhone is done: 60 at every level, and the computer effects stay off on phones by default, see [PERFORMANCE.md](PERFORMANCE.md).
@@ -62,7 +66,6 @@
 ## To check by hand
 - [ ] The list in [PERFORMANCE.md](PERFORMANCE.md): speed test, calls, turning the phone, coming back after ten minutes. Firefox has not been tried.
 - [ ] CB350RS on a real phone: how long the first load takes on mobile data (about 2.2 MB), and how smoothly it turns.
-- [ ] CB350RS colours: the scan settled the tank graphic, seat, badge, engine covers and exhaust. It was taken at night, so the mudguard colour, the exact red and how light the grey is are still open.
 - [ ] H'ness CB350: compare with a real one, or with photos from the side, front and rear.
 - [ ] Listen to the engine start in the garage.
 - [ ] Ride round your own streets and say what does not match: a missing road, a wrong one-way, a building that is not there.

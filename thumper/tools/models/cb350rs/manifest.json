@@ -35,7 +35,7 @@
   },
   "factory": {
     "guard": "#17181a",
-    "accent": "#4a4d50"
+    "accent": "#666a6e"
   },
   "lights": {
     "lamp": "mat.lamp",
@@ -142,6 +142,6 @@
   },
   "provenance": "sources.json",
   "how": {
-    "accent": "matt"
+    "accent": "satin"
   }
 }

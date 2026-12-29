@@ -36,6 +36,18 @@
       "redistributed": false,
       "confidence": "estimated",
       "variant": "Same J-series engine, different bike"
+    },
+    {
+      "id": "owner-photo",
+      "claim": "Stellar Matt Grey on tank, mudguards and side panels, with black lettering",
+      "by": "Tanmay, owner of this site",
+      "title": "A photo of the left side, sent by the owner of this site",
+      "url": "",
+      "accessed": "2026-12-30",
+      "licence": "Private photo. Looked at only, not stored",
+      "redistributed": false,
+      "confidence": "derived",
+      "variant": "Stellar Matt Grey"
     }
   ],
   "assets": [

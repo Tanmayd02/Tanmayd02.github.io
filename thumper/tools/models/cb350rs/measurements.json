@@ -28,8 +28,8 @@
     { "name": "Rider footpeg behind mid-axle, and height", "value": "200, 310", "model": "200, 310", "confidence": "derived", "source": "honda-turntable" },
     { "name": "Wall thicknesses, hidden faces, frame tubes under the tank", "value": null, "model": "plausible", "confidence": "estimated", "source": "none" },
     { "name": "Graphic on the tank: grey panel, two dark stripes, thin line, RS", "value": "108 to 126 wide, stripes 22 and 8.5", "model": "108 to 126 wide, stripes 22 and 8.5", "confidence": "derived", "source": "owner-scan" },
-    { "name": "Grey of that panel", "value": null, "model": "#4a4d50", "confidence": "estimated", "source": "owner-scan" },
-    { "name": "Mudguard colour on Rebel Red", "value": null, "model": "black", "confidence": "estimated", "source": "none" },
+    { "name": "Maroon, silver panel, grey stripes", "value": null, "model": "#4a0a12, #666a6e, #3a3d41 under the garage lamps", "confidence": "derived", "source": "owner-photo" },
+    { "name": "Mudguard colour on Rebel Red", "value": "black", "model": "black", "confidence": "derived", "source": "owner-photo" },
     { "name": "Engine internals other than bore and stroke", "value": null, "model": "schematic", "confidence": "unknown", "source": "none" }
   ],
   "notes": [

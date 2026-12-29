@@ -11,14 +11,14 @@ from enfield import J, header
 
 G = Rig(1400, 331, 314, 26, 95, 2)
 E = (74, 371)  # crankshaft
-RED = 0xC8261C
+LINES = 0x17181A
 DETAIL = (0.94, 1, 1)
 SURF = {
     'bar': ('bar', 0x17181A, 0.4, 0.35, dict(coat=1)),
-    'paint': ('paint.tank', 0x8E959C, 0.34, 0.45, dict(coat=1)),
-    'panel': ('paint.panel', 0x141517, 0.3, 0.2, dict(coat=1)),
-    'guard': ('paint.guard', 0x141517, 0.3, 0.2, dict(coat=1)),
-    'accent': ('paint.accent', RED, 0.42, 0.0, dict(two=True)),
+    'paint': ('paint.tank', 0x323231, 0.6, 0.06, dict(coat=0.08)),
+    'panel': ('paint.panel', 0x323231, 0.6, 0.06, dict(coat=0.08)),
+    'guard': ('paint.guard', 0x323231, 0.6, 0.06, dict(coat=0.08)),
+    'accent': ('paint.accent', LINES, 0.42, 0.0, dict(two=True)),
 }
 
 

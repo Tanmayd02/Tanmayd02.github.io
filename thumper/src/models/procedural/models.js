@@ -178,8 +178,8 @@ const STYLE = {
   speed400: { wheel: 'ten', tank: T_SP, trim: 'block', sil: [-0.74, 0.43, 0.185], seat: 'sport', bar: 'cb', ends: 1 },
 };
 export const PAINT = {
-  cb350rs: 0x9d0a14,
-  meteor350: 0x757c83,
+  cb350rs: 0x4a0a12,
+  meteor350: 0x323231,
   scrambler400x: 0x414b2e,
   hness: 0x163a63,
   classic350: 0x1d3a2b,
@@ -203,7 +203,7 @@ function materials(id0) {
       clearcoatRoughness: matt ? 0.5 : 0.05,
     }),
     accent: new T.MeshPhysicalMaterial({
-      color: { cb350rs: 0x4a4d50, scrambler400x: 0xe9e6dc, hunter350: 0xe4e2da, hness: 0xb9bec4, speed400: 0x111214 }[id0] ?? 0x141416,
+      color: { cb350rs: 0x666a6e, scrambler400x: 0xe9e6dc, hunter350: 0xe4e2da, hness: 0xb9bec4, speed400: 0x111214 }[id0] ?? 0x141416,
       roughness: matt ? 0.5 : 0.3,
       metalness: 0.1,
       clearcoat: matt ? 0.2 : 0.8,
@@ -2954,6 +2954,8 @@ export function buildBike(id, { geo, skip } = {}) {
       M.rim.roughness = o.rim ? 0.35 : base.rimRough;
     }
     M.accent.color.set(o.accent ?? base.accent);
+    if (base.how?.accent)
+      for (const k of ['roughness', 'metalness', 'clearcoat', 'clearcoatRoughness']) M.accent[k] = FACTORY[base.how.accent][k];
     M.seat.color.set(o.seat ?? base.seat);
   };
   const api = {

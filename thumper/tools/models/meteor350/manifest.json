@@ -1,7 +1,7 @@
 {
   "id": "meteor350",
   "displayName": "Royal Enfield Meteor 350",
-  "variant": "Fireball Grey",
+  "variant": "Stellar Matt Grey",
   "assetVersion": 1,
   "format": "glb",
   "units": "metres",
@@ -34,9 +34,7 @@
     ]
   },
   "factory": {
-    "panel": "#141517",
-    "guard": "#141517",
-    "accent": "#c8261c"
+    "accent": "#17181a"
   },
   "lights": {
     "lamp": "mat.lamp",
@@ -133,11 +131,8 @@
     ]
   },
   "provenance": "sources.json",
-  "finish": "gloss",
-  "how": {
-    "panel": "gloss",
-    "guard": "gloss"
-  },
+  "finish": "matt",
+  "how": {},
   "names": {
     "tank": [
       "royal-enfield",
@@ -152,6 +147,9 @@
       13,
       0
     ],
-    "finish": "red"
+    "finish": [
+      "chrome",
+      "black"
+    ]
   }
 }

@@ -1,6 +1,6 @@
 # Thumper
 
-An interactive garage built around the Honda CB350RS (Rebel Red), Royal Enfield Meteor 350 (Fireball Grey) and Triumph Scrambler 400 X (Matt Khaki Green). Also in 3D: H'ness CB350, Classic 350, Bullet 350, Hunter 350 and Speed 400.
+An interactive garage built around the Honda CB350RS (Rebel Red), Royal Enfield Meteor 350 (Stellar Matt Grey) and Triumph Scrambler 400 X (Matt Khaki Green). Also in 3D: H'ness CB350, Classic 350, Bullet 350, Hunter 350 and Speed 400.
 
 - **Garage:** 3D bikes with 60 to 73 named parts each. All eight are detailed models made in Blender. Pull them apart in stages, show only the engine or brakes, turn covers to glass, pick a gear and follow the power from piston to tyre, measure them, paint seven areas in four finishes, or load your own `.glb`.
 - **Blueprint:** the three engines drawn to one scale, long stroke next to short stroke. How the clutch, gears, chain and tyre connect, with real tooth counts, and what makes each of the eight bikes different.

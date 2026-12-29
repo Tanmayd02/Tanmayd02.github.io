@@ -60,6 +60,18 @@
       "redistributed": false,
       "confidence": "derived",
       "variant": "Rebel Red"
+    },
+    {
+      "id": "owner-photo",
+      "claim": "Colours of the tank, its graphic and the mudguard",
+      "by": "Tanmay, owner of the bike and of this site",
+      "title": "Photos of his own Rebel Red CB350RS, one in daylight and two at night",
+      "url": "",
+      "accessed": "2026-12-30",
+      "licence": "His own work. Looked at only",
+      "redistributed": false,
+      "confidence": "derived",
+      "variant": "Rebel Red"
     }
   ],
   "assets": [

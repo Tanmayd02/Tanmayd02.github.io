@@ -18,9 +18,11 @@ LEG_Z = 100
 RAKE = 26.0
 # the red thread was seen on a scan of a Rebel Red bike
 SURF = {
+    'paint': ('paint.tank', 0x4A0A12, 0.34, 0.55, dict(coat=1)),
+    'panel': ('paint.panel', 0x4A0A12, 0.34, 0.55, dict(coat=1)),
     'stitch': ('stitch', 0x7A1A1C, 0.6, 0.0, {}),
-    'accent': ('paint.accent', 0x4A4D50, 0.6, 0.06, dict(coat=0.08, two=True)),
-    'patch': ('patch', 0x1A1B1D, 0.6, 0.0, dict(coat=0.08, two=True)),
+    'accent': ('paint.accent', 0x666A6E, 0.42, 0.2, dict(coat=0.55, two=True)),
+    'patch': ('patch', 0x3A3D41, 0.5, 0.1, dict(coat=0.08, two=True)),
     'plateline': ('plate.line', 0xE2E3E2, 0.34, 0.15, dict(two=True)),
 }
 

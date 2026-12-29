@@ -35,7 +35,7 @@
   },
   "factory": {
     "guard": "#17181a",
-    "accent": "#4a4d50"
+    "accent": "#666a6e"
   },
   "lights": {
     "lamp": "mat.lamp",
@@ -142,7 +142,7 @@
   },
   "provenance": "sources.json",
   "how": {
-    "accent": "matt"
+    "accent": "satin"
   },
   "files": {
     "lod0": "model.glb",
@@ -153,20 +153,20 @@
     "lod0": {
       "triangles": 181472,
       "draws": 181,
-      "bytes": 3440088,
-      "gzip": 2697071
+      "bytes": 3440092,
+      "gzip": 2697428
     },
     "lod1": {
       "triangles": 83606,
       "draws": 180,
-      "bytes": 1983972,
-      "gzip": 1488217
+      "bytes": 1983976,
+      "gzip": 1488470
     },
     "lod2": {
       "triangles": 28640,
       "draws": 177,
-      "bytes": 973124,
-      "gzip": 651167
+      "bytes": 973128,
+      "gzip": 651071
     }
   },
   "parts": [
