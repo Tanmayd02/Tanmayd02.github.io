@@ -1,0 +1,164 @@
+{
+  "id": "speed400",
+  "displayName": "Triumph Speed 400",
+  "variant": "349 cc, Racing Yellow",
+  "assetVersion": 1,
+  "format": "glb",
+  "units": "metres",
+  "coordinateSystem": {
+    "up": "+Y",
+    "forward": "+Z",
+    "right": "-X"
+  },
+  "paint": {
+    "paint": [
+      "mat.paint.tank"
+    ],
+    "panel": [
+      "mat.paint.panel"
+    ],
+    "guard": [
+      "mat.paint.guard"
+    ],
+    "accent": [
+      "mat.paint.accent"
+    ],
+    "rim": [
+      "mat.paint.rim"
+    ],
+    "caliper": [
+      "mat.paint.caliper"
+    ],
+    "seat": [
+      "mat.paint.seat"
+    ]
+  },
+  "factory": {
+    "panel": "#b9bbbb",
+    "guard": "#b9bbbb",
+    "accent": "#d9d7d0"
+  },
+  "lights": {
+    "lamp": "mat.lamp",
+    "drl": "mat.drl",
+    "red": "mat.red",
+    "amber": "mat.amber"
+  },
+  "schematic": [
+    "piston",
+    "conrod",
+    "crankshaft",
+    "balancer",
+    "alternator",
+    "camshaft",
+    "valves",
+    "timing-chain",
+    "clutch-pack",
+    "gearbox-input",
+    "gearbox-output",
+    "shift-drum",
+    "oil-filter",
+    "front-sprocket",
+    "chain",
+    "air-filter",
+    "fuel-pump",
+    "battery",
+    "ecu",
+    "cush-drive"
+  ],
+  "mixed": [
+    "dials"
+  ],
+  "keep": [
+    "dial"
+  ],
+  "dial": {
+    "at": [
+      0.4802,
+      1.0222,
+      0
+    ],
+    "tilt": 40,
+    "r": 0.0452
+  },
+  "geometry": {
+    "crank": [
+      0.066,
+      0.365
+    ],
+    "pivot": [
+      -0.192,
+      0.406
+    ],
+    "clutch": [
+      -0.128,
+      -0.002
+    ],
+    "sprocket": [
+      -0.106,
+      0.405
+    ],
+    "tilt": 9,
+    "chain": 1,
+    "head": 0.095,
+    "grip": [
+      0.246,
+      1.057,
+      0.33
+    ],
+    "peg": [
+      -0.208,
+      0.296,
+      0.2
+    ],
+    "hip": [
+      -0.29,
+      0.895
+    ]
+  },
+  "tint": {
+    "chain": "#75777a"
+  },
+  "explode": {
+    "saree-guard": [
+      -0.3,
+      0.16,
+      -0.62
+    ],
+    "indicators": [
+      -0.86,
+      0.36,
+      0
+    ],
+    "radiator": [
+      0.5,
+      0.05,
+      0
+    ]
+  },
+  "provenance": "sources.json",
+  "finish": "gloss",
+  "how": {
+    "panel": "satin",
+    "guard": "satin"
+  },
+  "names": {
+    "tank": [
+      "triumph",
+      0.74,
+      0.5,
+      15,
+      -8
+    ],
+    "panel": [
+      0.44,
+      0.24,
+      9,
+      0
+    ],
+    "finish": [
+      "black",
+      "chrome"
+    ]
+  }
+}

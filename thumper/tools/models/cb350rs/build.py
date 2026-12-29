@@ -200,6 +200,7 @@ def fork(b):
 
 
 BAR = [(343, 1020, 0), (343, 1020, 62), (318, 1050, 122), (292, 1076, 178), (262, 1080, 232), (219, 1069, 390)]
+MIRROR = (268, 1252, 319)
 
 
 def cockpit(b):
@@ -249,7 +250,7 @@ def cockpit(b):
         v(pv if side > 0 else pv.mirror(), 'black')
         # mirror
         s0 = along(G0 - 78) + [2, 16, 0]
-        c = np.array([268, 1252, 319])
+        c = np.array(MIRROR, float)
         st = [s0, s0 + [2, 22, 2]]
         k = rod(s0 + [0, -8, 0], s0 + [2, 30, 2], 8.5, 7, 6) + cyl(10.5, 9, 'y', tuple(s0 + [0, -3, 0]), 6)
         m_(k if side > 0 else k.mirror(), 'black')

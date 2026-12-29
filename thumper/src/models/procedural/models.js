@@ -185,7 +185,7 @@ export const PAINT = {
   classic350: 0x1d3a2b,
   bullet350: 0x0f1012,
   hunter350: 0x1c4f9c,
-  speed400: 0xc79206,
+  speed400: 0xd99a10,
 };
 
 function materials(id0) {

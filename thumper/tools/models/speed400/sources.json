@@ -1,0 +1,38 @@
+{
+  "bike": "speed400",
+  "sources": [
+    {
+      "id": "triumph-specs",
+      "claim": "Dimensions, tyre and brake sizes, fork",
+      "by": "Triumph",
+      "title": "Speed 400 specifications",
+      "url": "https://www.triumphmotorcycles.in/motorcycles/classic/speed-400/specification",
+      "accessed": "2026-12-29",
+      "licence": "Triumph's copyright. Read for facts only, nothing copied",
+      "redistributed": false,
+      "confidence": "verified",
+      "variant": "India"
+    },
+    {
+      "id": "triumph-turntable",
+      "claim": "Shape and position of everything visible",
+      "by": "Triumph, seen in a copy of its product page in a public GitHub repository",
+      "title": "Speed 400 turntable, 36 frames, Lava Red and Storm Grey",
+      "url": "https://www.triumphmotorcycles.in/motorcycles/classic/speed-400",
+      "accessed": "2026-12-29",
+      "licence": "Triumph's copyright. Looked at and measured. The pictures are not in this repository or on the site",
+      "redistributed": false,
+      "confidence": "derived",
+      "variant": "Lava Red and Storm Grey"
+    }
+  ],
+  "assets": [
+    {
+      "name": "All geometry, textures and baked shadow in model*.glb",
+      "by": "Made for Thumper with tools/models/speed400/build.py",
+      "licence": "Same as this repository",
+      "redistributed": true,
+      "notes": "No third-party model, scan, photograph or logo is used"
+    }
+  ]
+}

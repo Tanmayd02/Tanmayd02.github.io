@@ -176,11 +176,12 @@ function put(b) {
   const p = b.names || PLACE[b.id]; // a detailed model says where its own surfaces take a name
   if (!p) return;
   const [maker, ...tank] = p.tank;
-  for (const [pid, word, where] of [
-    ['fuel-tank', maker, tank],
-    ['side-panels', b.id, p.panel],
+  const [onTank, onPanel = onTank] = [].concat(p.finish || 'chrome');
+  for (const [pid, word, where, look] of [
+    ['fuel-tank', maker, tank, onTank],
+    ['side-panels', b.id, p.panel, onPanel],
   ]) {
-    if (b.parts[pid]) for (const side of [1, -1]) stick(b.parts[pid], pid, side, word, where, p.finish || 'chrome');
+    if (b.parts[pid]) for (const side of [1, -1]) stick(b.parts[pid], pid, side, word, where, look);
   }
 }
 /* at once if the letters are here, otherwise as soon as they are */

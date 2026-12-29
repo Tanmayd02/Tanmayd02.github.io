@@ -1,0 +1,99 @@
+{
+  "bike": "Triumph Speed 400, 349 cc, Racing Yellow, India",
+  "unit": "mm unless named otherwise",
+  "checked": "2026-12-29",
+  "how": "Positions were read off the maker's 36-frame turntable, scaled by the published wheelbase (0.481 px per mm). The turntable shows the bike on lower tyres than the Indian one, so everything above the axles was lifted by 13 mm, which also brings the seat to its published height. Expect about 6 mm of error in side view and 12 mm in width.",
+  "values": [
+    {
+      "name": "Wheelbase",
+      "value": 1386,
+      "model": 1386,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Seat height",
+      "value": 803,
+      "model": 824,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Fork angle from upright, degrees",
+      "value": 24.6,
+      "model": 24.6,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Front tyre",
+      "value": "110/80 R17",
+      "model": "304 radius, 112 wide",
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Rear tyre",
+      "value": "150/70 R17",
+      "model": "321 radius, 152 wide",
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Front brake disc",
+      "value": 300,
+      "model": 300,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Rear brake disc",
+      "value": 230,
+      "model": 230,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Spokes in each alloy wheel",
+      "value": 10,
+      "model": 10,
+      "confidence": "verified",
+      "source": "triumph-specs"
+    },
+    {
+      "name": "Chain side",
+      "value": "right",
+      "model": "right",
+      "confidence": "derived",
+      "source": "triumph-turntable"
+    },
+    {
+      "name": "Tank length",
+      "value": 519,
+      "model": 519,
+      "confidence": "derived",
+      "source": "triumph-turntable"
+    },
+    {
+      "name": "Tank width",
+      "value": 335,
+      "model": 330,
+      "confidence": "derived",
+      "source": "triumph-turntable"
+    },
+    {
+      "name": "Paint layout of Racing Yellow",
+      "value": null,
+      "model": "yellow in front of a slanting line, white behind it",
+      "confidence": "estimated",
+      "source": "triumph-turntable"
+    },
+    {
+      "name": "Everything under the tank and seat",
+      "value": null,
+      "model": "plausible tubes and boxes",
+      "confidence": "estimated",
+      "source": null
+    }
+  ]
+}

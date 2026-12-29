@@ -167,12 +167,15 @@
       0
     ],
     "panel": [
-      0.42,
-      0.32,
-      8,
+      0.44,
+      0.24,
+      9,
       0
     ],
-    "finish": "black"
+    "finish": [
+      "black",
+      "chrome"
+    ]
   },
   "files": {
     "lod0": "model.glb",
