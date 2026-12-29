@@ -199,3 +199,18 @@ Sent by the owner on 30 December 2026, on 2.2.0. iPhone, iOS 27, Chrome, 393 × 
 - **The verdict was wrong.** The test said Performance, because it stopped at the first level with a stumble, and it set Auto to that. It now takes the heaviest level that ran well, waits until a fresh page runs evenly before it counts, and scores old results again, so Auto puts itself right.
 - **5.9 seconds to the first bike, from the cache, is slow and not explained yet.** On the test machine the same steps take 1.0 second with the drawing switched off, so the time is probably spent on the graphics side. The report now lists each step. The 5.9 was taken when the bike had stopped rolling; the new figure is the first picture of it.
 - The model is now fetched at the same time as the light instead of after it. On a line of 12 Mbit/s the first picture comes after 4.2 seconds instead of 4.5 (middle of five, twice). From the cache there is no difference.
+
+### The same iPhone on 2.2.1, with the computer effects on at Quality
+
+Sent 50 minutes later. Same phone and browser.
+
+| | Garage, turning | Garage, taking apart | Ride, sector | Ride, market at night | Graphics memory |
+|---|---|---|---|---|---|
+| Performance | 60 (59) | 60 (48) | 60 (50) | 60 (52) | 114 MB |
+| Balanced | 60 (52) | 60 (51) | 60 (50) | 60 (49) | 140 MB |
+| Quality, without the effects (first test) | 60 (54) | 60 (49) | 60 (49) | 60 (49) | 221 MB |
+| Quality, with the effects | 60 (51) | 60 (48) | 53 (34) | 56 (37) | 227 MB |
+
+- **Decision: glow and road blur stay off on phones unless somebody ticks the box.** In the ride they cost 4 to 7 frames a second on average and 12 to 15 in the slowest moments. The garage does not notice them.
+- **Opening:** code 0.8 s, light 1.3 s, model 1.4 s, first picture of the bike 1.6 s, bike standing 2.6 s. Compare the last figure with the 5.9 of the first test: both were taken when the bike stood still. What made the first one slow is not proven. One guess is that the phone had to prepare the shaders of the new models for the first time and keeps them now.
+- After opening there is one stop of 182 ms, then it runs evenly.

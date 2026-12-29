@@ -55,8 +55,7 @@
   - The speed test recommends the right level, see [PERFORMANCE.md](PERFORMANCE.md).
 
 ## Next
-- **Speed test on the iPhone with "Try the computer effects at Quality" ticked, and on a laptop.** Without the effects the iPhone holds 60 at every level. This decides whether phones get bloom and road blur.
-- **Why the first bike takes 5.9 seconds on the iPhone.** The next report shows which step.
+- **Speed test on a laptop.** The iPhone is done: 60 at every level, and the computer effects stay off on phones by default, see [PERFORMANCE.md](PERFORMANCE.md).
 - **Mirrors that show the road behind.** They are plain now. A second drawing of the street is too much for a phone, so this needs a cheap trick.
 - **Anatomy Lab.** Much of what it was planned for is now in See inside and Blueprint, so decide first what is still missing.
 
