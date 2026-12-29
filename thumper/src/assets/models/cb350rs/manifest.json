@@ -35,7 +35,7 @@
   },
   "factory": {
     "guard": "#17181a",
-    "accent": "#c9ccd0"
+    "accent": "#4a4d50"
   },
   "lights": {
     "lamp": "mat.lamp",
@@ -110,6 +110,21 @@
       0.226
     ]
   },
+  "names": {
+    "tank": [
+      "honda",
+      0.6,
+      0.56,
+      21,
+      0
+    ],
+    "panel": [
+      0.655,
+      0.645,
+      17,
+      0
+    ]
+  },
   "tint": {
     "chain": "#75777a"
   },
@@ -126,6 +141,9 @@
     ]
   },
   "provenance": "sources.json",
+  "how": {
+    "accent": "matt"
+  },
   "files": {
     "lod0": "model.glb",
     "lod1": "model.lod1.glb",
@@ -133,22 +151,22 @@
   },
   "stats": {
     "lod0": {
-      "triangles": 181382,
+      "triangles": 181472,
       "draws": 181,
-      "bytes": 3434900,
-      "gzip": 2691636
+      "bytes": 3440088,
+      "gzip": 2697071
     },
     "lod1": {
-      "triangles": 83540,
+      "triangles": 83606,
       "draws": 180,
-      "bytes": 1984368,
-      "gzip": 1487833
+      "bytes": 1983972,
+      "gzip": 1488217
     },
     "lod2": {
-      "triangles": 28613,
+      "triangles": 28640,
       "draws": 177,
-      "bytes": 971908,
-      "gzip": 650565
+      "bytes": 973124,
+      "gzip": 651167
     }
   },
   "parts": [

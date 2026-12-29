@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LEVELS, createQuality, guess } from '../../src/core/quality.js';
 import { createPacer } from '../../src/core/pacer.js';
-import { advise, good, rate, text } from '../../src/features/graphics/report.js';
+import { advise, good, rate, rescore, steady, text } from '../../src/features/graphics/report.js';
 
 const shelf = (start = {}) => {
   const d = { ...start };
@@ -126,11 +126,36 @@ describe('the speed test', () => {
     expect(good(at(60), true)).toBe(true);
     expect(good(at(60, 12), true)).toBe(false);
     expect(advise({ performance: all(at(60)), balanced: all(at(58)), quality: all(at(31)) }, true)).toBe('balanced');
-    expect(advise({ performance: all(at(60)), balanced: { ...all(at(58)), night: at(20) }, quality: all(at(60)) }, true)).toBe(
-      'performance',
-    );
+    expect(advise({ performance: all(at(60)), balanced: { ...all(at(58)), night: at(20) } }, true)).toBe('performance');
     expect(advise({ performance: all(at(60)), balanced: { stopped: true } }, true)).toBe('performance');
     expect(advise({ performance: all(at(9)) }, true)).toBe('performance');
+  });
+  /* the figures an iPhone sent on 29 December 2026. The first scene stumbled once, and everything after it was smooth */
+  const iphone = {
+    performance: { garage: at(55, 20), apart: at(60, 49), day: at(60, 53), night: at(60, 50) },
+    balanced: { garage: at(60, 49), apart: at(60, 48), day: at(60, 50), night: at(60, 52) },
+    quality: { garage: at(60, 54), apart: at(60, 49), day: at(60, 49), night: at(60, 49) },
+  };
+  it('one stumble at a light level does not hide a heavier one that ran well', () => {
+    expect(advise(iphone, true)).toBe('quality');
+  });
+  it('a result scored by the old rule is put right, and Auto with it, unless Auto has moved since', () => {
+    const old = { speed: { at: 5e12, levels: iphone, advice: 'performance' } },
+      now = () => 5e12 + 1000;
+    let s = shelf({ ...old, 'graphics-auto': { level: 'performance', at: 5e12 } }),
+      q = createQuality({ touch: true, store: s, now });
+    rescore(s, q);
+    expect([q.level, s.d.speed.advice, s.d['graphics-auto'].level]).toEqual(['quality', 'quality', 'quality']);
+    s = shelf({ ...old, 'graphics-auto': { level: 'performance', at: 5e12 + 9e6 } });
+    q = createQuality({ touch: true, store: s, now: () => 5e12 + 9e6 });
+    rescore(s, q);
+    expect([q.level, s.d.speed.advice]).toEqual(['performance', 'quality']);
+  });
+  it('knows when a page has stopped stumbling', () => {
+    expect(steady(Array(50).fill(16.7))).toBe(true);
+    expect(steady([...Array(50).fill(16.7), 180])).toBe(false);
+    expect(steady([...Array(20).fill(50), 70]), 'slow, but even').toBe(true);
+    expect(steady([16, 16])).toBe(false);
   });
   it('writes a report that can be pasted', () => {
     const t = text({
@@ -141,10 +166,14 @@ describe('the speed test', () => {
       screen: '393 by 852',
       first: 2400,
       kb: 2100,
+      steps: { code: 400, light: 700, model: 1500, bike: 2400, stands: 3200 },
+      warm: { after: 2000, worst: 180 },
       levels: { performance: { ...all(at(60, 55)), memory: 88.4 }, balanced: { stopped: true } },
       advice: 'performance',
     });
     expect(t).toContain('First bike on screen after 2.4 s, 2.1 MB downloaded');
+    expect(t).toContain('model 1.5 s, first picture of the bike 2.4 s, bike standing 3.2 s');
+    expect(t).toContain('Running evenly 2.0 s after that, longest stop 180 ms');
     expect(t).toContain('Performance: Garage, turning 60 (55)');
     expect(t).toContain('Graphics memory in the ride 88 MB');
     expect(t).toContain('Balanced: the page stopped here');

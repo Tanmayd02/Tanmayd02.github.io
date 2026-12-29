@@ -203,7 +203,7 @@ function materials(id0) {
       clearcoatRoughness: matt ? 0.5 : 0.05,
     }),
     accent: new T.MeshPhysicalMaterial({
-      color: { scrambler400x: 0xe9e6dc, hunter350: 0xe4e2da, hness: 0xb9bec4, speed400: 0x111214 }[id0] ?? 0x141416,
+      color: { cb350rs: 0x4a4d50, scrambler400x: 0xe9e6dc, hunter350: 0xe4e2da, hness: 0xb9bec4, speed400: 0x111214 }[id0] ?? 0x141416,
       roughness: matt ? 0.5 : 0.3,
       metalness: 0.1,
       clearcoat: matt ? 0.2 : 0.8,
@@ -2359,9 +2359,11 @@ export function buildBike(id, { geo, skip } = {}) {
       }
     else if (cb)
       for (const s of [-1, 1]) {
+        /* grey on top, with two dark stripes down the middle: the wide one on the left */
         const o = { n: 14, K: 60, grow: 0.0009 };
-        add(loft(tank, { ...o, u0: 0.13, u1: 0.86, a0: s * 97 * D, a1: s * 146 * D, shear: 0 }), M.accent);
-        add(loft(tank, { ...o, n: 3, u0: 0.13, u1: 0.86, a0: s * 93 * D, a1: s * 95 * D, grow: 0.0011 }), M.pin);
+        add(loft(tank, { ...o, u0: 0.2, u1: 0.9, a0: 0, a1: s * 20 * D, shear: 0 }), M.accent);
+        const [a, b] = s < 0 ? [0, 7] : [7, 4];
+        add(loft(tank, { ...o, n: 4, u0: 0.28, u1: 0.9, a0: s * a * D, a1: s * b * D, grow: 0.0014 }), M.satin);
       }
     else if (me)
       for (const s of [-1, 1]) {

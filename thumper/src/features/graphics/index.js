@@ -13,8 +13,8 @@ const SAYS = {
     quality.touch ? 'Sharp picture, medium shadows' : 'Sharp picture, medium shadows, bike mirrored in the floor, glow round bright lamps',
   quality: () =>
     quality.touch
-      ? 'Sharpest picture, large shadows, finest model of the CB350RS'
-      : 'Sharpest picture, large shadows, finest model of the CB350RS, a road that blurs with speed and mirrors the street in the rain',
+      ? 'Sharpest picture, large shadows, finest models'
+      : 'Sharpest picture, large shadows, finest models, a road that blurs with speed and mirrors the street in the rain',
 };
 const cell = r =>
   r ? `<td${good(r, quality.touch) ? '' : ' class="slow"'}>${r.fps} <span class="soft">(${r.low})</span></td>` : '<td>–</td>';

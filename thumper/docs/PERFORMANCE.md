@@ -184,3 +184,18 @@ Measured on 30 December 2026. File sizes are after compression, as a visitor dow
 - Only the bike on show is downloaded. A test checks this.
 - After showing all eight one by one and going back to the first, the graphics card holds the same 220 shapes and 12 pictures as at the start (Safari's engine on Linux). No leak.
 - A detailed bike costs more to draw than the plain one it replaces. How that feels on a real laptop or phone has not been measured, so nothing is claimed here.
+
+## 2.2.1: the first full speed test from an iPhone
+
+Sent by the owner on 30 December 2026, on 2.2.0. iPhone, iOS 27, Chrome, 393 × 852 at 3x. Frames a second on average, slowest moments in brackets.
+
+| | Garage, turning | Garage, taking apart | Ride, sector | Ride, market at night | Graphics memory |
+|---|---|---|---|---|---|
+| Performance | 55 (20) | 60 (49) | 60 (53) | 60 (50) | 113 MB |
+| Balanced | 60 (49) | 60 (48) | 60 (50) | 60 (52) | 141 MB |
+| Quality | 60 (54) | 60 (49) | 60 (49) | 60 (49) | 221 MB |
+
+- **The phone holds 60 at every level, with the modelled bikes.** The one stumble was in the first seconds after the page had opened. What caused it is not known.
+- **The verdict was wrong.** The test said Performance, because it stopped at the first level with a stumble, and it set Auto to that. It now takes the heaviest level that ran well, waits until a fresh page runs evenly before it counts, and scores old results again, so Auto puts itself right.
+- **5.9 seconds to the first bike, from the cache, is slow and not explained yet.** On the test machine the same steps take 1.0 second with the drawing switched off, so the time is probably spent on the graphics side. The report now lists each step. The 5.9 was taken when the bike had stopped rolling; the new figure is the first picture of it.
+- The model is now fetched at the same time as the light instead of after it. On a line of 12 Mbit/s the first picture comes after 4.2 seconds instead of 4.5 (middle of five, twice). From the cache there is no difference.

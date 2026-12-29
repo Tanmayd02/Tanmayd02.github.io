@@ -2,16 +2,18 @@
 import '../ui/style.css';
 import * as S from '../core/stage.js';
 import { assets } from '../core/assets.js';
-import { tidy } from '../models/bikes.js';
+import { stage } from '../core/stages.js';
+import { ready, tidy } from '../models/bikes.js';
 import { icon } from '../ui/icons.js';
 import { $, $$, main, hush } from '../ui/dom.js';
 import { createRouter } from './router.js';
 import { SECTIONS, HOME } from './sections.js';
-import { store } from './state.js';
+import { cur, store } from './state.js';
 import { expose } from './debug.js';
 import { quality } from './graphics.js';
 import { underway } from '../features/graphics/state.js';
 
+stage('code');
 const nav = $('#nav'),
   button = $('#menu');
 nav.innerHTML = Object.entries(SECTIONS)
@@ -79,8 +81,11 @@ expose('quality', () => quality);
 const test = underway() ? await import('../features/graphics/run.js') : null;
 test?.prepare();
 
+/* the bike takes longest to fetch, so where it is needed it does not wait for the light */
+if (['garage', 'sit', 'ride'].includes(router.idOf(location.hash))) ready(cur).then(() => stage('model'));
 /* the light is small; wait for it so the first bike does not change colour after it appears, but never for long */
 await Promise.race([S.loadLight(), new Promise(r => setTimeout(r, 6000))]);
+stage('light');
 await router.start();
 test?.run(router);
 /* then fetch the other sections quietly, so moving around is instant */

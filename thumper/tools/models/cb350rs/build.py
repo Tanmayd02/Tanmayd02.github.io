@@ -17,7 +17,12 @@ TILT = 3.0
 LEG_Z = 100
 RAKE = 26.0
 # the red thread was seen on a scan of a Rebel Red bike
-SURF = {'stitch': ('stitch', 0x7A1A1C, 0.6, 0.0, {})}
+SURF = {
+    'stitch': ('stitch', 0x7A1A1C, 0.6, 0.0, {}),
+    'accent': ('paint.accent', 0x4A4D50, 0.6, 0.06, dict(coat=0.08, two=True)),
+    'patch': ('patch', 0x1A1B1D, 0.6, 0.0, dict(coat=0.08, two=True)),
+    'plateline': ('plate.line', 0xE2E3E2, 0.34, 0.15, dict(two=True)),
+}
 
 
 def leg(y):
@@ -385,21 +390,35 @@ def tank(b):
     nose = np.array([[361, row[-1][1] + 6, 0]])
     P = np.vstack([row, nose, (row * [1, 1, -1])[::-1]])
     t(sweep(spline(P, seg(96, 40)), [(-6, -2), (6, -2), (6, 2), (-6, 2)], (0, 0, 1)), 'paint')
-    # contrast patch on top, with its outline and twin stripe
-    x0, x1, hw, r = -112, 300, 64, 24
+    # the graphic on top, measured on the owner's scan: a grey panel, a thin dark line inside its edge, two dark stripes, RS
+    x0, x1, r = -104, 300, 20
     on = lambda x, z, l: K.top(x, z, l)
+    half = lambda x: float(np.interp(x, [x0, 176], [54, 63]))
+    wide = lambda x: half(x) if x > x0 + r else half(x) - r + math.sqrt(max(0, r * r - (r - (x - x0)) ** 2))
     X = np.unique(np.concatenate([x0 + r * (1 - np.cos(np.linspace(0, PI / 2, seg(9, 4)))), np.linspace(x0 + r, x1, seg(44, 12))]))
-    wide = lambda x: hw if x > x0 + r else hw - r + math.sqrt(max(0, r * r - (r - (x - x0)) ** 2))
     Z = np.linspace(-1, 1, seg(22, 9))
-    t(grid([[on(x, z * wide(x), 0.5) for z in Z[::-1]] for x in X]), 'patch')
-    edge = [(x1, -hw + 5)] + [(x, -(wide(x) - 5)) for x in np.linspace(x1 - 8, x0 + r, seg(40, 12))]
-    arc = [(x0 + r - math.sin(q) * (r - 5), -(hw - r + math.cos(q) * (r - 5))) for q in np.linspace(0, PI / 2, seg(10, 4))]
-    half = np.array(edge + arc[1:])
-    loop = np.vstack([half, (half * [1, -1])[::-1]])
-    t(ribbon(loop, 4.2, on, 0.95), 'accent')
-    for z, w in ((-9, 17), (9, 6)):
-        q = [(x, z) for x in np.linspace(x0 + 20, x1, seg(44, 12))]
-        t(ribbon(q[::-1], w, on, 0.95), 'accent')
+    t(grid([[on(x, z * wide(x), 0.5) for z in Z[::-1]] for x in X]), 'accent')
+    x2, r = x0 + 42, 17
+    edge = [(x, -(half(x) - 4)) for x in np.linspace(x1, x2 + r, seg(40, 12))]
+    arc = [(x2 + r - math.sin(q) * r, -(half(x2) - 4 - r + math.cos(q) * r)) for q in np.linspace(0, PI / 2, seg(10, 4))]
+    side_ = np.array(edge + arc[1:] + [(x2, -z) for z in np.linspace(half(x2) - 4 - r, 0, seg(12, 5))[1:-1]])
+    t(ribbon(np.vstack([side_, (side_ * [1, -1])[::-1]]), 2.4, on, 0.95), 'patch')
+    for z, w in ((-7.5, 22), (14.2, 8.5)):
+        q = [(x, z) for x in np.linspace(x2, x1, seg(44, 12))]
+        t(ribbon(q[::-1], w, on, 0.95), 'patch')
+    # RS, read from the right-hand side. Plain strokes, drawn here
+    w, h, e = 36, 15, 4.2
+    for at, strokes in (
+        (-24, [[(e / 2, 0), (e / 2, h - e / 2), (w - e / 2, h - e / 2), (w - e / 2, h * 0.42), (e, h * 0.42)], [(w * 0.5, h * 0.42), (w - e / 2, 0)]]),
+        (24, [[(w, h - e / 2), (e / 2, h - e / 2), (e / 2, h / 2), (w - e / 2, h / 2), (w - e / 2, e / 2), (0, e / 2)]]),
+    ):
+        for q in strokes:
+            q = round_path([(x, y, 0) for x, y in q], [2.4] * (len(q) - 2), 4)[:, :2] if len(q) > 2 else np.array(q, float)
+            fine = [q[0]]
+            for i, j in zip(q, q[1:]):
+                n = max(1, int(np.linalg.norm(j - i) / 5))
+                fine += [i + (j - i) * k / n for k in range(1, n + 1)]
+            t(ribbon([(at + x, 38.5 + h / 2 - y) for x, y in fine], e, on, 1.0), 'patch')
     c = b.part('fuel-cap')
     base = K.top(176, 0)
     slope = -math.degrees(math.atan2(K.top(200, 0)[1] - K.top(150, 0)[1], 50))
@@ -496,9 +515,9 @@ def panels(b):
         # model plate, sunk in the raised part, with its outline
         bad = phs([(-388, 668), (-166, 668), (-190, 594), (-346, 594)], 155)
         p(dome(rounded(bad, [5, 6, 6, 10], 4), [(0, 0), (0, 1.6), (0.8, 2.2), (3, 2.2)], s * 150.4, s), 'panel')
-        q = phs([(-222, 655), (-374, 655), (-350, 606), (-228, 606)], 155)
-        line = round_path([(x, y, 0) for x, y in q], [5, 12], 5)[:, :2]
-        p(ribbon(line if s > 0 else line[::-1], 4.6, lambda x, y, l: np.array([x, y, s * (152.7 + l)]), 0.5), 'accent')
+        q = phs([(-184, 665.4), (-385.6, 665.4), (-345.6, 596.6), (-196, 596.6)], 155)
+        line = round_path([(x, y, 0) for x, y in q], [4, 8], 5)[:, :2]
+        p(ribbon(line if s > 0 else line[::-1], 5.6, lambda x, y, l: np.array([x, y, s * (152.7 + l)]), 0.5), 'plateline')
         p(box(120, 3, 2, (*ph(-290, 578, 150)[:2], s * 151.5), 0.8), 'satin')
         p(cyl(9, 5, 'z', (*ph(-436, 660, 150)[:2], s * 150.5), 20), 'black')
         p(allen((*ph(-436, 660, 150)[:2], s * 152), 'z', 6.5, 3, s), 'steel')

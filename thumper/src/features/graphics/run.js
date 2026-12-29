@@ -3,11 +3,12 @@
 import * as S from '../../core/stage.js';
 import { meter } from '../../core/meter.js';
 import { LEVELS, NAMES } from '../../core/quality.js';
+import { stages } from '../../core/stages.js';
 import { debug } from '../../app/debug.js';
 import { quality } from '../../app/graphics.js';
 import { store } from '../../app/state.js';
 import { $ } from '../../ui/dom.js';
-import { SCENES, advise, rate } from './report.js';
+import { SCENES, advise, rate, steady } from './report.js';
 import { note, progress } from './state.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -31,6 +32,22 @@ async function time(seconds, settle = 700) {
   return rate(l.slice(1));
 }
 
+/* A page that has only just opened stumbles whatever it draws: scripts are still being made fast, and the card meets every
+   shader for the first time. That belongs to opening, not to the level, so the test waits for it to pass, but not for ever */
+async function warm(longest = 8000) {
+  const t = performance.now();
+  let worst = 0;
+  while (performance.now() - t < longest) {
+    const l = [],
+      stop = S.onFrame(ms => l.push(ms));
+    await wait(1000);
+    stop();
+    worst = Math.max(worst, ...l.slice(1));
+    if (steady(l.slice(1))) break;
+  }
+  return { after: Math.round(performance.now() - t), worst: Math.round(worst) };
+}
+
 export async function run(router) {
   const s = progress(),
     bar = document.createElement('div');
@@ -47,7 +64,8 @@ export async function run(router) {
   try {
     if (!s.first) {
       await until(() => debug.G?.bike && !debug.G.busy, 60000);
-      s.first = Math.round(performance.now());
+      s.first = stages.bike ?? Math.round(performance.now());
+      s.steps = { ...stages, stands: Math.round(performance.now()) };
       s.kb = Math.round(performance.getEntriesByType('resource').reduce((n, e) => n + (e.transferSize || 0), 0) / 1000);
     }
     const left = s.now ? [] : LEVELS.filter(l => !s.levels[l]);
@@ -62,6 +80,8 @@ export async function run(router) {
       await until(() => router.current === 'garage' && debug.G?.bike && !debug.G.busy);
       if (quality.get('lod') === 0) await until(() => debug.G.bike.lod === 0 || !debug.G.bike.detailed, 30000).catch(() => {});
       debug.G.turntable = true;
+      const w = await warm();
+      s.warm ??= w;
       q.garage = await time(4);
       step(2);
       debug.G.play(1);
@@ -124,6 +144,8 @@ function finish(s) {
     screen: `${screen.width} by ${screen.height} at ${devicePixelRatio}x, window ${innerWidth} by ${innerHeight}`,
     first: s.first,
     kb: s.kb,
+    steps: s.steps,
+    warm: s.warm,
     levels: s.levels,
     advice,
     extras: quality.extras,

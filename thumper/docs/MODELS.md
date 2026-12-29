@@ -97,7 +97,8 @@ Three more scripts use the same Blender module, and their results are committed.
 | Matches published figures | Wheelbase, tyres, discs, bore, stroke |
 | Close | Length 2,159 mm (published 2,171), width 804 (782) |
 | Higher than published | Seat 825 mm (800), lowest point 184 (168), height 1,124 (1,097). Honda's own pictures show the bike standing tall, probably with nobody on it, so this sits halfway |
-| Estimated | Black mudguards and silver stripes on Rebel Red, wall thicknesses, frame tubes under the tank |
+| From the owner's own scan | The graphic on the tank: grey panel, thin dark line, two dark stripes, RS. White edge and name on the red side plate. Red thread in the seat. The letters are plain strokes drawn for this model |
+| Estimated | Black mudguards on Rebel Red, how light the grey is (the scan was made at night and judged against a white sticker beside it), wall thicknesses, frame tubes under the tank |
 | Schematic | Everything inside the engine except bore and stroke |
 | Left out on purpose | Honda's own lettering and wing. The raised name on the tank is set in this site's font by `src/models/names.js` |
 

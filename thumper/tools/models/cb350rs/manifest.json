@@ -35,7 +35,7 @@
   },
   "factory": {
     "guard": "#17181a",
-    "accent": "#c9ccd0"
+    "accent": "#4a4d50"
   },
   "lights": {
     "lamp": "mat.lamp",
@@ -110,6 +110,21 @@
       0.226
     ]
   },
+  "names": {
+    "tank": [
+      "honda",
+      0.6,
+      0.56,
+      21,
+      0
+    ],
+    "panel": [
+      0.655,
+      0.645,
+      17,
+      0
+    ]
+  },
   "tint": {
     "chain": "#75777a"
   },
@@ -125,5 +140,8 @@
       0
     ]
   },
-  "provenance": "sources.json"
+  "provenance": "sources.json",
+  "how": {
+    "accent": "matt"
+  }
 }

@@ -1,0 +1,1 @@
+var e={},t=t=>e[t]??=Math.round(performance.now());export{e as n,t};

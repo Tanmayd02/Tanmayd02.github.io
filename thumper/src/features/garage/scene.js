@@ -7,6 +7,7 @@ import { flight } from '../../core/flight.js';
 import { PARTS } from '../../data/parts.js';
 import { GLASS, INNER } from '../../data/assemblies.js';
 import { seal } from '../../models/seal.js';
+import { stage } from '../../core/stages.js';
 import * as S from '../../core/stage.js';
 import { createStudio } from './studio.js';
 import { createLooks } from './looks.js';
@@ -172,6 +173,7 @@ export function Garage() {
     later = setTimeout(() => b?.id === id && improve(id), 900); // once it has arrived, fetch the finest version
   }
 
+  let first = true;
   const api = {
     on: {},
     scene,
@@ -221,7 +223,10 @@ export function Garage() {
     /* put a bike in the studio: at once if it is there, otherwise in the dark until it is. `arrived` runs when it stands there */
     load(id, colour, arrived) {
       if (custom) api.clearCustom();
-      if (!isReady(id)) {
+      /* the very first bike always rolls in, also when it was here before the studio was */
+      const debut = first && !S.reduce;
+      first = false;
+      if (debut || !isReady(id)) {
         if (b) rig.remove(b.root);
         b = null;
         studio.colour(colour || 0xffffff, true);
@@ -488,6 +493,7 @@ export function Garage() {
         ? NaN
         : [b?.id, b?.lod, amount, rig.position.x, only, [...hidden].join(), glassOn, glassParts.size, custom ? 1 : 0, nudge].join(),
     update(dt) {
+      if (b && !swap?.out) stage('bike'); // before the next line: a bike that is put there in this frame still has to be prepared
       if (swap) rollOn(dt);
       if (pace) {
         amount += Math.sign(target - amount) * Math.min(Math.abs(target - amount), dt * pace);

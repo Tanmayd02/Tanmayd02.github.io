@@ -50,16 +50,20 @@
   - H'ness CB350, Athletic Blue: live. No picture of it could be measured, so its mudguards, seat, exhaust and tail are estimates built on the CB350RS.
   - On a laptop no bike covers its own name or figures any more. A test checks all eight.
   - CB350RS: red thread in the seat, seen on the owner's own scan of his bike. The scan itself is not in the repository, because it shows a number plate and a person.
+- **2.2.1, the owner's scan and his iPhone (live since 30 December 2026):**
+  - CB350RS: the graphic on the tank follows the scan. It is a grey panel with two dark stripes, a thin line and RS; before, it was a dark panel with silver lines. The side plate has its white edge and the name inside it.
+  - The speed test recommends the right level, see [PERFORMANCE.md](PERFORMANCE.md).
 
 ## Next
-- **Speed test on the iPhone,** with and without "Try the computer effects at Quality", and on a laptop. It decides whether phones get bloom and road blur.
+- **Speed test on the iPhone with "Try the computer effects at Quality" ticked, and on a laptop.** Without the effects the iPhone holds 60 at every level. This decides whether phones get bloom and road blur.
+- **Why the first bike takes 5.9 seconds on the iPhone.** The next report shows which step.
 - **Mirrors that show the road behind.** They are plain now. A second drawing of the street is too much for a phone, so this needs a cheap trick.
 - **Anatomy Lab.** Much of what it was planned for is now in See inside and Blueprint, so decide first what is still missing.
 
 ## To check by hand
 - [ ] The list in [PERFORMANCE.md](PERFORMANCE.md): speed test, calls, turning the phone, coming back after ten minutes. Firefox has not been tried.
 - [ ] CB350RS on a real phone: how long the first load takes on mobile data (about 2.2 MB), and how smoothly it turns.
-- [ ] CB350RS colours: the scan agrees on the seat, badge, engine covers and exhaust. It was taken at night, so the mudguard colour and the exact red are still open.
+- [ ] CB350RS colours: the scan settled the tank graphic, seat, badge, engine covers and exhaust. It was taken at night, so the mudguard colour, the exact red and how light the grey is are still open.
 - [ ] H'ness CB350: compare with a real one, or with photos from the side, front and rear.
 - [ ] Listen to the engine start in the garage.
 - [ ] Ride round your own streets and say what does not match: a missing road, a wrong one-way, a building that is not there.
