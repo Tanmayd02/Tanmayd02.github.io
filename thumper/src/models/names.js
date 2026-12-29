@@ -6,6 +6,8 @@ const FINISH = {
   chrome: [0xe3e6e9, 1, 0.16],
   brass: [0xd0a65a, 1, 0.24],
   black: [0x1b1c1e, 0.7, 0.3], // on white panels
+  red: [0xc4281e, 0.2, 0.38],
+  white: [0xe8e8e4, 0.1, 0.4],
 };
 /* where along the part (0 back, 1 front), how high (0 bottom, 1 top), letter height in millimetres, slope in degrees */
 export const PLACE = {
@@ -171,7 +173,7 @@ function stick(P, pid, side, word, [u, v, mm, slope], look) {
   inner.add(mesh);
 }
 function put(b) {
-  const p = PLACE[b.id];
+  const p = b.names || PLACE[b.id]; // a detailed model says where its own surfaces take a name
   if (!p) return;
   const [maker, ...tank] = p.tank;
   for (const [pid, word, where] of [
@@ -184,6 +186,6 @@ function put(b) {
 /* at once if the letters are here, otherwise as soon as they are */
 export function addNames(b) {
   if (words) return put(b);
-  const { id, parts } = b;
-  loadNames().then(ok => ok && !b.gone && put({ id, parts: { ...parts } }));
+  const { id, parts, names } = b;
+  loadNames().then(ok => ok && !b.gone && put({ id, names, parts: { ...parts } }));
 }

@@ -1,0 +1,230 @@
+{
+  "id": "meteor350",
+  "displayName": "Royal Enfield Meteor 350",
+  "variant": "Fireball Grey",
+  "assetVersion": 1,
+  "format": "glb",
+  "units": "metres",
+  "coordinateSystem": {
+    "up": "+Y",
+    "forward": "+Z",
+    "right": "-X"
+  },
+  "paint": {
+    "paint": [
+      "mat.paint.tank"
+    ],
+    "panel": [
+      "mat.paint.panel"
+    ],
+    "guard": [
+      "mat.paint.guard"
+    ],
+    "accent": [
+      "mat.paint.accent"
+    ],
+    "rim": [
+      "mat.paint.rim"
+    ],
+    "caliper": [
+      "mat.paint.caliper"
+    ],
+    "seat": [
+      "mat.paint.seat"
+    ]
+  },
+  "factory": {
+    "panel": "#141517",
+    "guard": "#141517",
+    "accent": "#c8261c"
+  },
+  "lights": {
+    "lamp": "mat.lamp",
+    "drl": "mat.drl",
+    "red": "mat.red",
+    "amber": "mat.amber"
+  },
+  "schematic": [
+    "piston",
+    "conrod",
+    "crankshaft",
+    "balancer",
+    "alternator",
+    "camshaft",
+    "valves",
+    "timing-chain",
+    "clutch-pack",
+    "gearbox-input",
+    "gearbox-output",
+    "shift-drum",
+    "oil-filter",
+    "front-sprocket",
+    "chain",
+    "air-filter",
+    "fuel-pump",
+    "battery",
+    "ecu",
+    "cush-drive"
+  ],
+  "mixed": [
+    "dials"
+  ],
+  "keep": [
+    "dial"
+  ],
+  "dial": {
+    "at": [
+      0.4284,
+      1.0574,
+      -0.036
+    ],
+    "tilt": 53,
+    "r": 0.049
+  },
+  "geometry": {
+    "crank": [
+      0.074,
+      0.371
+    ],
+    "pivot": [
+      -0.2,
+      0.39
+    ],
+    "clutch": [
+      -0.118,
+      0.019
+    ],
+    "sprocket": [
+      -0.101,
+      0.386
+    ],
+    "barrel": 0.1,
+    "head": 0.066,
+    "grip": [
+      0.16,
+      1.099,
+      0.356
+    ],
+    "peg": [
+      0.196,
+      0.262,
+      0.214
+    ]
+  },
+  "tint": {
+    "chain": "#75777a"
+  },
+  "explode": {
+    "saree-guard": [
+      -0.3,
+      0.16,
+      -0.62
+    ],
+    "indicators": [
+      -0.86,
+      0.36,
+      0
+    ]
+  },
+  "provenance": "sources.json",
+  "finish": "gloss",
+  "how": {
+    "panel": "gloss",
+    "guard": "gloss"
+  },
+  "names": {
+    "tank": [
+      "royal-enfield",
+      0.62,
+      0.6,
+      15,
+      0
+    ],
+    "panel": [
+      0.44,
+      0.565,
+      13,
+      0
+    ],
+    "finish": "red"
+  },
+  "files": {
+    "lod0": "model.glb",
+    "lod1": "model.lod1.glb",
+    "lod2": "model.lod2.glb"
+  },
+  "stats": {
+    "lod0": {
+      "triangles": 163647,
+      "draws": 161,
+      "bytes": 3084964,
+      "gzip": 2363201
+    },
+    "lod1": {
+      "triangles": 76943,
+      "draws": 160,
+      "bytes": 1789008,
+      "gzip": 1318025
+    },
+    "lod2": {
+      "triangles": 26262,
+      "draws": 158,
+      "bytes": 883132,
+      "gzip": 588206
+    }
+  },
+  "parts": [
+    "airbox",
+    "alternator-cover",
+    "brake-pedal",
+    "cables",
+    "chain-guard",
+    "clutch-cover",
+    "crankcase",
+    "cylinder",
+    "cylinder-head",
+    "dials",
+    "exhaust-header",
+    "footpegs",
+    "forks",
+    "frame",
+    "front-caliper",
+    "front-disc",
+    "front-mudguard",
+    "front-tyre",
+    "front-wheel",
+    "fuel-cap",
+    "fuel-tank",
+    "gear-lever",
+    "grab-rail",
+    "grips",
+    "handlebar",
+    "head-cover",
+    "headlamp",
+    "horn",
+    "indicators",
+    "levers",
+    "mirrors",
+    "pillion-seat",
+    "rear-caliper",
+    "rear-disc",
+    "rear-mudguard",
+    "rear-sprocket",
+    "rear-tyre",
+    "rear-wheel",
+    "saree-guard",
+    "seat",
+    "shocks",
+    "side-panels",
+    "side-stand",
+    "silencer",
+    "spark-plug",
+    "starter-motor",
+    "subframe",
+    "swingarm",
+    "tail-lamp",
+    "throttle-body",
+    "throttle-cover",
+    "triple-clamp"
+  ]
+}

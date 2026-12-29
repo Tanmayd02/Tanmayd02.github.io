@@ -179,7 +179,7 @@ const STYLE = {
 };
 export const PAINT = {
   cb350rs: 0x9d0a14,
-  meteor350: 0x65655f,
+  meteor350: 0x757c83,
   scrambler400x: 0x4b4d2c,
   hness: 0x163a63,
   classic350: 0x1d3a2b,
@@ -2940,7 +2940,7 @@ export function buildBike(id, { geo, skip } = {}) {
     for (const z of ['paint', 'panel', 'guard']) {
       const m = M[z];
       const own = z !== 'paint' && !o[z] && base[z] !== undefined, // this area has a factory colour of its own
-        L = F || (own ? FINISH.satin : null);
+        L = F || (own ? FINISH[base.how?.[z] || 'satin'] : null);
       m.color.set(z === 'paint' ? (o.color ?? base.color) : (o[z] ?? base[z] ?? o.color ?? base.color));
       for (const k of ['roughness', 'metalness', 'clearcoat', 'clearcoatRoughness']) m[k] = L ? L[k] : base[k];
       m.userData.flake.value = L ? L.flake : base.flake;

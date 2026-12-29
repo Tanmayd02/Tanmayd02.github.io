@@ -69,6 +69,8 @@ SURF = {  # name: colour (sRGB hex), roughness, metalness, extras
     'amber': ('amber', 0xC96A0C, 0.3, 0.0, dict(glow=0xFF8A00)),
 }
 
+BASE = dict(SURF)
+
 
 def lin(h):
     c = [((h >> s) & 255) / 255 for s in (16, 8, 0)]
@@ -101,7 +103,7 @@ def seg_dist(X, Y, a, b, px, py):
     return d
 
 
-def textures():
+def textures(tread='road'):
     rng = np.random.default_rng(350)
     T = {}
     h = blur(rng.standard_normal((256, 256)), 1.3)
@@ -131,10 +133,19 @@ def textures():
         ((0.42, 0.47), (0.80, 0.40)), ((0.92, 0.53), (1.30, 0.60)),
         ((0.55, 0.15), (0.62, 0.27)), ((0.05, 0.85), (0.12, 0.73)),
     ]
+    if tread == 'block':  # dual purpose: staggered blocks with wide gaps, bigger ones on the shoulder
+        L = []
+        for v0, v1, off, n in ((0.36, 0.48, 0.0, 2), (0.52, 0.64, 0.25, 2), (0.20, 0.33, 0.25, 2), (0.67, 0.80, 0.0, 2)):
+            for i in range(n):
+                u = off + i / n
+                L += [((u, v0), (u + 0.06, v1))]
+        for v0 in (0.345, 0.50, 0.655):
+            L += [((-0.1, v0), (0.3, v0 + 0.012)), ((0.3, v0 + 0.012), (0.55, v0 - 0.012)), ((0.55, v0 - 0.012), (1.1, v0))]
+        L += [((0.12 + i / 2, 0.13), (0.14 + i / 2, 0.20)) for i in range(2)] + [((0.12 + i / 2, 0.80), (0.14 + i / 2, 0.87)) for i in range(2)]
     d = np.full(X.shape, 1e9)
     for a, b in L:
         d = np.minimum(d, seg_dist(X, Y, a, b, pw, ph_))
-    groove = np.clip((d - 3.2) / 2.6, 0, 1)
+    groove = np.clip((d - (11 if tread == 'block' else 3.2)) / (4 if tread == 'block' else 2.6), 0, 1)
     v = Y / hh
     for e in (0.125, 0.875):  # the line where tread meets sidewall
         groove = np.minimum(groove, np.clip((np.abs(v - e) * hh - 1.2) / 2.0, 0, 1))
@@ -336,11 +347,15 @@ def build(bike, lod, a):
     sp = importlib.util.spec_from_file_location('bike', os.path.join(HERE, bike, 'build.py'))
     mod = importlib.util.module_from_spec(sp)
     sp.loader.exec_module(mod)
+    SURF.clear()
+    SURF.update(BASE)
+    SURF.update(getattr(mod, 'SURF', {}))  # what this bike has in another colour or finish
+    kit.Q *= getattr(mod, 'DETAIL', (1, 1, 1))[lod]  # to stay inside the triangle budget
     b = kit.Bike(bike)
     t0 = time.time()
     mod.make(b)
     only = set(a.only.split(',')) if a.only else None
-    imgs = {k: image(k, v, a.out) for k, v in textures().items()}
+    imgs = {k: image(k, v, a.out) for k, v in textures(getattr(mod, 'TREAD', 'road')).items()}
     mats = materials(imgs)
     obs, tris = [], {}
     for pid in b.order:

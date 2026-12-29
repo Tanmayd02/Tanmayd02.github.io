@@ -7,6 +7,7 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 import numpy as np
 from kit import *  # noqa
+from common import boss_cap, caliper, case_bolts, disc, rim, sprocket, turn_to, tyre, tyre_profile  # noqa
 
 WB = 1441
 XF, RF = WB / 2, 331
@@ -65,36 +66,6 @@ def make(b):
 
 
 # ---------------------------------------------------------------- wheels
-def tyre(R, prof, n, reps):
-    """prof: [(radius, z, v)] across; v is the place in the tread picture"""
-    k = seg(n, 24)
-    a = np.linspace(0, TAU, k + 1)
-    P = np.array(prof, float)
-    half = P[:, 1]
-    G = np.stack([np.stack([np.cos(t) * P[:, 0], np.sin(t) * P[:, 0], half], 1) for t in a])
-    m = grid(G)
-    m.uv = np.stack([np.stack([np.full(len(P), t / TAU * reps), P[:, 2]], 1) for t in a]).reshape(-1, 2)
-    return m
-
-
-def tyre_profile(crown, n):
-    """half section [(r, z)] from crown to bead -> full, smoothly resampled, with v by distance"""
-    half = spline(crown, seg(n, 7))
-    full = np.vstack([half[::-1] * [1, -1], half[1:]])
-    d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(full, axis=0), axis=1))])
-    return np.column_stack([full, d / d[-1]])
-
-
-def rim(R, w, face, web):
-    """closed section. R: lip radius, w: half width at the lip, face: radius where the spokes land, web: half width there"""
-    h = [
-        (R, w - 1), (R - 1, w), (R - 4, w + 0.6), (R - 7, w - 1), (R - 9, w - 5), (R - 15, w - 8), (R - 19, w - 9), (R - 21, w - 13),
-        (face + 7, web + 5), (face + 2, web), (face, web - 4), (face - 1, 0),
-    ]
-    o = [(R - 14, 0), (R - 14, w - 20), (R - 6, w - 9), (R - 2, w - 4)]
-    side = h[:-1]
-    prof = [*side, h[-1], *[(r, -z) for r, z in side[::-1]], *[(r, -z) for r, z in o[::-1]], *o[1:]]
-    return lathe(prof, 'z', 84, closed=True)
 
 
 def spokes(c, hub, y, end, wide, deep, start):
@@ -109,42 +80,6 @@ def spokes(c, hub, y, end, wide, deep, start):
             q = spline([P(y * 0.86, 0), P(y * 1.12, s * step * 0.2), P((y + end) * 0.52, s * step * 0.42), P(end - 14, s * step * 0.497), P(end + 4, s * step * 0.505)], seg(12, 5))
             out.append(bar(q, [wide * 0.72, wide * 0.56, wide * 0.5, wide * 0.5, wide * 0.56, wide * 1.3], [deep * 0.84, deep * 0.72, deep * 0.62, deep * 0.6, deep * 0.62, deep * 0.8], 2.6))
     return join(out)
-
-
-def disc(c, z, R, r, holes, t=4.5):
-    H = []
-    if LOD < 2:
-        n = holes if LOD == 0 else holes // 2
-        for i in range(n):
-            a = TAU * i / n
-            for q, d in ((0.24, 0), (0.5, 0.33), (0.76, 0.66)):
-                b = a + TAU / n * d
-                H.append(circle(3.6, 7, (math.cos(b) * (r + (R - r) * q), math.sin(b) * (r + (R - r) * q))))
-        H = H if LOD == 0 else H[::2]
-    return plate(circle(R, 84), t, 0.4, [circle(r, 60), *H], res=1).move(c[0], c[1], z)
-
-
-def caliper(c, z, side, ang, R, body=(58, 92, 34)):
-    """two-piston sliding caliper astride the disc, at angle `ang` round the wheel"""
-    w, h, d = body
-    L = []
-    outer = dome(rounded([(-w / 2, -h / 2), (w / 2 - 8, -h / 2), (w / 2, -h / 2 + 14), (w / 2, h / 2 - 14), (w / 2 - 8, h / 2), (-w / 2, h / 2)], 9), [(0, 0), (0, d * 0.5), (3, d * 0.74), (9, d * 0.86)])
-    L.append((outer.move(0, 0, 8), 'caliper'))
-    L.append((box(w * 0.6, h * 0.86, 22, (w * 0.18, 0, 0), 4), 'caliper'))
-    L.append((box(w * 0.86, h * 0.8, 15, (-2, 0, -14), 4), 'caliper'))
-    for s in (-1, 1):
-        L.append((cyl(14, 5, 'z', (-4, s * h * 0.23, 8 + d * 0.88), 24), 'caliper'))
-        L.append((cyl(9, 3, 'z', (-4, s * h * 0.23, 8 + d * 0.98), 18), 'dark'))
-        L.append((allen((w * 0.36, s * h * 0.36, 8 + d * 0.72), 'z', 5.5, 5), 'steel'))
-    L.append((cyl(3.4, 16, 'z', (w * 0.34, h * 0.05, 8 + d * 0.9), 8), 'steel'))
-    out = []
-    for m, k in L:
-        if side < 0:
-            m = m.scale(1, 1, -1)
-        a = math.radians(ang)
-        m = m.rot('z', ang).move(c[0] + math.cos(a) * (R - 14), c[1] + math.sin(a) * (R - 14), z)
-        out.append((m, k))
-    return out
 
 
 def front_wheel(b):
@@ -196,23 +131,6 @@ def rear_wheel(b):
     s = b.part('rear-sprocket', C)
     s(sprocket(38, 15.875, 7).move(XR, RR, -99), 'steel')
     s(ring_copies(join([cyl(9, 14, 'z', (XR + 58, RR, -94), 14), bolt((XR + 58, RR, -104), 'z', 7, 6, -1)]), 5, C, start=36), 'alu')
-
-
-def sprocket(teeth, pitch, t):
-    R = pitch / (2 * math.sin(PI / teeth))
-    o = []
-    for i in range(teeth):
-        a = TAU * i / teeth
-        for da, r in ((-0.33, R - 4.2), (-0.14, R + 3.6), (0.14, R + 3.6), (0.33, R - 4.2)):
-            q = a + da * TAU / teeth
-            o.append((math.cos(q) * r, math.sin(q) * r))
-    H = [circle(44, 40)]
-    for i in range(5):
-        a0 = TAU * i / 5 + 0.2
-        arc = [(math.cos(a0 + k) * (R - 18), math.sin(a0 + k) * (R - 18)) for k in np.linspace(0, 0.86, seg(8, 4))]
-        arc += [(math.cos(a0 + k) * 62, math.sin(a0 + k) * 62) for k in np.linspace(0.86, 0, seg(8, 4))]
-        H.append(rounded(arc, 4, 2))
-    return plate(o, t, 0.8, H, res=1)
 
 
 # ---------------------------------------------------------------- front end
@@ -791,18 +709,6 @@ def engine(b):
     s(rod((-24, 540, 30), (-70, 566, 40), 4, n=8), 'rubber')
 
 
-def case_bolts(pts, z, s, r=5.5):
-    return join([bolt((x, y, s * z), 'z', r, 5, s) for x, y in pts])
-
-
-def boss_cap(c, z, s, R, r):
-    """black collar and the polished round plate inside it"""
-    collar = lathe([(R - 2, 0), (R + 7, 2), (R + 7, 14), (R + 4, 20), (R - 1, 22), (R - 6, 21), (r + 1, 18), (r, 14)], 'z', 72)
-    cap = lathe([(r + 0.5, 12), (r + 0.5, 21), (r - 1.5, 25), (r - 7, 26.5), (r * 0.5, 28), (0, 28.6)], 'z', 72)
-    f = (lambda m: m if s > 0 else m.scale(1, 1, -1))
-    return f(clean(collar)).move(c[0], c[1], s * z), f(clean(cap)).move(c[0], c[1], s * z)
-
-
 def clutch_side(b):
     k = b.part('clutch-cover')
     P = phs([(-136, 352), (-128, 410), (-98, 456), (-50, 480), (0, 480), (52, 462), (104, 425), (160, 402), (204, 366), (221, 326), (206, 290), (168, 268), (80, 256), (-20, 252), (-86, 262), (-124, 302)], 140)
@@ -1011,15 +917,6 @@ def exhaust(b):
     g(solidify(G, 3, False), 'sump')
     for s0 in (1, -1):
         g(join([allen((262, 306, s0 * 54), 'x', 7, 5), allen((112, 198, s0 * 60), 'y', 7, 5, -1)]), 'steel')
-
-
-def turn_to(m, d, a):
-    """a lathe drawn along +z, turned to point along d from a"""
-    from mathutils import Vector as V_
-    q = V_((0, 0, 1)).rotation_difference(V_(tuple(d)))
-    R = np.array(q.to_matrix())
-    m.v = m.v @ R.T + np.asarray(a, float)
-    return m
 
 
 def controls(b):

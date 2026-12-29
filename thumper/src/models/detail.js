@@ -8,6 +8,7 @@ import { buildBike } from './procedural/models.js';
 import { addNames } from './names.js';
 import { grain } from './procedural/grain.js';
 import { checkContents, checkManifest } from './manifest.js';
+import { FINISH } from './procedural/paint.js';
 
 const MANIFESTS = import.meta.glob('../assets/models/*/manifest.json', { eager: true, import: 'default' });
 /* The files travel as script chunks, not as separate downloads, because Claude's viewer lets a page fetch nothing. */
@@ -137,9 +138,12 @@ export function dress(id, gltf, manifest, lod = 0) {
     }
   if (manifest.dial) b.dialAt.set(...manifest.dial.at);
   for (const [pid, c] of Object.entries(manifest.tint || {})) b.parts[pid].traverse(o => o.isMesh && o.material.color.set(c));
+  b.names = manifest.names;
   addNames(b);
   b.zones = b.zoneOrder.filter(z => manifest.paint[z]);
   Object.assign(b.base, Object.fromEntries(Object.entries(manifest.factory || {}).map(([k, v]) => [k, new T.Color(v).getHex()])));
+  b.base.how = manifest.how || {}; // the finish of areas with a colour of their own
+  if (manifest.finish) Object.assign(b.base, FINISH[manifest.finish]); // how the maker finishes the tank
   b.setPaint();
   /* The painted-in shadow belongs to a whole bike. It fades as the parts move away from each other. */
   const shaded = [...new Set(mine.values())].filter(m => m.aoMap);

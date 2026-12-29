@@ -118,12 +118,13 @@ test('switching back and forth gives the graphics memory back', async ({ page })
   clean(errors);
 });
 
-test('other bikes ask for no detailed files', async ({ page }) => {
-  const asked = [];
-  page.on('request', q => MODEL.test(q.url()) && asked.push(q.url()));
+test('only the bike on show is downloaded', async ({ page, isMobile }) => {
+  const asked = new Set();
+  page.on('request', q => MODEL.test(q.url()) && asked.add(q.url()));
   const errors = await open(page, { storage: { 'thumper-bike': '"meteor350"' } });
-  expect((await info(page)).id).toBe('meteor350');
+  expect(await info(page)).toMatchObject({ id: 'meteor350', detailed: true });
+  if (!isMobile) await finest(page);
   await step(page, 60);
-  expect(asked).toEqual([]);
+  expect(asked.size, 'the middle level, and on a computer the finest').toBeLessThanOrEqual(isMobile ? 1 : 2);
   clean(errors);
 });
