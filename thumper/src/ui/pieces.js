@@ -7,6 +7,7 @@ import { press } from '../features/wallpapers/press.js';
 import * as S from '../core/stage.js';
 import { icon } from './icons.js';
 import { $$ } from './dom.js';
+import { thumb } from './thumbs.js';
 
 export const chips = (sel, ids = GARAGE, attr = 'bike') =>
   `<div class="chips">${ids.map(i => `<button class="chip" data-${attr}="${i}" aria-pressed="${i === sel}" style="--m:${BIKES[i].mark}">${BIKES[i].name}</button>`).join('')}</div>`;
@@ -18,8 +19,11 @@ export const shot = (id, parts, w, h, dir) => {
   return c ? c.toDataURL('image/webp', 0.9) : '';
 };
 const sides = {};
-/* a cut-out side view, kept because it takes a moment to draw */
-export const side = (id, w, h) => {
+/* A cut-out side view. The stored one will do, unless you painted the bike or need it larger; a drawn one is kept, because
+   it takes a moment */
+export const stored = (id, w) => (!paints[id] && w <= 264 ? thumb(id) : '');
+export const side = (id, w, h, fresh = false) => {
+  if (!fresh && stored(id, w)) return stored(id, w);
   const k = id + w + JSON.stringify(paints[id] || 0) + (bike(id).lod ?? '');
   if (sides[k]) return sides[k];
   const c = press(id, 'cut', w * 2, h * 2, { name: false });
@@ -27,8 +31,13 @@ export const side = (id, w, h) => {
 };
 /* pictures one at a time, so the page never freezes while eight bikes are drawn */
 export const fillSides = async (root, w, h) => {
-  if (!S.init()) return;
-  for (const id of [...new Set($$('[data-side]', root).map(m => m.dataset.side))]) {
+  const own = [];
+  for (const m of $$('[data-side]', root)) {
+    m.src = thumb(m.dataset.side);
+    if (!stored(m.dataset.side, w)) own.push(m);
+  }
+  if (!own.length || !S.init()) return;
+  for (const id of [...new Set(own.map(m => m.dataset.side))]) {
     await Promise.all([ready(id, 2), new Promise(q => setTimeout(q, 16))]); // small pictures need only the lightest model
     if (!root.isConnected) return;
     const u = side(id, w, h);

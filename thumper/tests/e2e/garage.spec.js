@@ -339,3 +339,55 @@ test('a bike can be saved as .glb and loaded back; a wrong file is refused polit
   expect(await page.evaluate(() => __t.G.hasCustom)).toBe(false);
   clean(errors);
 });
+
+test('on a small phone the bike is clear of its name and every button is on the screen', async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await page.setViewportSize({ width: 393, height: 688 }); // an iPhone 15 with the browser's own bars
+  const errors = await open(page);
+  const look = () =>
+    page.evaluate(() => {
+      const box = q => document.querySelector(q).getBoundingClientRect(),
+        name = box('#gname'),
+        view = box('.stage canvas'),
+        cam = __t.G.camera;
+      let top = 1e9,
+        low = 0;
+      const see = p => view.top + ((1 - p.project(cam).y) / 2) * view.height,
+        V = cam.position.constructor,
+        g = __t.G.bike.geo;
+      for (const m of ['handlebar', 'mirrors'].map(k => __t.G.bike.parts[k]).filter(Boolean))
+        m.traverseVisible(o => {
+          if (!o.isMesh) return;
+          o.updateWorldMatrix(true, false);
+          const at = o.geometry.attributes.position;
+          for (let i = 0; i < at.count; i += 3) top = Math.min(top, see(new V().fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld)));
+        });
+      for (let a = 0; a < 6.3; a += 0.1)
+        for (const z of [-0.05, 0.05])
+          for (const [x, r] of [
+            [-g.wb / 2, g.Rr],
+            [g.wb / 2, g.Rf],
+          ])
+            low = Math.max(low, see(new V(x + Math.cos(a) * r, r + Math.sin(a) * r, z)));
+      return { gap: top - name.bottom, room: view.bottom - low };
+    });
+  const r = await look();
+  expect(r.gap, 'the bike is under its name').toBeGreaterThan(0);
+  expect(r.gap).toBeLessThan(300);
+  expect(r.room, 'the tyre is cut off').toBeGreaterThan(0);
+  for (const id of ['t-more', 't-back']) await expect(page.locator('#' + id)).toBeAttached();
+  const off = q =>
+    page.evaluate(
+      q =>
+        [...document.querySelectorAll(q)]
+          .filter(e => e.offsetParent || getComputedStyle(e).position === 'fixed')
+          .map(e => [e.id || e.dataset.look, e.getBoundingClientRect()])
+          .filter(([, b]) => b.width && (b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight))
+          .map(([n]) => n),
+      q,
+    );
+  expect(await off(['play', 'xray', 'run', 'dims', 'more', 'full'].map(i => '#t-' + i).join())).toEqual([]);
+  await press(page, '#t-more');
+  expect(await off('#more, #more button')).toEqual([]);
+  clean(errors);
+});

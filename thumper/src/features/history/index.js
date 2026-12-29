@@ -1,7 +1,7 @@
 import * as S from '../../core/stage.js';
 import * as A from '../../audio/engine.js';
 import { HISTORY, REITWAGEN } from '../../data/index.js';
-import { $, main, press1 } from '../../ui/dom.js';
+import { $, $$, main, press1 } from '../../ui/dom.js';
 import { shot, side } from '../../ui/pieces.js';
 import { expose } from '../../app/debug.js';
 import { First } from './scene.js';
@@ -37,11 +37,17 @@ export default {
     };
     main.innerHTML = `<div class="firstwrap"><section class="stage first" id="fv"></section><section class="fcopy"><h1>The first motorcycle</h1><div><p class="soft num" id="fs"></p><h2 id="fh" style="margin-top:4px"></h2></div><p id="fp" class="soft"></p><div class="row" style="margin-top:8px"><button class="btn" id="fn">Next step</button><button class="btn ghost" id="fb">Back</button></div></section></div><section class="band"><div class="wrap"><h2>What changed after 1885</h2><div class="seg" id="hf">${K.map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === f}">${t}</button>`).join('')}</div><ul class="tl" id="tl" style="margin-top:16px"></ul><p class="src">Pictures show parts from the bikes in the garage, not the originals. Engine and first-ride details: <a href="https://en.wikipedia.org/wiki/Daimler_Reitwagen" target="_blank" rel="noopener">Wikipedia, Daimler Reitwagen</a> and <a href="https://www.guinnessworldrecords.com/world-records/first-motorcycle" target="_blank" rel="noopener">Guinness World Records</a>. Steam-powered two-wheelers came earlier, from the 1860s, so some people date the first motorcycle to them.</p></div></section>`;
     const im = {};
-    if (S.init())
+    /* pictures of single parts are drawn one at a time once the page is up, each in its own moment */
+    const draw = async () => {
+      await S.ready();
       for (const y in PIC) {
         const [b, p, d] = PIC[y];
+        await S.painted();
+        if (!scope.open || !S.init()) return;
         im[y] = p ? shot(b, p, 240, 180, d) : side(b, 240, 133);
+        for (const e of $$(`[data-pic="${y}"]`)) e.src = im[y];
       }
+    };
     FI = FI || First();
     const upd = () => {
       FI.set(n);
@@ -85,10 +91,11 @@ export default {
       )
         .map(
           ([y, t, d]) =>
-            `<li><b>${y}</b><div><h3>${t}</h3><p>${d}</p></div>${im[y] ? `<img src="${im[y]}" alt="${PIC[y][3]}" width="240">` : ''}</li>`,
+            `<li><b>${y}</b><div><h3>${t}</h3><p>${d}</p></div>${PIC[y] ? `<img data-pic="${y}" ${im[y] ? `src="${im[y]}"` : ''} alt="${PIC[y][3]}" width="240" height="${PIC[y][1] ? 180 : 133}">` : ''}</li>`,
         )
         .join(''));
     tl();
+    draw();
     $('#hf').onclick = e => {
       const b = e.target.closest('[data-k]');
       if (!b) return;

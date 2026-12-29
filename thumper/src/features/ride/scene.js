@@ -13,7 +13,7 @@ import * as A from '../../audio/engine.js';
 import { PATHS, TO } from '../../data/gurgaon.js';
 import { layRoad, widthAt, zoneAt } from './roads.js';
 import { createCity, DIVIDED, farSide } from './city.js';
-import { GRIP, TRACTION, WET, createHandling, follow, locate } from './handling.js';
+import { GRIP, TRACTION, WET, createHandling, clearLine, follow, locate, pace } from './handling.js';
 import { HURT, block, circle, strike } from './solids.js';
 import { createHerd, looks, night, now, plant, settled, sky as skyPic, wet as wetness } from './looks.js';
 import { ribbon } from './ribbon.js';
@@ -1382,6 +1382,31 @@ export function Ride(hud) {
     for (let i = Math.floor((s - far) / 100); i <= Math.floor((s + far) / 100); i++) out.push(...(chunks.get(i)?.userData.solids || []));
     return out;
   };
+  /* The easy setting looks up the road for you: how fast the next bend and the traffic allow, and what stands in your line */
+  function watch(v) {
+    const near = [],
+      lead = [],
+      see = 14 + v * 1.7;
+    for (const o of solidsNear(st.s + see / 2, see / 2 + 4)) {
+      o.on ??= locate(at, o.x, o.z, st.s);
+      const x = o.on.s - st.s;
+      if (x < -4 || x > see) continue;
+      const a = o.r === undefined ? Math.atan2(o.s, o.c) - o.on.p.h : 0,
+        half = o.r ?? o.hx * Math.abs(Math.sin(a)) + o.hz * Math.abs(Math.cos(a));
+      if (Math.abs(o.on.d) - half < wide(o.on.s) / 2) near.push({ d: o.on.d, r: half + 1 });
+    }
+    for (const c of cars) {
+      if (!c.g.visible) continue;
+      const x = c.s - st.s,
+        { half, wide: w } = c.g.userData,
+        gap = x - half - 1,
+        meet = gap / Math.max(1, v - c.now * c.dir); // seconds until you are beside it
+      if (x > 0 && c.dir > 0 && Math.abs(c.o - st.d) < w + 0.6) lead.push({ gap, v: c.now });
+      /* you meet oncoming traffic on your own side of the road, whatever you were doing */
+      else if (Math.abs(x) < half + 3 || (x > 0 && meet < 5)) near.push({ d: c.o, r: w + 1, side: c.dir < 0 ? -1 : 0 });
+    }
+    return { near, most: pace(at, st.s, v, { mu: (R === ROUTES.trail ? GRIP.trail : GRIP.road) * (wet ? WET : 1), lead }) };
+  }
   const carBlock = c => {
     const q = c.g.userData,
       h = -c.g.rotation.y;
@@ -1495,7 +1520,7 @@ export function Ride(hud) {
     for (const k of [...chunks.keys()]) if (k < n - 1 || k > n + far + 1) drop(k);
     if (made && cold) {
       cold = false;
-      S.warm();
+      S.prepare();
     }
     /* trees this far off can still throw shade here; a low sun reaches further */
     const reach = st.s + (TM.el < 0.3 ? 135 : 60),
@@ -1691,6 +1716,16 @@ export function Ride(hud) {
       return go;
     },
     relit: around,
+    /* builds the road ahead, a stretch at a time, and waits a moment for its pictures, or the trees would stand bare */
+    async lay(pause, left) {
+      cold = false;
+      for (let n = -1; n !== chunks.size && !left();) {
+        n = chunks.size;
+        surroundings(0, 0);
+        await pause();
+      }
+      await Promise.race([settled(), new Promise(r => setTimeout(r, 4000))]);
+    },
     enter() {
       S.twoLayers(scene, camera);
       mount();
@@ -1752,9 +1787,14 @@ export function Ride(hud) {
       const kT = keys.arrowup || keys.w ? 1 : 0,
         kB = keys.arrowdown || keys.s || keys[' '] ? 1 : 0,
         kS = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
-      const T_ = on && !st.done ? Math.max(kT, inp.thr) : 0,
-        B_ = st.done ? 0.8 : on ? Math.max(kB, inp.brk) : 0,
-        S_ = clamp(kS + inp.str, -1, 1);
+      let T_ = on && !st.done ? Math.max(kT, inp.thr) : 0,
+        B_ = st.done ? 0.8 : on ? Math.max(kB, inp.brk) : 0;
+      const ahead = easy && on && !st.done ? watch(M.v) : null;
+      if (ahead) {
+        T_ = Math.min(T_, clamp((ahead.most - M.v) * 0.4, 0, 1));
+        B_ = Math.max(B_, clamp((M.v - ahead.most) * 0.45 - 0.05, 0, 0.85));
+      }
+      const S_ = clamp(kS + inp.str, -1, 1);
       st.thr += (T_ - st.thr) * Math.min(1, dt * 5);
       st.brk += (B_ - st.brk) * Math.min(1, dt * 7);
       /* a key is all or nothing, so holding it leans you further bit by bit; a finger on the pad is followed at once */
@@ -1783,9 +1823,10 @@ export function Ride(hud) {
       /* you steer. Only the easy setting knows where the road goes */
       const bend = Math.sign(st.str) * Math.pow(Math.abs(st.str), 1.35);
       if (easy) {
-        const lim = W_ / 2 - 0.5;
+        const lim = W_ / 2 - 0.9;
         st.line = clamp(st.line + st.str * Math.min(4.6, v * 0.3) * dt, -lim, lim);
-        hd.step(dt, { v, mu, guide: follow(at(st.s + 1 + v * 0.22), st.line, st.d, hd.psi, v) });
+        const line = ahead ? clearLine(st.line, st.d, lim, ahead.near) : st.line;
+        hd.step(dt, { v, mu, guide: follow(at(st.s + 1 + v * 0.22), line, st.d, hd.psi, v) });
       } else {
         hd.step(dt, { v, mu, steer: bend + st.bent * 0.12, acc: M.acc });
         /* no traction control: full throttle while leaned over on a loose road and the back steps out */
@@ -1982,7 +2023,8 @@ export function Ride(hud) {
         camera.rotateX(-st.lean * 0.45 * 1);
         camera.rotateY(-Math.PI / 2 - st.head);
         camera.rotateX(
-          (camera.aspect < 0.8 ? -0.34 : -0.4) - clamp(st.f[0] - st.f[1], -0.1, 0.1) * 0.35 - (camera.aspect < 0.8 ? 0.06 : 0),
+          /* upright phone: look up the road, clear of the buttons above and the pads below */
+          (camera.aspect < 0.8 ? -0.25 : -0.4) - clamp(st.f[0] - st.f[1], -0.1, 0.1) * 0.35,
         );
         camera.rotateZ(st.lean * -0.0);
       } else {

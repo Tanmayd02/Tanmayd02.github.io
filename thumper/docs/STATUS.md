@@ -24,9 +24,17 @@
   - Lamps glow, the whole street is lit at night, haze takes the colour of the sun, and every time of day has its own colours.
   - Contact shade, drains, ramps, power boxes, water tanks. No more flickering walls.
   - On computers: bloom, a road that blurs with speed, and a wet road that mirrors the street.
+- **2.0.1, what an iPhone recording showed (29 December 2026, in review):** the first time the site was seen on a real iPhone. Figures and causes in [PERFORMANCE.md](PERFORMANCE.md)
+  - Two fingers or two quick taps no longer zoom the page while you handle a bike.
+  - Tapping Ride answers at once. The choices come first and Start waits for the road.
+  - After switching tabs, the page appears before the 3D starts again.
+  - Easy also slows for bends and for whoever is ahead, and goes round what stands in the way.
+  - On phones the bike is clear of its name, every button is on the screen, the menu is a sheet at the bottom, and the rider looks up the road.
+  - Pages that only show bikes use stored pictures. Nothing is drawn unless you painted a bike.
 
 ## Next
-- **Speed test on a real iPhone and a laptop.** It decides whether phones get bloom and road blur.
+- **Speed test on the iPhone,** with and without "Try the computer effects at Quality", and on a laptop. It decides whether phones get bloom and road blur.
+- **Mirrors that show the road behind.** They are plain now. A second drawing of the street is too much for a phone, so this needs a cheap trick.
 - **Meteor 350, then Scrambler 400 X,** through the same pipeline ([MODELS.md](MODELS.md)), once the CB350RS is accepted. The other five after that.
 - **Anatomy Lab.** Much of what it was planned for is now in See inside and Blueprint, so decide first what is still missing.
 
@@ -37,6 +45,7 @@
 - [ ] Listen to the engine start in the garage.
 - [ ] Ride the Gurgaon routes and say what does not match. The roads are real; which side a stall is on, the shops and the houses are not.
 - [ ] Ride on a real phone: is the steering pad quick enough, and does it stay smooth in the market?
+- [ ] On the iPhone again: tap Ride, switch tabs and come back, pinch the bike, open the "..." menu.
 - [ ] Listen to the crash and the scraping.
 - [ ] Triumph chain side. The model has it on the left, like the others. No source confirmed it.
 - [ ] Triumph gearbox teeth come from the owner's handbook of the 398 cc bike. Check them against a 2026 handbook.
@@ -45,7 +54,8 @@
 - The garage has no link to the Anatomy Lab yet, because that page does not exist.
 - Side panels and mudguards share the tank's finish. Only their colour can differ.
 - A `.glb` you load yourself can be pulled apart, but not painted, hidden part by part or turned to glass.
-- Real frame rate has not been measured. Test machines here have no graphics card. The speed test on the Graphics page measures it on yours.
+- Real frame rate is known only from one iPhone recording: 43 to 55 in the ride, about 50 in the garage, 30 while bikes change. No laptop yet. Test machines here have no graphics card.
+- Easy is not a guarantee. Hold the throttle open and push the bars hard one way, and you can still hit something.
 - Only the CB350RS is a detailed model. The other seven are drawn from dimensions and photos. None is scanned.
 - The detailed CB350RS stands about 25 mm taller at the seat than published. See [MODELS.md](MODELS.md).
 - Seventy-three parts can be chosen on the CB350RS. The milestone's goal was 80 to 140: bolts, brackets and hoses are modelled but belong to the part they hold.

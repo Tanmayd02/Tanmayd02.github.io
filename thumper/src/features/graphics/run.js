@@ -70,7 +70,7 @@ export async function run(router) {
 
       step(3);
       location.hash = 'ride';
-      await until(() => router.current === 'ride' && debug.RD?.m);
+      await until(() => router.current === 'ride' && $('#go') && !$('#go').disabled); // the road is built after the page opens
       const R = debug.RD,
         go = async (when, at) => {
           R.stop();
@@ -80,6 +80,7 @@ export async function run(router) {
           $('#hud').hidden = false;
           document.body.classList.add('riding');
           R.place(at);
+          await S.ready();
           R.start(true);
           R.inp.thr = 0.45;
           return time(when === 'noon' ? 6 : 5, 1600);

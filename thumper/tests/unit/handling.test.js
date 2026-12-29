@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from 'three';
-import { G, GRIP, LEAN, WET, createHandling, follow, locate } from '../../src/features/ride/handling.js';
+import { G, GRIP, LEAN, WET, clearLine, createHandling, follow, locate, pace } from '../../src/features/ride/handling.js';
 import { HURT, block, circle, strike, touch } from '../../src/features/ride/solids.js';
 import { limp, stiff } from '../../src/features/ride/tumble.js';
 
@@ -164,5 +164,51 @@ describe('falling', () => {
     for (const k in r.now) expect(r.now[k].y, k).toBeLessThan(0.75);
     expect(r.now.hip.x).toBeGreaterThan(6);
     expect(r.now.hip.x).toBeLessThan(40);
+  });
+});
+
+describe('the easy setting', () => {
+  /* a straight, then a bend of 20 m from 100 to 130 */
+  const at = s => ({ k: s > 100 && s < 130 ? 1 / 20 : 0 });
+  it('leaves you alone on a straight', () => {
+    expect(pace(() => ({ k: 0 }), 0, 20)).toBeGreaterThan(100);
+    expect(pace(at, 0, 15)).toBeGreaterThan(20);
+  });
+  it('is slow enough for a bend before the bend begins, and slower in the rain', () => {
+    const round = mu => {
+      let s = 0,
+        v = 25,
+        worst = 0;
+      for (; s < 130; s += v / 60) {
+        const most = pace(at, s, v, { mu });
+        v = v > most ? Math.max(most, v - 6 / 60) : v; // the brakes it uses are gentle
+        if (s > 102) worst = Math.max(worst, (v * v) / 20 / G);
+      }
+      return worst;
+    };
+    expect(round(1)).toBeLessThan(0.4);
+    expect(round(WET)).toBeLessThan(0.26);
+  });
+  it('stops behind something that has stopped', () => {
+    const flat = () => ({ k: 0 });
+    let gap = 80,
+      v = 22;
+    for (let i = 0; i < 60 * 30; i++) {
+      v = Math.max(0, Math.min(v, Math.max(pace(flat, 0, v, { lead: [{ gap, v: 0 }] }), v - 6 / 60)));
+      gap -= v / 60;
+    }
+    expect(gap).toBeGreaterThan(2);
+    expect(v).toBeLessThan(0.2);
+  });
+  it('goes round what stands in the line, on your side, and never off the road', () => {
+    expect(clearLine(-1.5, -1.5, 3, [])).toBe(-1.5);
+    expect(clearLine(-1.5, -1.5, 3, [{ d: 2.5, r: 1.5 }])).toBe(-1.5);
+    expect(clearLine(-1.5, -1.5, 3, [{ d: -3, r: 2 }])).toBeCloseTo(-1);
+    expect(clearLine(-1.5, -1.9, 3, [{ d: -1.6, r: 1.8 }])).toBeCloseTo(0.2); // no road left on that side
+    expect(clearLine(-1.5, 1, 3, [{ d: 0, r: 2, side: -1 }])).toBe(-2); // whoever comes the other way
+    for (let i = 0; i < 200; i++) {
+      const near = [0, 1, 2].map(j => ({ d: Math.sin(i * 7 + j * 3) * 4, r: 1 + (((i + j) * 13) % 20) / 10 }));
+      expect(Math.abs(clearLine(-1.5, Math.sin(i) * 3, 2.6, near))).toBeLessThanOrEqual(2.6);
+    }
   });
 });

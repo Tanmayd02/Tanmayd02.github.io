@@ -132,7 +132,7 @@ describe('asset manager', () => {
 });
 
 describe('router', () => {
-  const make = () => {
+  const make = more => {
     const log = [],
       win = new EventTarget();
     win.location = { hash: '' };
@@ -165,6 +165,7 @@ describe('router', () => {
       outlet: {},
       failed,
       win,
+      ...more?.(log),
     });
     const go = h => {
       win.location.hash = h;
@@ -173,6 +174,24 @@ describe('router', () => {
     };
     return { log, r, go, failed };
   };
+  it('answers a tap at once and lets the page show it before the work starts', async () => {
+    let go2;
+    const { r, go, log } = make(log => ({
+      asked: id => log.push('?' + id),
+      pause: () => new Promise(q => (go2 = q)),
+    }));
+    r.start();
+    await go('#a');
+    const early = go2;
+    await go('#b');
+    expect(log).toEqual(['?home', '?a', '?b']);
+    early();
+    await new Promise(q => setTimeout(q, 5));
+    expect(log).toEqual(['?home', '?a', '?b']); // no longer wanted
+    go2();
+    await new Promise(q => setTimeout(q, 5));
+    expect(log).toEqual(['?home', '?a', '?b', '+b']);
+  });
   it('opens home for an empty or unknown address', async () => {
     const { r, go } = make();
     await r.start();

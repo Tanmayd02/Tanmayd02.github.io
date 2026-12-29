@@ -30,7 +30,7 @@
     calc(env(safe-area-inset-left, 0px) + 8px),
     calc(env(safe-area-inset-right, 0px) + 8px)
   );
-  --low: env(safe-area-inset-bottom, 0px);
+  --foot: env(safe-area-inset-bottom, 0px);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 * {
@@ -41,6 +41,7 @@
   display: none !important;
 }
 html {
+  touch-action: manipulation; /* two quick taps are two taps, not a zoom */
   scroll-padding-top: 72px;
   background: var(--bg);
 }
@@ -416,7 +417,10 @@ input[type='range']::-moz-range-thumb {
   flex: none;
   font-weight: 500;
 }
+/* Two fingers on a 3D view zoom the bike. If one of them lands on a number or a button, the page must not zoom instead: it
+   then stays shifted, with its edges cut off. Text outside the views can still be zoomed. */
 .stage {
+  touch-action: pan-x pan-y;
   position: relative;
   overflow: hidden;
   background: var(--bg);
@@ -2267,19 +2271,46 @@ details ul {
   }
   .garage .view {
     position: relative;
-    height: min(58svh, 620px);
+    height: min(52svh, 620px);
   }
   .garage .view::after {
     display: none;
   }
   .title {
-    top: 20px;
+    top: 12px;
+    transform-origin: 0 0;
   }
   .title h1 {
-    font-size: clamp(44px, 12vw, 72px);
+    margin-top: 0;
+    font-size: clamp(40px, 11vw, 72px);
+    transform-origin: 0 0;
   }
   .gmeta {
-    margin-top: 12px;
+    margin-top: 8px;
+  }
+  .title :is(h1, dl) {
+    transition:
+      transform 0.25s var(--ease),
+      opacity 0.2s;
+  }
+  .garage.busy .title h1 {
+    transform: scale(0.5);
+  }
+  .garage.busy .title .gmeta {
+    opacity: 0;
+  }
+  /* the list of views is taller than the picture it used to open over */
+  .pop > div {
+    position: fixed;
+    inset: auto var(--gut) calc(12px + var(--foot));
+    width: auto;
+    max-height: calc(100svh - 80px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 30;
+  }
+  .pop > div button {
+    min-height: 44px;
   }
   .gmeta > div {
     padding: 0 12px;
@@ -2342,7 +2373,7 @@ details ul {
   .dock #t-back {
     position: absolute;
     right: var(--gut);
-    top: calc(min(58svh, 620px) - 56px);
+    top: 12px; /* beside the name, which has stepped back by then */
     flex-direction: row;
     min-height: 44px;
     padding: 8px 14px;
@@ -3105,7 +3136,7 @@ details ul {
     margin-top: env(safe-area-inset-top, 0px);
   }
   .pad {
-    bottom: calc(20px + var(--low));
+    bottom: calc(20px + var(--foot));
   }
 }
 /* a phone on its side: speed on the left, buttons on the right, nothing in the middle of the road */
@@ -3152,7 +3183,7 @@ details ul {
     font-size: 14px;
   }
   .pad {
-    bottom: calc(12px + var(--low));
+    bottom: calc(12px + var(--foot));
   }
   .pad .go {
     min-height: 112px;
@@ -3168,7 +3199,7 @@ details ul {
     height: 48px;
   }
   .fallen {
-    bottom: calc(16px + var(--low));
+    bottom: calc(16px + var(--foot));
     padding: 16px 20px;
   }
   .fallen h2 {
@@ -3255,7 +3286,7 @@ details ul {
   position: fixed;
   z-index: 60;
   left: 50%;
-  bottom: calc(16px + var(--low));
+  bottom: calc(16px + var(--foot));
   translate: -50% 0;
   display: flex;
   align-items: center;

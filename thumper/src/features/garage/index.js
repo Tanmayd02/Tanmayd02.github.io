@@ -7,6 +7,7 @@ import { icon } from '../../ui/icons.js';
 import { $, $$, main, press1, say } from '../../ui/dom.js';
 import { cur, setBike } from '../../app/state.js';
 import { expose } from '../../app/debug.js';
+import { thumb } from '../../ui/thumbs.js';
 import { detailFailed, paints } from '../../models/bikes.js';
 import { toGLB } from '../../models/glb.js';
 import { Garage } from './scene.js';
@@ -17,8 +18,6 @@ import { below } from './below.js';
 import { PATH } from '../../data/assemblies.js';
 import { numbered, tree, presets, card, figures, paintShop, inside, powerPath, SIGHTS } from './panels.js';
 
-const THUMBS = import.meta.glob('../../assets/thumbs/*.webp', { eager: true, query: '?url', import: 'default' });
-const thumb = id => THUMBS[`../../assets/thumbs/${id}.webp`] || '';
 const VIEWS = [
   ['three', 'Three-quarter view'],
   ['right', 'Right side'],
@@ -73,6 +72,7 @@ export default {
       dims = false,
       release = null, // ends a held paint comparison
       stopNow = 0,
+      busyNow = false,
       outNow = false,
       stroke = -1,
       flow = '',
@@ -273,6 +273,9 @@ export default {
           stopNow = near;
           press1(stage, 'stop', near);
         }
+        /* on a phone the name steps back when parts fill the picture */
+        const busy = G.exploded > 0.02 || view === 'inside';
+        if (busyNow !== busy) stage.classList.toggle('busy', (busyNow = busy));
         const out = G.exploded > 0.5;
         if (outNow !== out) {
           outNow = out;

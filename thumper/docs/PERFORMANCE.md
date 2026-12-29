@@ -2,10 +2,49 @@
 
 Measured on 29 December 2026 on the build of this milestone, against the version that was live the day before. Same scripts, same places on the road, same screen sizes.
 
+## On a real iPhone
+
+Read from a screen recording made in Chrome on an iPhone, 60 pictures a second, by counting how many of them were new. The version was 2.0.0, at Quality.
+
+| | Frames a second |
+|---|---|
+| Ride, three stretches | 43, 52 and 55, longest gap 50 ms |
+| Crash | 58 |
+| Garage, bike turning | 49 |
+| Garage, while a new bike comes in | about 30 |
+
+So the ride is inside the goal of 45 to 60 most of the time and just under it in one stretch. A recording costs a little speed itself.
+
+The recording also showed faults that no test had caught. All are fixed in 2.0.1, each with a test:
+
+| Seen | Cause | Fix |
+|---|---|---|
+| Tapping Ride froze the page for about 5.5 s | the road was built and all shaders were prepared before the page changed | the page changes first; shapes, shaders and pictures are then prepared in small pieces |
+| Two fingers or two quick taps zoomed the whole page, and it stayed that way | nothing told Safari that the bike takes those touches | `touch-action` on every 3D view. Text can still be zoomed |
+| Black page for about 2.5 s after coming back to the tab | the first 3D frame came before the page itself | the page is shown first, then the loop starts |
+| Easy hit a tree at 80 km/h in the first bend | it steered, but the speed was yours | it slows for bends and for whoever is ahead |
+| Name and figures over the bike, buttons and menu cut off | the layout had been checked without the browser's own bars | checked at 393 × 688 |
+| Empty boxes on All bikes | each picture was drawn in 3D while you scrolled | stored pictures |
+
+| Opening Ride, drawing itself left out | 2.0.0 | 2.0.1 |
+|---|---|---|
+| Menu closes, Chrome | 456 ms | 10 ms |
+| Choices on screen, Chrome | 456 ms | 48 ms |
+| Longest freeze, Safari's engine | 715 ms | 303 ms |
+
+These are from a computer, so the real gain on the iPhone is **not known yet**.
+
+| Easy, throttle held open, 5 routes with 4 ways of steering | 2.0.0 | 2.0.1 |
+|---|---|---|
+| Rides without a fall, bars left alone | 0 of 5 | 5 of 5 |
+| Rides without a fall, all | 0 of 20 | 15 of 20 |
+
+The falls that are left happen when the bars are pushed hard one way or shoved about.
+
 ## What was and was not measured
 
 - **Measured here:** graphics memory, draw calls, triangles, download, script time per frame, loading time. The machine has no graphics card, so everything is drawn in software.
-- **Not measured: frames a second.** That needs a real device. Open **Graphics**, start the speed test, and copy the report. The goals are 45 to 60 on an iPhone and 60 on a laptop.
+- **Not measured here: frames a second.** That needs a real device. Open **Graphics**, start the speed test, and copy the report. The goals are 45 to 60 on an iPhone and 60 on a laptop.
 - **Checked in Safari's engine** (WebKitGTK 2.52): every section, the ride, bloom, blur and wet roads. That is not the same as a real iPhone.
 
 ## Before and after
@@ -88,7 +127,7 @@ Auto starts at Balanced on phones and Quality on computers. If frames stay slow 
 
 ## Limits
 
-- No frame rate from a real device yet.
+- Frame rate from one iPhone only, read from a recording. None from a laptop.
 - Bloom works on the finished picture. A lamp and a sheet of pure white look the same to it, so a few very bright walls glow a little too.
 - Road blur does not know how far each dot is. It takes everything for road or houses, so a car right beside you blurs as if it stood still.
 - The wet road is mirrored as if it were flat, and the mirror fades out from 45 to 110 metres.

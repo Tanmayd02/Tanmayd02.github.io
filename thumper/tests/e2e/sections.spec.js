@@ -55,7 +55,7 @@ test('going round and round leaves nothing behind', async ({ page }) => {
 
 test('a page with no 3D view asks for no frames', async ({ page }) => {
   const errors = await open(page, { live: true });
-  expect(await page.evaluate(() => __t.S.looping())).toBe(true);
+  await expect.poll(() => page.evaluate(() => __t.S.looping())).toBe(true); // it rests while a view is being prepared
   await go(page, 'manual');
   const n = await page.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -66,7 +66,7 @@ test('a page with no 3D view asks for no frames', async ({ page }) => {
   });
   expect(n).toEqual({ frames: 0, looping: false });
   await go(page, 'sit');
-  expect(await page.evaluate(() => __t.S.looping())).toBe(true);
+  await expect.poll(() => page.evaluate(() => __t.S.looping())).toBe(true); // it rests while a view is being prepared
   clean(errors);
 });
 
@@ -89,4 +89,60 @@ test('a section that cannot load says so and the rest still works', async ({ pag
   await page.evaluate(() => __t.S.pause(true));
   await go(page, 'sound');
   await expect(page.locator('#main h1').first()).toBeVisible();
+});
+
+test('two fingers or two quick taps never zoom the page while you handle a bike', async ({ page }) => {
+  const errors = await open(page);
+  for (const id of ['garage', 'ride', 'sit', 'match', 'blueprint', 'wallpapers']) {
+    await go(page, id);
+    const loose = await page.evaluate(() => {
+      /* what a finger may do is what every box above it allows as well */
+      const zooms = el => {
+        for (let e = el; e; e = e.parentElement) {
+          const t = getComputedStyle(e).touchAction;
+          if (t !== 'auto' && t !== 'manipulation' && !/pinch-zoom/.test(t)) return false;
+        }
+        return true;
+      };
+      const all = [...document.querySelectorAll('.stage, .stage *')];
+      return { html: getComputedStyle(document.documentElement).touchAction, loose: all.filter(zooms).map(e => e.id || e.className) };
+    });
+    expect(loose, id).toEqual({ html: 'manipulation', loose: [] });
+  }
+  clean(errors);
+});
+
+test('coming back to the tab draws again, and nothing is drawn while it is away', async ({ page }) => {
+  const errors = await open(page, { live: true });
+  const r = await page.evaluate(async () => {
+    const drawn = () => __t.S.R.info.render.frame,
+      wait = ms => new Promise(q => setTimeout(q, ms)),
+      away = h => {
+        Object.defineProperty(document, 'hidden', { value: h, configurable: true });
+        Object.defineProperty(document, 'visibilityState', { value: h ? 'hidden' : 'visible', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      };
+    away(true);
+    await wait(700);
+    const a = drawn();
+    await wait(500);
+    const b = drawn();
+    away(false);
+    for (let i = 0; i < 100 && drawn() === b; i++) await wait(50);
+    return { away: b - a, back: drawn() > b };
+  });
+  expect(r).toEqual({ away: 0, back: true });
+  clean(errors);
+});
+
+test('pages that only show bikes have their pictures at once; only a bike you painted is drawn', async ({ page }) => {
+  const errors = await open(page, { hash: 'bikes', storage: { 'thumper-paint': '{"hunter350":{"color":"#2f7d78","finish":"matt"}}' } });
+  const pics = () =>
+    page.evaluate(() => {
+      const all = [...document.querySelectorAll('[data-lane] img')];
+      return { empty: all.filter(i => !i.src).length, drawn: all.filter(i => i.src.startsWith('data:')).map(i => i.dataset.side) };
+    });
+  expect((await pics()).empty).toBe(0);
+  await expect.poll(pics, { timeout: 60_000 }).toEqual({ empty: 0, drawn: ['hunter350'] });
+  clean(errors);
 });

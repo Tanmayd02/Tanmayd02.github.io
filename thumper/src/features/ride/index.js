@@ -46,7 +46,7 @@ export default {
       .map(([k, r]) => `<button data-time="${k}" aria-pressed="${k === o.time}">${r.name}</button>`)
       .join(
         '',
-      )}</div></fieldset><fieldset><legend>Weather</legend><div class="seg"><button data-wet="0" aria-pressed="true">Dry</button><button data-wet="1" aria-pressed="false">Monsoon</button></div></fieldset><fieldset id="r-from"><legend>Start</legend><div class="seg">${pick('from', FROM)}</div></fieldset><fieldset id="r-to"><legend>Chai at</legend><div class="seg">${pick('to', TO)}</div></fieldset><fieldset id="r-goal"><legend>Ride</legend><div class="seg"><button data-goal="1" aria-pressed="true">Chai run, 3 km</button><button data-goal="0" aria-pressed="false">No finish line</button></div></fieldset><fieldset><legend>Riding</legend><div class="seg"><button data-easy="0" aria-pressed="${!o.easy}">Real<small>you do everything</small></button><button data-easy="1" aria-pressed="${o.easy}">Easy<small>follows the road</small></button></div></fieldset></div><div id="r-map"></div><div id="r-best"></div><div class="row"><button class="btn lg" id="go">Start riding</button><p id="r-keys" class="soft keys" style="font-size:14px;margin-left:8px">Arrows or WASD to ride, E and Q to shift up and down, H horn, C camera, Esc to stop</p><a class="soft" id="r-gfx" href="#graphics" style="font-size:14px">Graphics: ${NAMES[quality.choice]}</a></div></div></section>
+      )}</div></fieldset><fieldset><legend>Weather</legend><div class="seg"><button data-wet="0" aria-pressed="true">Dry</button><button data-wet="1" aria-pressed="false">Monsoon</button></div></fieldset><fieldset id="r-from"><legend>Start</legend><div class="seg">${pick('from', FROM)}</div></fieldset><fieldset id="r-to"><legend>Chai at</legend><div class="seg">${pick('to', TO)}</div></fieldset><fieldset id="r-goal"><legend>Ride</legend><div class="seg"><button data-goal="1" aria-pressed="true">Chai run, 3 km</button><button data-goal="0" aria-pressed="false">No finish line</button></div></fieldset><fieldset><legend>Riding</legend><div class="seg"><button data-easy="0" aria-pressed="${!o.easy}">Real<small>you do everything</small></button><button data-easy="1" aria-pressed="${o.easy}">Easy<small>steers and slows for bends</small></button></div></fieldset></div><div id="r-map"></div><div id="r-best"></div><div class="row"><button class="btn lg" id="go">Start riding</button><p id="r-keys" class="soft keys" style="font-size:14px;margin-left:8px">Arrows or WASD to ride, E and Q to shift up and down, H horn, C camera, Esc to stop</p><a class="soft" id="r-gfx" href="#graphics" style="font-size:14px">Graphics: ${NAMES[quality.choice]}</a></div></div></section>
   <section class="band"><div class="wrap split"><h2>What to try</h2><ul class="lines"><li><h3>CB350RS</h3><p class="soft">Leave it in fourth and roll on from 40 km/h. It pulls cleanly because peak torque sits at 3,000 rpm.</p></li><li><h3>Meteor 350</h3><p class="soft">Take the broken trail and watch the rear suspension run out at 90 mm. Then ride the highway at dusk, which suits it better.</p></li><li><h3>Scrambler 400 X</h3><p class="soft">Hold a gear past 7,000 rpm, where the power arrives. Then hit a speed breaker at 40 km/h: 150 mm of travel takes most of it.</p></li><li><h3>How to stay on</h3><p class="soft">Brake before the corner, not in it. Lean and braking share the same grip, and the Grip bar shows how much is left. Wet roads have about 60% of it. Stop within reach of the stall: nobody brakes for you.</p></li><li><h3>What is measured and what is not</h3><p class="soft">Power, gearing, weight and travel are published figures. Spring rates and vibration are my own tuning.</p></li><li><h3>How real is Gurgaon</h3><p class="soft">The shape and length of every road come from OpenStreetMap, at full size. The buildings, shops and traffic are made up. Google's 3D maps do not cover India, and its pictures may not be copied. U-turns round a divider are left out, so the dhaba is on your side of the road.</p></li></ul></div></section>`;
     const q = {};
     ['h-s', 'h-g', 'h-r', 'h-l', 'h-t', 'h-f', 'h-b', 'm-r', 'm-l', 'm-t', 'm-f', 'm-b'].forEach(i => (q[i] = $('#' + i)));
@@ -173,22 +173,41 @@ export default {
         if (b) b.textContent = RD.chase ? 'Rider view' : 'Follow view';
       },
     };
-    RD =
-      RD ||
-      Ride(
-        new Proxy(
-          {},
-          {
-            get:
-              (_, k) =>
-              (...a) =>
-                RD.hud && RD.hud[k] && RD.hud[k](...a),
-          },
-        ),
-      );
-    RD.hud = hud;
-    RD.set({ bike: cur, cm: store.get('cm', 172), ...o, manual: !o.easy, chase: true });
-    if (!S.show(RD, $('#rv'))) return;
+    /* The choices are on screen at once and work. The road is built after that, and Start waits for it */
+    const go$ = $('#go'),
+      set = v => RD && RD.hud === hud && RD.set(v),
+      label = t => {
+        go$.disabled = !t;
+        go$.textContent = t || 'Getting the road ready';
+      };
+    label('');
+    (async () => {
+      await S.painted();
+      if (!scope.open) return;
+      build();
+      await S.painted();
+      if (!scope.open) return;
+      if (!S.show(RD, $('#rv'))) return label('Start riding');
+      await S.ready();
+      if (scope.open) label('Start riding');
+    })();
+    const build = () => {
+      RD =
+        RD ||
+        Ride(
+          new Proxy(
+            {},
+            {
+              get:
+                (_, k) =>
+                (...a) =>
+                  RD.hud && RD.hud[k] && RD.hud[k](...a),
+            },
+          ),
+        );
+      RD.hud = hud;
+      RD.set({ bike: cur, cm: store.get('cm', 172), ...o, manual: !o.easy, chase: true });
+    };
     const gears = own => {
         RD.set({ manual: own });
         $('#r-gear').textContent = own ? 'Auto gears' : 'Manual gears';
@@ -210,7 +229,7 @@ export default {
         if (!S.coarse) $('#rv').scrollIntoView({ block: 'end' });
       },
       end = fin => {
-        if (!RD.on) return;
+        if (!RD?.on) return;
         const s = RD.st,
           d = (RD.m.dist / 1000).toFixed(1);
         RD.stop();
@@ -244,19 +263,19 @@ export default {
       if (b.dataset.bike) {
         setBike(b.dataset.bike);
         press1($('#setup'), 'bike', cur);
-        RD.set({ bike: cur });
+        set({ bike: cur });
       }
       for (const k of ['route', 'time'])
         if (b.dataset[k]) {
           o[k] = b.dataset[k];
           press1($('#setup'), k, o[k]);
-          RD.set({ [k]: o[k] });
+          set({ [k]: o[k] });
         }
       for (const k of ['wet', 'goal', 'easy'])
         if (b.dataset[k]) {
           o[k] = b.dataset[k] === '1';
           press1($('#setup'), k, b.dataset[k]);
-          RD.set({ [k]: o[k] });
+          set({ [k]: o[k] });
         }
       if (b.dataset.easy) store.set('ride-easy', o.easy);
       if (b.dataset.from || b.dataset.to) {
@@ -264,7 +283,7 @@ export default {
         o.way = wayOf(b.dataset.from || f, b.dataset.to || t);
         store.set('way', o.way);
         for (const k of ['from', 'to']) if (b.dataset[k]) press1($('#setup'), k, b.dataset[k]);
-        RD.set({ way: o.way });
+        set({ way: o.way });
       }
       if (b.dataset.route || b.dataset.from || b.dataset.to) place();
       if (b.dataset.route || b.dataset.wet || b.dataset.from || b.dataset.to) bests();
@@ -323,7 +342,7 @@ export default {
     scope.listen(window, 'keydown', k);
     /* A call, a swipe to another app or a turned phone takes the finger away without telling the button */
     const letGo = () => {
-      RD.release();
+      RD?.release();
       $$('.pad .on').forEach(b => b.classList.remove('on'));
       drop();
     };
@@ -335,7 +354,7 @@ export default {
     ])
       scope.listen(t, n, letGo);
     scope.onLeave(() => {
-      RD.stop();
+      RD?.stop();
       document.body.classList.remove('riding');
     });
   },

@@ -2,7 +2,18 @@
    Sections load on first use; if two are asked for in quick succession, only the last one opens. */
 import { createScope } from '../core/lifecycle.js';
 
-export function createRouter({ sections, home, outlet, before = () => {}, after = () => {}, failed = () => {}, win = globalThis }) {
+/* asked: runs at once when a section is asked for. pause: lets the page show that before the work starts */
+export function createRouter({
+  sections,
+  home,
+  outlet,
+  asked = () => {},
+  pause = null,
+  before = () => {},
+  after = () => {},
+  failed = () => {},
+  win = globalThis,
+}) {
   const ids = Object.keys(sections),
     ready = {};
   let scope = null,
@@ -21,6 +32,8 @@ export function createRouter({ sections, home, outlet, before = () => {}, after 
   async function open(id) {
     const mine = ++ticket;
     let section, error;
+    asked(id);
+    if (pause) await pause();
     try {
       section = await fetchSection(id);
     } catch (e) {

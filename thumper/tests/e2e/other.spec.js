@@ -28,7 +28,10 @@ test('all bikes: compare, search, open one, drag strip', async ({ page }) => {
   const errors = await open(page, { hash: 'bikes' });
   await page.locator('[data-col="1"]').selectOption('speed400');
   await expect(page.locator('#spec tbody tr').first().locator('td').nth(1)).toContainText('37');
-  await expect(page.locator('[data-lane] img[src^="data:"]')).toHaveCount(8, { timeout: 60_000 });
+  await expect(page.locator('[data-lane] img')).toHaveCount(8);
+  await expect
+    .poll(() => page.evaluate(() => [...document.querySelectorAll('[data-lane] img')].filter(i => i.naturalWidth > 100).length))
+    .toBe(8);
   await page.locator('#bq').fill('classic');
   await page.locator('#cards [data-b=classic350]').click();
   await expect(page.locator('#dlg h2')).toHaveText('Classic 350');

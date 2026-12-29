@@ -38,7 +38,8 @@ function pic(name, { data = false, repeat = true, half = true, flat = [150, 146,
       small = half && quality.get('small'),
       im = new Image();
     waiting++;
-    im.onload = () => {
+    im.onload = async () => {
+      await im.decode?.().catch(() => {}); // unpacked beside the page, not in the middle of a frame
       if (mine !== turn) return done(); // the level changed again on the way
       let src = im;
       if (small && im.width > 600) {

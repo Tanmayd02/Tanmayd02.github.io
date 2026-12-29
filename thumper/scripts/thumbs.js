@@ -26,7 +26,7 @@ const all = await page.evaluate(async () => {
   await S.loadLight();
   await loadNames();
   await Promise.all(GARAGE.map(id => ready(id)));
-  return Object.fromEntries(GARAGE.map(id => [id, side(id, 264, 148)]));
+  return Object.fromEntries(GARAGE.map(id => [id, side(id, 264, 148, true)]));
 });
 for (const [id, uri] of Object.entries(all)) {
   const file = Buffer.from(uri.split(',')[1], 'base64');
