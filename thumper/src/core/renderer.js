@@ -87,25 +87,26 @@ export function twoLayers(scene, camera) {
   scene.traverse(o => o.isLight && o.layers.enable(NEAR));
 }
 
-/* Has the graphics card prepare everything a view is about to draw, all of it at once. Left alone, three.js asks for one
-   program, waits for it, then asks for the next. Hidden pieces are left out: many never show */
-export function warm(root = view?.scene) {
-  if (!R || !view || !root) return 0;
-  const { scene, camera } = view,
-    seen = new Set();
-  root.traverseVisible(o => {
+/* Every kind of material a view is about to draw, as one small job each: ask the graphics card to prepare it. Left alone,
+   three.js asks for one program, waits for it, then asks for the next. Hidden pieces are left out: many never show */
+function shaders({ scene, camera }) {
+  const seen = new Set(),
+    jobs = [];
+  scene.traverseVisible(o => {
     if (!o.material || !o.layers.test(camera.layers)) return;
     for (const m of [].concat(o.material)) {
       const k = [m.uuid, o.isInstancedMesh, !!o.instanceColor, o.receiveShadow, Object.keys(o.geometry.attributes)].join();
       if (seen.has(k)) continue;
       seen.add(k);
-      const inside = o.children;
-      o.children = []; // compile() would walk into them, hidden ones included
-      R.compile(o, camera, scene);
-      o.children = inside;
+      jobs.push(() => {
+        const inside = o.children;
+        o.children = []; // compile() would walk into them, hidden ones included
+        R.compile(o, camera, scene);
+        o.children = inside;
+      });
     }
   });
-  return seen.size;
+  return jobs;
 }
 /* off: draw as if there were no effects. broken: this device could not do them, and the picture goes on without */
 export const effects = {
@@ -135,8 +136,75 @@ const loop = createLoop((dt, t, ms) => {
   if (ms < 120 && !quality.pinned) pace(ms);
   timers.forEach(f => f(ms));
   view.update(dt, t);
-  draw();
+  if (loop.running) draw(); // it may just have asked to be prepared again
 });
+const nap = ms => new Promise(r => setTimeout(r, ms));
+/* resolves once the page has had a chance to show what it already has */
+export const painted = () =>
+  new Promise(r => {
+    const late = setTimeout(r, 150); // no frames come while the tab is hidden
+    requestAnimationFrame(() => requestAnimationFrame(() => (clearTimeout(late), r())));
+  });
+
+/* Gets a view ready to be drawn without freezing the page. A phone needs seconds to prepare the shaders of the ride. Drawing
+   before that is done makes everything wait: no button works and the screen stays as it was. So shapes are laid out bit by
+   bit, pictures go to the card one at a time, and shaders are asked for all at once and then left alone until the card says
+   they are done. Only then does the first frame come. */
+let turn = 0,
+  opening = Promise.resolve();
+const LONGEST_WAIT = 15000;
+export const ready = () => opening;
+/* same: the page around the view does not change, so there is nothing to show first */
+export function prepare({ same = false } = {}) {
+  if (!R || !view || !host) return opening;
+  const mine = ++turn,
+    v = view,
+    el = host,
+    left = () => mine !== turn || view !== v,
+    until = performance.now() + LONGEST_WAIT;
+  loop.allow('ready', false);
+  el.classList.add('making');
+  return (opening = (async () => {
+    try {
+      if (!same) await painted();
+      if (!left()) await v.lay?.(painted, left);
+      if (left()) return;
+      let since = performance.now();
+      /* true when the page should get a turn: more than a frame's worth of work in one go */
+      const long = () => performance.now() - since > 9;
+      for (const job of shaders(v)) {
+        job();
+        if (long()) {
+          await nap(0);
+          if (left()) return;
+          since = performance.now();
+        }
+      }
+      const pictures = new Set();
+      v.scene.traverseVisible(o => {
+        for (const m of [].concat(o.material || []))
+          for (const k in m) if (m[k]?.isTexture && !m[k].isRenderTargetTexture) pictures.add(m[k]);
+      });
+      for (const t of pictures) {
+        await t.image?.decode?.().catch(() => {}); // otherwise it is unpacked during the upload, and everything waits
+        if (left()) return;
+        since = performance.now();
+        R.initTexture(t);
+        if (long()) await nap(0);
+        if (left()) return;
+      }
+      while (performance.now() < until && R.info.programs.some(p => !p.isReady())) {
+        await nap(16);
+        if (left()) return;
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    if (left()) return;
+    el.classList.remove('making');
+    loop.allow('ready', true);
+  })());
+}
 export const looping = () => loop.running;
 export const current = () => view;
 
@@ -167,7 +235,11 @@ export function init() {
   /* these three last as long as the renderer, and the renderer is only made once */
   resizer = new ResizeObserver(fit);
   seer = new IntersectionObserver(list => loop.allow('inWindow', list[list.length - 1].isIntersecting));
-  document.addEventListener('visibilitychange', () => loop.allow('tab', !document.hidden));
+  /* coming back to the tab, the page is shown first and drawn after: on a phone the first frame can take long */
+  document.addEventListener('visibilitychange', async () => {
+    if (!document.hidden) await painted();
+    loop.allow('tab', !document.hidden);
+  });
   loop.allow('tab', !document.hidden);
   return R;
 }
@@ -192,6 +264,7 @@ function watchCard() {
       console.warn('Light not made again', e);
     }
     host?.classList.remove('lost');
+    prepare();
     loop.allow('card', true);
   });
 }
@@ -238,7 +311,7 @@ export function show(v, el) {
   fit();
   grade();
   v.enter && v.enter();
-  warm();
+  prepare();
   loop.allow('inWindow', true);
   seer.observe(el);
   loop.allow('view', true);
@@ -246,6 +319,7 @@ export function show(v, el) {
 }
 
 export function hide() {
+  turn++;
   loop.allow('view', false);
   if (view && view.leave) view.leave();
   view = null;

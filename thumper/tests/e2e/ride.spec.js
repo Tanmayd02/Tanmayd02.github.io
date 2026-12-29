@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, go, clean, step } from './helpers.js';
+import { open, go, clean, ready, step } from './helpers.js';
 
 test('ride: pull away, brake, stop, and leave without a trace', async ({ page }) => {
   const errors = await open(page, { hash: 'ride' });
@@ -296,5 +296,61 @@ test('ride: the choice of start and finish is kept, and other roads do not show 
   await page.waitForFunction(() => window.__t?.router?.current === 'ride');
   await expect(page.locator('[data-from=s39]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-to=dhaba]')).toHaveAttribute('aria-pressed', 'true');
+  clean(errors);
+});
+
+test('ride: Easy keeps you on the road with the throttle held open all the way', async ({ page, isMobile }) => {
+  test.skip(isMobile);
+  test.slow();
+  const errors = await open(page, { hash: 'ride' });
+  for (const from of ['s39', 's32']) {
+    await page.locator(`[data-from=${from}]`).click();
+    await page.locator('[data-to=s31]').click();
+    await real(page, 1);
+    await page.locator('#go').click();
+    const r = await page.evaluate(() => {
+      const R = __t.RD;
+      let top = 0;
+      R.inp.thr = 1;
+      for (let i = 0; i < 9000 && !R.st.done && !R.fall.on; i++) {
+        __t.S.step(1 / 30, i / 30, true);
+        top = Math.max(top, R.m.v * 3.6);
+      }
+      R.inp.thr = 0;
+      return { done: R.st.done, falls: R.st.falls, quick: top > 50 };
+    });
+    expect(r, from).toEqual({ done: true, falls: 0, quick: true });
+    await page.locator('#r-end').click({ force: true });
+  }
+  clean(errors);
+});
+
+test('ride: the choices come first, and Start waits for the road', async ({ page, isMobile }) => {
+  const errors = await open(page, { live: true });
+  /* note what is on the screen each time it changes, from the tap on */
+  await page.evaluate(() => {
+    const seen = (window.__seen = []);
+    const look = () => {
+      const go = document.querySelector('#go'),
+        now = [
+          document.querySelector('#menu').getAttribute('aria-expanded') === 'true' && 'menu',
+          !!document.querySelector('[data-from]') && 'choices',
+          go && (go.disabled ? go.textContent.trim() : 'start'),
+        ]
+          .filter(Boolean)
+          .join(' ');
+      if (seen.at(-1) !== now) seen.push(now);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  if (isMobile) await page.locator('#menu').click();
+  await page.locator('#nav a[href="#ride"]').click();
+  await ready(page, 'ride');
+  await page.waitForTimeout(200);
+  const seen = await page.evaluate(() => window.__seen);
+  expect(seen, 'the menu stays open while the page works').not.toContain('menu choices Getting the road ready');
+  expect(seen).toContain('choices Getting the road ready');
+  expect(seen.at(-1)).toBe('choices start');
   clean(errors);
 });

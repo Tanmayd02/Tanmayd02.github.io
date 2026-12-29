@@ -42,17 +42,25 @@ const router = createRouter({
   sections: SECTIONS,
   home: HOME,
   outlet: main,
-  before(id) {
-    S.hide();
-    hush();
-    main.onclick = null;
+  /* the tap is answered first: the menu closes and names the new section, then the work starts */
+  asked(id) {
     for (const a of $$('#nav a'))
       if (a.hash === '#' + id) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     menu(false);
+    main.setAttribute('aria-busy', 'true');
+  },
+  pause: S.painted,
+  before() {
+    S.hide();
+    hush();
+    main.onclick = null;
     tidy();
   },
-  after: () => scrollTo(0, 0),
+  after() {
+    main.removeAttribute('aria-busy');
+    scrollTo(0, 0);
+  },
   failed(id, error) {
     if (staleBuild(error)) return location.reload();
     main.innerHTML =

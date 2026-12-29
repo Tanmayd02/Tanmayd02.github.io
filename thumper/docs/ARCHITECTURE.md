@@ -168,7 +168,7 @@ scripts/pack.js compresses a raw .glb into the site
 
 - **The bike has a place, not a distance.** Until now it slid along the road's middle line and could not leave it. Now `handling.js` holds x, z and heading, and `locate()` works out how far along the road that is. Map, score, turns and chai still read the distance.
 - **Steering is asking for lean.** More speed needs more lean for the same corner. Lean stops at what the grip gives. Past that the tyre slides, and a slide that is not caught ends on the ground.
-- **Easy is the same bike with a hand on the bars.** `follow()` adds steering toward the lane. Physics does not change.
+- **Easy is the same bike with a hand on the bars.** `follow()` adds steering toward the lane, `clearLine()` moves the lane round what stands in it, and `pace()` limits the speed so that the next bend and whoever is ahead can be managed. Physics does not change.
 - **Hitting something is judged by closing speed.** Under 1.2 m/s you lean on it. Above 3.4 m/s you go down. In between you are knocked aside.
 - **A fall never leaves anything behind.** `clear()` puts every broken part back, and a test leaves the page in the middle of one.
 - **Everything beside the road is drawn in a few batches.** Walls, shops and signs share one picture, so a street costs about 300 draw calls. Cars further than one stretch away use a light version.
@@ -209,5 +209,12 @@ features/ride/air.js     time, night, rain: values all materials of the road sha
 - **Lamp light is baked per corner when a stretch is built.** One real light follows you to the nearest lamp for the shine on paint and tarmac. A light per lamp would cost every pixel of every surface.
 - **Joined for the road, in pieces for the garage.** `join()` puts pieces together that move together and look alike, and `undo()` gives them back. The garage still takes a bike apart.
 - **All bike materials share one shader.** Grain is a set of numbers, and zero for glass. Two versions would have doubled the wait for the first bike.
-- **Shaders are prepared together** (`warm()`) before the first frame of a view, not one after the other.
+- **Shaders are prepared together** before the first frame of a view, not one after the other. Since 2.0.1 `prepare()` does it.
 - **Plots fit the stretch.** Each 100 metres holds a whole number of plots. They used to run over the end, and two walls in one place flicker.
+
+## 2.0.1: the page comes first
+
+- **Show, then work.** `painted()` in the renderer resolves once the page has had a chance to show what it already has. The router waits for it after a tap, and the loop waits for it after a tab switch.
+- **A view is drawn only when it is ready.** `prepare()` lays out shapes bit by bit, asks for all shaders in slices of about 9 ms, sends pictures to the card one at a time and waits until the card says the shaders are done. Until then the loop's `ready` gate is closed and the host has the class `making`. A view can bring its own `lay()` for the slow part.
+- **A picture that exists is not drawn again.** `side()` returns the stored thumbnail unless you painted the bike or need it larger.
+- **Fingers on a bike belong to the bike.** `.stage` allows scrolling but no zoom. Everywhere else the page can still be zoomed, because people need that to read.

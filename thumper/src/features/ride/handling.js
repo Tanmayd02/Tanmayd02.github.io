@@ -96,6 +96,31 @@ export function follow(road, line, d, psi, v) {
   const e = d - line,
     u = Math.max(5, v),
     turn = Math.atan2(Math.sin(psi - road.h), Math.cos(psi - road.h)),
-    w = 2.1;
+    w = mix(2.9, 2.1, clamp((u - 10) / 14, 0, 1)); // firmer in slow, tight corners
   return road.k / Math.max(0.4, 1 - road.k * d) - ((2 * 0.95 * w) / u) * Math.sin(turn) - ((w * w) / (u * u)) * clamp(e, -3, 3);
+}
+/* the easy setting: the fastest you may go here, so that the next bend and whoever is ahead can still be managed without
+   hard braking. lead: { gap, v } of vehicles in your line */
+const EASY = 3.5; // metres a second, every second
+export function pace(at, s, v, { mu = 1, lead = [] } = {}) {
+  const reach = 12 + v * 1.5 + (v * v) / (2 * EASY),
+    later = (then, x) => Math.sqrt(then * then + 2 * EASY * Math.max(0, x));
+  let most = Infinity;
+  for (let x = 0; x <= reach; x += 3)
+    most = Math.min(most, later(Math.sqrt((0.3 * mu * G) / Math.max(1e-4, Math.abs(at(s + x).k))), x - 2 - v * 0.4));
+  for (const o of lead) most = Math.min(most, later(Math.max(0, o.v), o.gap - 5 - v * 0.6));
+  return most;
+}
+/* the easy setting: your line, moved over where something stands in it. near: { d, r }, metres right of the middle and
+   the room it needs on each side. You pass on the side you are on, or on the side it asks for, unless there is no road left
+   there */
+export function clearLine(line, d, lim, near) {
+  /* moving away from one thing may bring you to the next, so look twice */
+  for (const o of [...near, ...near]) {
+    if (Math.abs(line - o.d) >= o.r) continue;
+    const side = o.side || Math.sign(d - o.d) || -Math.sign(o.d) || 1,
+      to = o.d + side * o.r;
+    line = Math.abs(to) <= lim ? to : o.d - side * o.r;
+  }
+  return clamp(line, -lim, lim);
 }

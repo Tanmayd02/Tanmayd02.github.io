@@ -40,7 +40,10 @@ export async function open(page, { hash = '', storage, live = false } = {}) {
 const id0 = hash => hash || 'garage';
 export async function ready(page, id) {
   await page.waitForFunction(
-    i => window.__t?.router?.current === i && document.querySelector('#main .band, #main .quiz, #main .stage'),
+    i =>
+      window.__t?.router?.current === i &&
+      document.querySelector('#main .band, #main .quiz, #main .stage') &&
+      !document.querySelector('#main .making, #main #go:disabled'),
     id,
     { timeout: 60_000 },
   );

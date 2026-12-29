@@ -166,7 +166,7 @@ export function Garage() {
     hidden.clear();
     scene.environment = S.studio(S.NIGHT);
     dress();
-    S.warm(b.root);
+    S.prepare({ same: true });
     clearTimeout(later);
     later = setTimeout(() => b?.id === id && improve(id), 900); // once it has arrived, fetch the finest version
   }
@@ -430,11 +430,13 @@ export function Garage() {
         camera.userData.a = (vw - (tight ? 470 : 380)) / vh;
         camera.userData.free = (vh - 285) / vh; // clear of the buttons and the row of bikes
       } else {
-        /* on a phone the name sits over the picture, so the bike sits a little lower */
-        if (vw < 1000 && vh > 420 && !clean) camera.setViewOffset(vw, vh, 0, vh * -0.075, vw, vh);
+        /* On a phone the name sits over the top of the picture, so the bike gets what is below it. In a low picture (your phone
+           on its side, or while a panel is open) there is no name */
+        const head = vw < 1000 && vh > 300 && !clean ? 108 : 0;
+        if (head) camera.setViewOffset(vw, vh, 0, 6 - head / 2, vw, vh);
         else camera.clearViewOffset();
         camera.userData.a = 0;
-        camera.userData.free = vw > 1000 ? 0.84 : 0.86;
+        camera.userData.free = head ? (vh - head - 28) / vh : vw > 1000 ? 0.84 : 0.86;
       }
       if (!trip) {
         const d = camera.position.clone().sub(ctl.target).normalize();
