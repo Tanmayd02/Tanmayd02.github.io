@@ -30,7 +30,20 @@ export function createHandling() {
     scrape: false,
     down: '', // why it went down
     place(x, z, psi) {
-      Object.assign(h, { x, z, psi, lean: 0, leanV: 0, k: 0, slide: 0, use: 0, scrape: false, down: '' });
+      Object.assign(h, {
+        x,
+        z,
+        psi,
+        lean: 0,
+        leanV: 0,
+        k: 0,
+        kLow: 0,
+        lat: 0,
+        slide: 0,
+        use: 0,
+        scrape: false,
+        down: '',
+      });
     },
     /* grip left for braking and driving while leaned over */
     left: () => Math.sqrt(Math.max(0.05, 1 - Math.min(1, (h.lat || 0) ** 2))),

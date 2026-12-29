@@ -212,3 +212,29 @@ describe('the easy setting', () => {
     }
   });
 });
+
+describe('handling reset', () => {
+  it('clears latent steering and grip state when placed at a new position', () => {
+    const h = createHandling();
+    h.step(1 / 60, { steer: 0.8, v: 18, acc: 2, mu: 0.6 });
+    h.knock(0.4, 0.2);
+
+    h.place(12, 24, Math.PI / 2);
+
+    expect(h).toMatchObject({
+      x: 12,
+      z: 24,
+      psi: Math.PI / 2,
+      lean: 0,
+      leanV: 0,
+      k: 0,
+      kLow: 0,
+      lat: 0,
+      slide: 0,
+      use: 0,
+      scrape: false,
+      down: '',
+    });
+    expect(h.left()).toBe(1);
+  });
+});
