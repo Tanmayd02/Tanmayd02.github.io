@@ -1,0 +1,108 @@
+# Tests every push. On main, the site only goes live if every test passed.
+# The whole repository is published exactly as it is, so the pages outside /thumper are not touched.
+name: Test and publish
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# On main, runs take turns, so an older version can never replace a newer one.
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    working-directory: thumper
+
+jobs:
+  check:
+    name: Lint, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: thumper/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - name: The committed build matches src/
+        run: |
+          if [ -n "$(git status --porcelain -- index.html assets)" ]; then
+            git status --short -- index.html assets
+            echo "::error::thumper/index.html and thumper/assets are out of date. Run 'npm run build' in thumper/ and commit the result."
+            exit 1
+          fi
+
+  browser:
+    name: Browser tests ${{ matrix.part }} of 6
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: thumper/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # These run on the committed build, which is what gets published. "check" proves that it matches src/.
+      - run: npx playwright test --fully-parallel --shard=${{ matrix.part }}/6
+
+  # GitHub Pages has to be told to publish from this workflow (Settings > Pages > Source: GitHub Actions).
+  # Until then GitHub publishes main by itself, tested or not, and the publish job below is skipped.
+  source:
+    name: Who publishes the site
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: read
+    outputs:
+      type: ${{ steps.pages.outputs.type }}
+    steps:
+      - id: pages
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          echo "type=$type" >> "$GITHUB_OUTPUT"
+          if [ "$type" != workflow ]; then
+            echo "::warning::GitHub still publishes main without waiting for the tests. Set Settings > Pages > Source to 'GitHub Actions'."
+          fi
+
+  publish:
+    name: Publish the site
+    needs: [check, browser, source]
+    if: github.ref == 'refs/heads/main' && needs.source.outputs.type == 'workflow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+          include-hidden-files: true
+      - id: deployment
+        uses: actions/deploy-pages@v5

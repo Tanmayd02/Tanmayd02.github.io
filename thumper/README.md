@@ -30,7 +30,7 @@ Needs Node 22.12 or newer.
 | `npm run measure` | Download size, triangles and graphics memory of the build |
 | `npm run verify` | All of the above, plus the linter |
 
-**To publish:** run `npm run verify`, commit everything including `index.html` and `assets/`, and push to `main`. **To undo a release:** `git revert` that commit and push.
+**To publish:** run `npm run build`, commit everything including `index.html` and `assets/`, and push to `main`. GitHub then runs the linter, unit tests, build and browser tests ([site.yml](../.github/workflows/site.yml)) and only puts the site live if all of them pass. This needs Settings > Pages > Source set to "GitHub Actions"; with "Deploy from a branch", GitHub publishes without waiting. Every other branch is tested too, but not published. **To undo a release:** `git revert` that commit and push.
 
 Edit only `src/`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/STATUS.md](docs/STATUS.md) and [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
