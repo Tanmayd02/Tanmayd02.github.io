@@ -39,8 +39,26 @@ export class Pile {
     }
     this.I.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
+  /* any four corners, anticlockwise from the front, each with its own way out: for arches and domes */
+  patch(q, n, tile, col, lit = 0) {
+    const R = RECTS[tile],
+      k = this.P.length / 3,
+      len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
+      w = Math.min(1, Math.max(len(q[0], q[1]), len(q[3], q[2])) / R[4]),
+      h = Math.min(1, Math.max(len(q[1], q[2]), len(q[0], q[3])) / R[5]),
+      o = (Math.abs(q[0][0] * 0.31 + q[0][1] * 0.17) % 1) * (1 - w),
+      e = (Math.abs(q[0][1] * 0.23 + q[0][2] * 0.29) % 1) * (1 - h);
+    q.forEach((p, i) => {
+      this.P.push(p[0], p[1], p[2]);
+      this.N.push(n[i][0], n[i][1], n[i][2]);
+      this.U.push(R[0] + R[2] * (o + (i === 1 || i === 2 ? w : 0)), R[1] + R[3] * (e + (i > 1 ? h : 0)));
+      this.C.push(col[0], col[1], col[2]);
+      this.A.push(lit, 0, p[1] - this.floor, this.lamp ? this.lamp(p[0], p[1], p[2], n[i][0], n[i][1], n[i][2]) : 0);
+    });
+    this.I.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
   /* a stretch of plain wall: pieces no bigger than the picture, each cut from another place in it */
-  wall(p, u, v, w, h, tile, col, r = Math.random) {
+  wall(p, u, v, w, h, tile, col, r = Math.random, lit = 0) {
     if (w < 0.05 || h < 0.05) return;
     const R = RECTS[tile],
       nw = Math.max(1, Math.ceil(w / R[4] - 0.05)),
@@ -54,7 +72,7 @@ export class Pile {
         const x = r() * (1 - fw),
           y = r() * (1 - fh),
           q = [p[0] + u[0] * a * i + v[0] * b * j, p[1] + u[1] * a * i + v[1] * b * j, p[2] + u[2] * a * i + v[2] * b * j];
-        this.quad(q, u, v, a, b, tile, col, { crop: [x, y, x + fw, y + fh], flip: r() > 0.5 });
+        this.quad(q, u, v, a, b, tile, col, { crop: [x, y, x + fw, y + fh], flip: r() > 0.5, lit });
       }
   }
   /* a box by its front bottom left corner: w to the right, h up, d away from you */

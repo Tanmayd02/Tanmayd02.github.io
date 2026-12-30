@@ -1,4 +1,4 @@
-/* The map of Gurgaon, drawn from the same roads the ride is built from, so the dot is always where the bike is.
+/* The map of the city, drawn from the same roads the ride is built from, so the dot is always where the bike is.
    chart(): one to look at, drag, zoom and tap. mini(): the corner of the screen while you ride. */
 const INK = '#ededeb',
   SOFT = '#a5a5a3',
@@ -35,7 +35,7 @@ const boxOf = net => {
   return b;
 };
 /* roads and names on a canvas. x, z: the place in the middle; s: dots per metre; w, h: size of the canvas in CSS dots */
-function paint(c, net, { x, z, s, w, h, names = true }) {
+function paint(c, net, { x, z, s, w, h, names = true, pins = [] }) {
   const X = v => (v - x) * s + w / 2,
     Z = v => (v - z) * s + h / 2,
     x0 = x - w / 2 / s,
@@ -72,7 +72,15 @@ function paint(c, net, { x, z, s, w, h, names = true }) {
   c.textBaseline = 'middle';
   c.lineWidth = 3;
   c.strokeStyle = '#111112';
+  /* the start and the goal are written over them, so they leave that place free */
+  c.font = '500 14px Archivo,sans-serif';
+  for (const p of pins) {
+    const a = c.measureText(p.name).width / 2 + 16,
+      px = X(p.x);
+    taken.push([px + (px + 2 * a < w ? a : -a), Z(p.z), a]);
+  }
   const say = (t, px, pz, font, colour) => {
+    if (pins.some(p => p.name === t)) return;
     c.font = font;
     const a = c.measureText(t).width / 2 + 6;
     if (px - a < 4 || px + a > w - 4 || pz < 12 || pz > h - 12) return;
@@ -166,7 +174,7 @@ export function createChart(cv, net, { onPick } = {}) {
     queued = 0;
     const [c, w, h] = fit(cv);
     if (!w || !h) return;
-    const { X, Z } = paint(c, net, { ...v, w, h });
+    const { X, Z } = paint(c, net, { ...v, w, h, pins: [o.from, o.to, o.pin].filter(p => p?.name) });
     if (o.route) {
       c.strokeStyle = AMBER;
       c.lineWidth = 4;

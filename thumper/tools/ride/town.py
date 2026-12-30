@@ -1,13 +1,14 @@
-"""The real Gurgaon, packed for the ride.
+"""A real city, packed for the ride.
 
-In:  the city pack of https://github.com/karanb192/gurgaon (folder city/), made from OpenStreetMap and Overture Maps data
-     under the Open Database License 1.0.
-Out: src/assets/town/net.bin   every road, with names and labels
-     src/assets/town/bNN.bin   buildings and land use, one file per block of about two kilometres
+In:  a city pack. Gurgaon: folder city/ of https://github.com/karanb192/gurgaon, made from OpenStreetMap and Overture Maps data
+     under the Open Database License 1.0. Delhi: what tools/ride/delhi.py wrote.
+Out: <out>/net.bin   every road, with names and labels
+     <out>/bNN.bin   buildings and land use, one file per block of about two kilometres
 
 The files made here are a database derived from that data, so they are under the Open Database License too.
 
-python3 tools/ride/town.py <city folder> <out folder>"""
+python3 tools/ride/town.py <city folder> src/assets/town
+python3 tools/ride/town.py <city folder> src/assets/delhi 9      nine blocks each way instead of six"""
 import json, math, sys, os, re, struct
 from collections import Counter
 import numpy as np
@@ -17,7 +18,8 @@ from shapely import LineString, Polygon, STRtree, unary_union
 SRC, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
 C = json.load(open(f'{SRC}/city.json')); R = json.load(open(f'{SRC}/roads.json'))
-HALF, U, N = C['half'], 0.2, 6
+HALF, U, N = C['half'], 0.2, int(sys.argv[3]) if len(sys.argv) > 3 else 6
+WIDE, STEP = ('<i4', 8) if C.get('wide') else ('<i2', 4)  # places further out than 6.5 km need larger numbers
 SIDE = 2 * HALF / N
 
 def varint(n):
@@ -116,7 +118,7 @@ count = moved = gone = 0
 for cx, cz, o, n in C['chunks']:
     for _ in range(n):
         k, ty = buf[o], buf[o+1]; h = int.from_bytes(buf[o+2:o+4], 'little') / 10
-        p = np.frombuffer(buf, '<i2', k * 2, o + 4).reshape(-1, 2).astype(int); o += 4 + k * 4
+        p = np.frombuffer(buf, WIDE, k * 2, o + 4).reshape(-1, 2).astype(int); o += 4 + k * STEP
         flat = clear([(a * C['unit'], b * C['unit']) for a, b in p.tolist()], h)
         if flat is None: gone += 1; continue
         if len(flat) != len(p) or any(abs(a - b) > C['unit'] / 2 for f, g in zip(flat, p * C['unit']) for a, b in zip(f, g)):

@@ -1,4 +1,4 @@
-/* What the signs say. Invented, except the two places for chai. One picture holds them all: four across, sixteen down.
+/* What the signs say. Invented, except the names of places at the end. One picture holds them all: four across, sixteen down.
    Each: text, line under it, ground, letters */
 const S = [
   ['CITY CHEMIST', 'Open 24 hours', '#f6f4ec', '#0b6b3a'],
@@ -46,10 +46,26 @@ const S = [
   ['CHAI CHURI', 'Sector 31 market', '#a3161a', '#fff3cf'],
   ['SHRI RAM DHABA', 'You have arrived', '#a3161a', '#fff3cf'],
   ['SECTOR 31 MARKET', 'Parking inside', '#0c5c35', '#ffffff'],
+  ['INDIA GATE CHAI', 'Bhutta and kulfi too', '#a3161a', '#fff3cf'],
+  ['SAKET TEA STALL', 'Chai, bun maska', '#a3161a', '#fff3cf'],
+  ['PARYAVARAN COMPLEX', 'IGNOU Road', '#0c5c35', '#ffffff'],
+  ['ASHUTOSH APARTMENTS', 'Block E', '#f4efe2', '#5a1a14'],
+  ['SAKET', 'Metro', '#1d3f8f', '#ffffff'],
+  ['MALVIYA NAGAR', 'Metro', '#1d3f8f', '#ffffff'],
+  ['HAUZ KHAS', 'Metro', '#1d3f8f', '#ffffff'],
+  ['AIIMS', 'Metro', '#1d3f8f', '#ffffff'],
+  ['CENTRAL SECRETARIAT', 'Metro', '#1d3f8f', '#ffffff'],
+  ['RAJIV CHOWK', 'Metro', '#1d3f8f', '#ffffff'],
+  ['CHANDNI CHOWK', 'Metro', '#1d3f8f', '#ffffff'],
 ];
 export const CHAI = 40,
   DHABA = 41,
-  MARKET = 42;
+  MARKET = 42,
+  GATE_CHAI = 43,
+  SAKET_CHAI = 44,
+  PARYAVARAN = 45,
+  ASHUTOSH = 46,
+  METRO = 47; // and the next six
 /* what the window shows, the first name that fits it, and how many do */
 export const SHOPS = [
   ['chemist', 0, 2],

@@ -1,4 +1,4 @@
-/* The real Gurgaon on screen. A worker builds squares of 150 metres; this puts them into the scene, one a frame, the near ones
+/* A real city on screen. A worker builds squares of 150 metres; this puts them into the scene, one a frame, the near ones
    with everything in them and the far ones plain, and answers what is where. */
 import * as T from 'three';
 import { quality } from '../../../app/graphics.js';
@@ -13,21 +13,21 @@ import { readBlock, readNet, toWorld } from './data.js';
 import { fetchBlock, fetchNet } from './files.js';
 import { BOARDS } from './names.js';
 import { createNet } from './net.js';
-import { STALLS, roomFor } from './places.js';
+import { layOut } from './places.js';
 
 const attr = { position: [3], normal: [3, true], uv: [2], lane: [2], color: [3, true], aux: [4, true], soft: [2], amount: [2] };
-const shape = (d, high) => {
+const shape = (d, high, broad = 0) => {
   const g = new T.BufferGeometry();
   for (const k in d)
     if (k === 'index') g.setIndex(new T.BufferAttribute(d.index, 1));
     else g.setAttribute(k, new T.BufferAttribute(d[k], attr[k][0], !!attr[k][1]));
-  g.boundingSphere = new T.Sphere(new T.Vector3(SIZE / 2, high / 2, SIZE / 2), Math.hypot(SIZE * 0.74, high / 2 + 2));
+  g.boundingSphere = new T.Sphere(new T.Vector3(SIZE / 2, high / 2, SIZE / 2), Math.hypot(SIZE * 0.74 + broad, high / 2 + 2));
   return g;
 };
 
 const still = () => {};
 
-export function createTown({ world, glowM }) {
+export function createTown({ world, glowM, city = 'city' }) {
   const L = looks(),
     cells = new Map(), // key -> { cx, cz, far, near, asked }
     chunks = new Map(), // the near ones that are on screen: key -> group, for lamps and glows
@@ -41,6 +41,7 @@ export function createTown({ world, glowM }) {
     job = null,
     id = 0,
     places = {},
+    gone = false,
     M = null;
 
   const materials = () => {
@@ -97,13 +98,11 @@ export function createTown({ world, glowM }) {
   let loading = null;
   const load = pause =>
     (loading ??= (async () => {
-      const bytes = await fetchNet();
+      const bytes = await fetchNet(city);
       await pause();
       net = await createNet(readNet(bytes), pause);
-      for (const [k, s] of Object.entries(STALLS)) {
-        const [x, z] = toWorld(...s.at, net.map);
-        places[k] = { ...s, ...roomFor(net, x, z, s) };
-      }
+      const { places: own, ...extra } = layOut(net, city);
+      Object.assign(places, own);
       const plain = Object.fromEntries(
         Object.entries(places).map(([k, { x, z, h, kind, board, clear, wide, deep }]) => [k, { x, z, h, kind, board, clear, wide, deep }]),
       );
@@ -113,7 +112,7 @@ export function createTown({ world, glowM }) {
           const late = setTimeout(() => no(new Error('no answer')), 15000);
           worker.onerror = e => no(new Error(e.message || 'not allowed here'));
           worker.onmessage = ({ data }) => data.type === 'ready' && (clearTimeout(late), yes());
-          worker.postMessage({ type: 'net', bytes, places: plain }, [bytes.buffer]);
+          worker.postMessage({ type: 'net', bytes, places: plain, ...extra }, [bytes.buffer]);
         });
         worker.onmessage = ({ data }) => data.type === 'cell' && came(data.id, data.cell);
         worker.onerror = e => console.warn('Town', e.message);
@@ -122,8 +121,9 @@ export function createTown({ world, glowM }) {
         console.info('Building the town on the page:', e.message);
         worker?.terminate();
         worker = null;
-        builder = createBuilder({ net, block: (i, j) => blocks.get(i + ',' + j)?.data || null, places: plain });
+        builder = createBuilder({ net, block: (i, j) => blocks.get(i + ',' + j)?.data || null, places: plain, ...extra });
       }
+      if (gone) worker?.terminate();
       return api;
     })().catch(e => {
       loading = null;
@@ -149,7 +149,7 @@ export function createTown({ world, glowM }) {
       const [i, j] = k.split(',').map(Number),
         e = { here: false, data: null };
       blocks.set(k, e);
-      fetchBlock(i, j)
+      fetchBlock(city, i, j)
         .then(bytes => {
           if (worker) worker.postMessage({ type: 'block', i, j, bytes }, bytes ? [bytes.buffer] : []);
           else if (bytes) e.data = readBlock(bytes, i, j, net.map);
@@ -180,7 +180,7 @@ export function createTown({ world, glowM }) {
     G.position.set(c.cx * SIZE, 0, c.cz * SIZE);
     const add = (k, { cast = false, take = near, ground = false } = {}) => {
       if (!c[k]) return null;
-      const g = shape(c[k], ground ? 4 : high);
+      const g = shape(c[k], ground ? 4 : high, ground ? 0 : c.broad);
       if (k === 'boards') g.computeVertexNormals();
       const q = new T.Mesh(g, m[k]);
       q.castShadow = cast && near;
@@ -412,6 +412,15 @@ export function createTown({ world, glowM }) {
       standing.length = 0;
       for (const G of chunks.values()) standing.push(...G.userData.parked);
       return standing;
+    },
+    city,
+    /* another city comes in its place */
+    dispose() {
+      gone = true;
+      clear();
+      worker?.terminate();
+      pic?.dispose();
+      M?.boards.dispose();
     },
     load,
     follow,

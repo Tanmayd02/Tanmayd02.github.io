@@ -14,7 +14,13 @@ export function ribbon(at, from, to, a, b, ya, yb, { size = 2, step = 4, lane = 
     L = [],
     I = [],
     C = [];
-  let run = 0;
+  /* counted from a whole number of pictures away, the same for the whole strip: it joins the next one and nothing is squeezed */
+  const lap = v => Math.floor(v / (size * 600)) * size * 600,
+    o = lap(from),
+    k = size * Math.floor(from / size);
+  let run = 0,
+    ox = 0,
+    oz = 0;
   for (let i = 0; i <= n; i++) {
     const s = from + ((to - from) * i) / n,
       p = at(s),
@@ -26,10 +32,10 @@ export function ribbon(at, from, to, a, b, ya, yb, { size = 2, step = 4, lane = 
     const w = Math.hypot(ob - oa, yb - ya);
     if (lane) {
       /* road stone is laid out on the ground, not along the road, so corners do not stretch it */
-      const o = size * Math.floor(from / size);
-      U.push((P[i * 6] % 1300) / size, (P[i * 6 + 2] % 1300) / size, (P[i * 6 + 3] % 1300) / size, (P[i * 6 + 5] % 1300) / size);
-      L.push(0, (s - o) / 24, 1, (s - o) / 24);
-    } else U.push(0, (s % 1000) / size, w / size, (s % 1000) / size);
+      if (!i) [ox, oz] = [lap(P[0]), lap(P[2])];
+      U.push((P[i * 6] - ox) / size, (P[i * 6 + 2] - oz) / size, (P[i * 6 + 3] - ox) / size, (P[i * 6 + 5] - oz) / size);
+      L.push(0, (s - k) / 24, 1, (s - k) / 24);
+    } else U.push(0, (s - o) / size, w / size, (s - o) / size);
     if (colour) C.push(...(colour[0].length ? colour[0] : colour), ...(colour[0].length ? colour[1] : colour));
     if (i < n) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     run += w;

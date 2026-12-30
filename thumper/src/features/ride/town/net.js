@@ -26,7 +26,7 @@ export async function createNet(map, pause = null) {
   const { roads } = map,
     grid = new Map(), // cell -> [road, segment, road, segment ...]
     nodes = new Map(), // place -> { x, z, out: [edge] }
-    key = (x, z) => Math.round(x * 5) * 65536 + Math.round(z * 5);
+    key = (x, z) => Math.round(x * 5) * 262144 + Math.round(z * 5); // room for 26 km each way
   const cellsOf = (ax, az, bx, bz, pad, f) => {
     const x0 = Math.floor((Math.min(ax, bx) - pad) / CELL),
       x1 = Math.floor((Math.max(ax, bx) + pad) / CELL),

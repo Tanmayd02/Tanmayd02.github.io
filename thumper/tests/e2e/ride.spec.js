@@ -518,3 +518,72 @@ test('ride: the choices come first, and Start waits for the road', async ({ page
   expect(seen.at(-1)).toBe('choices start');
   clean(errors);
 });
+test('ride: Delhi has its own places, and Gurgaon is as you left it', async ({ page }) => {
+  const errors = await open(page, { hash: 'ride', storage: { thumper: JSON.stringify({ v: 1, data: { way: 's39-s31' } }) } });
+  const city = () =>
+    page.evaluate(() => ({ city: __t.RD.town.city, roads: __t.RD.town.net?.map.roads.length, g: __t.S.R.info.memory.geometries }));
+  const start = await city();
+  expect(start.city).toBe('city');
+  await page.locator('[data-route=delhi]').click();
+  await expect(page.locator('#go')).toBeEnabled({ timeout: 60_000 });
+  const d = await city();
+  expect(d.city).toBe('delhi');
+  expect(d.roads).toBeGreaterThan(7_500);
+  for (const n of ['Paryavaran Complex', 'Ashutosh Apartments', 'Saket', 'India Gate', 'Connaught Place', 'Red Fort'])
+    await expect(page.locator('#r-from')).toContainText(n);
+  await expect(page.locator('#r-from')).not.toContainText('Sector');
+  await expect(page.locator('[data-from=parya]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-to=free]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-from=gate]').click();
+  await expect(page.locator('#go')).toBeEnabled();
+  /* there and back again, twice: the city that you leave takes its things with it */
+  for (let i = 0; i < 2; i++) {
+    await page.locator('[data-route=city]').click();
+    await expect(page.locator('#go')).toBeEnabled({ timeout: 60_000 });
+    await expect(page.locator('[data-from=s39]')).toHaveAttribute('aria-pressed', 'true');
+    expect((await city()).city).toBe('city');
+    await page.locator('[data-route=delhi]').click();
+    await expect(page.locator('#go')).toBeEnabled({ timeout: 60_000 });
+    await expect(page.locator('[data-from=gate]')).toHaveAttribute('aria-pressed', 'true');
+  }
+  await page.locator('[data-route=city]').click();
+  await expect(page.locator('#go')).toBeEnabled({ timeout: 60_000 });
+  const end = await city();
+  expect(end.city).toBe('city');
+  expect(end.g, 'nothing of Delhi is left in memory').toBeLessThan(start.g * 1.5 + 60);
+  /* the last city is there again next time */
+  await page.locator('[data-route=delhi]').click();
+  await page.reload();
+  await ready(page, 'ride');
+  await expect(page.locator('[data-route=delhi]')).toHaveAttribute('aria-pressed', 'true');
+  expect((await city()).city).toBe('delhi');
+  clean(errors);
+});
+test('ride: from Hauz Khas to the chai in Saket in Easy, all the way', async ({ page, isMobile }) => {
+  test.skip(isMobile);
+  test.slow();
+  const errors = await open(page, {
+    hash: 'ride',
+    storage: { thumper: JSON.stringify({ v: 1, data: { city: 'delhi', 'way-delhi': 'hauz-saket' } }) },
+  });
+  await expect(page.locator('[data-from=hauz]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-to=saket]')).toHaveAttribute('aria-pressed', 'true');
+  await real(page, 1);
+  await page.locator('#go').click();
+  await expect(page.locator('#h-d')).toBeAttached();
+  const r = await page.evaluate(async () => {
+    const R = __t.RD;
+    R.inp.thr = 1;
+    for (let i = 0; i < 18_000 && !R.st.done; i++) {
+      __t.S.step(1 / 30, i / 30, true);
+      if (R.fall.on) R.pick();
+      if (i % 20 === 0) await new Promise(r => setTimeout(r));
+    }
+    R.inp.thr = 0;
+    return { done: R.st.done, km: R.m.dist / 1000, off: R.town.net.edge(R.road.x, R.road.z, 0).e };
+  });
+  expect(r.done).toBe(true);
+  expect(r.km).toBeGreaterThan(3);
+  expect(r.off).toBeLessThan(6);
+  clean(errors);
+});

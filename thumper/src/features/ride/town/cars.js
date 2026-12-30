@@ -105,7 +105,7 @@ export function createTraffic(net, seed = 5) {
     c.g.visible = false;
     return false;
   };
-  /* You are coming through the next junction, and they come from the side or turn across you: they wait short of it. Returns
+  /* You are coming through the next junction, and they come from the side, turn across you or turn off as you pass them: they wait short of it. Returns
      the metres they have left before their line, or null when they need not wait, or are already in it */
   const giveWay = (c, me) => {
     if (me.v < 2) return null;
@@ -123,7 +123,15 @@ export function createTraffic(net, seed = 5) {
       same = Math.cos(c.h - me.h),
       h = Math.atan2(n.z - a.z, n.x - a.x),
       turn = i ? Math.sin(Math.atan2(on.z - n.z, on.x - n.x) - h) : 0;
-    if (same > 0.8 || (same < -0.8 && turn < 0.5)) return null;
+    if (same > 0.8) {
+      /* it goes your way. Before it turns off, it lets you by when you are about to pass it on that side */
+      const ox = me.x - c.g.position.x,
+        oz = me.z - c.g.position.z,
+        behind = -(ox * Math.cos(c.h) + oz * Math.sin(c.h)),
+        side = (oz * Math.cos(c.h) - ox * Math.sin(c.h)) * Math.sign(turn);
+      if (Math.abs(turn) < 0.5 || side < c.g.userData.wide + 0.3 || side > 6 || behind < -c.g.userData.half - 1) return null;
+      if (behind > 4 + Math.max(0, me.v - c.v) * 4) return null;
+    } else if (same < -0.8 && turn < 0.5) return null;
     const gap = n.s - c.at - c.g.userData.half - (me.w || 8) / 2 - 1.5;
     return gap < -1 ? null : gap;
   };
@@ -163,23 +171,27 @@ export function createTraffic(net, seed = 5) {
             along = dx * fx + dz * fz,
             across = Math.abs(-dx * fz + dz * fx),
             gap = along - half - len;
-          if (along <= 0 || gap > 8 + c.v * 1.5 || across > wide + wd + 0.35 + (Math.cos(h - c.h) < 0.4 ? 0.5 : 0)) return;
+          /* they leave each other room, but after standing for a while they squeeze past */
+          const room = c.slim > 0 ? -0.15 : 0.35 + (Math.cos(h - c.h) < 0.4 ? 0.5 : 0);
+          if (along <= 0 || gap > 8 + c.v * 1.5 || across > wide + wd + room) return false;
           const s = Math.max(0, v * Math.max(0, Math.cos(h - c.h)));
           want = Math.min(want, Math.max(0, s * 0.95 + (gap - 2.2) * 0.55));
-          stop = true;
+          return (stop = true);
         };
         for (const o of cars)
           if (o !== c && o.live && Math.abs(o.g.position.x - c.g.position.x) < 40 && Math.abs(o.g.position.z - c.g.position.z) < 40)
             look(o.g.position.x, o.g.position.z, o.v, o.h, o.g.userData.half, o.g.userData.wide);
         const yours = Math.abs(me.y - c.g.position.y) < 2.5 && d < 40;
-        if (yours) look(me.x, me.z, me.v, me.h, 1, 0.4);
+        const you = yours && look(me.x, me.z, me.v, me.h, 1, 0.4);
         const gap = Math.abs(me.y - c.g.position.y) < 2.5 ? giveWay(c, me) : null;
         if (gap !== null) want = Math.min(want, gap > 0.5 ? Math.sqrt(5 * gap) : 0);
         if (c.wait > 1e6) want = 0;
-        /* two that wait for each other would wait for ever: after a while the first one goes */
+        /* two that wait for each other would wait for ever. After three seconds they squeeze past; where there is no room even
+           for that, the first one goes, unless it is you who stands there */
         c.still = c.v < 0.4 && stop && c.wait < 1e6 ? c.still + dt : 0;
-        if (c.still > 5 + (c.lane + 1) && !yours) want = Math.max(want, 2.5);
-        if (c.still > 9) c.still = 0;
+        c.slim = c.still > 3 ? 7 : Math.max(0, (c.slim || 0) - dt);
+        c.push = c.still > 6 + (c.lane + 1) * 1.5 ? 4 : Math.max(0, (c.push || 0) - dt);
+        if (c.push && !you && end > 6) want = Math.max(want, 2.5);
         c.v = Math.max(0, c.v + Math.max(-8.5 * dt, Math.min(2.1 * dt, want - c.v)));
         c.now = c.v;
         c.at += c.v * dt;

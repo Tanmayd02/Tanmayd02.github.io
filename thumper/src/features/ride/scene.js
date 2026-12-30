@@ -10,7 +10,7 @@ import { lerp, clamp, fuse, box, cyl } from '../../models/procedural/kit.js';
 import * as S from '../../core/stage.js';
 import { quality } from '../../app/graphics.js';
 import * as A from '../../audio/engine.js';
-import { FROM, TO } from '../../data/gurgaon.js';
+import { CITIES, known } from '../../data/cities.js';
 import { createTown } from './town/index.js';
 import { createTraffic } from './town/cars.js';
 import { kerbed } from './town/build.js';
@@ -28,6 +28,25 @@ import { createUnder } from './ground.js';
 import { createPond, flat, GROUND } from './pond.js';
 import { blurWheels } from '../../models/spin.js';
 
+/* a real place: the shape comes from src/data/cities.js and its map instead of from noise */
+const CITY = {
+  city: true,
+  w: 9,
+  k: 0,
+  kf: 0,
+  grade: 0.004,
+  bump: 0.0032,
+  wave: 9,
+  holes: 0.006,
+  grip: 1,
+  rough: 0.08,
+  edge: 40,
+  breaker: 0,
+  sides: 'city',
+  tree: 'round',
+  col: [0x6f7048, 0x9a8a68, 0xa39878],
+  traffic: 12,
+};
 export const ROUTES = {
   ghat: {
     name: 'Ghat road',
@@ -88,27 +107,8 @@ export const ROUTES = {
     col: [0x8d7a55, 0xa38a62, 0x7d6b4e],
     traffic: 3,
   },
-  /* a real place: the shape comes from data/gurgaon.js instead of from noise */
-  city: {
-    name: 'Gurgaon',
-    note: 'The real city: every road and every plot from open map data',
-    city: true,
-    w: 9,
-    k: 0,
-    kf: 0,
-    grade: 0.004,
-    bump: 0.0032,
-    wave: 9,
-    holes: 0.006,
-    grip: 1,
-    rough: 0.08,
-    edge: 40,
-    breaker: 0,
-    sides: 'city',
-    tree: 'round',
-    col: [0x6f7048, 0x9a8a68, 0xa39878],
-    traffic: 12,
-  },
+  city: { ...CITY, name: 'Gurgaon', note: 'The real city: every road and every plot from open map data' },
+  delhi: { ...CITY, name: 'Delhi', note: 'Its main parts, Saket and Paryavaran Complex: real roads from open map data' },
 };
 /* sun height and direction must match tools/ride/sky.py, which paints the glow round the sun into the picture */
 export const TIMES = {
@@ -300,7 +300,7 @@ export function Ride(hud) {
     manual = false,
     seed = 3,
     easy = false, // the bike follows the road by itself
-    way = 's32-s31', // from where to where; '-free' at the end means nowhere in particular
+    way = CITIES.city.way, // from where to where; '-free' at the end means nowhere in particular
     road = null, // the line through the real streets: laid out from where you are, and again when you take another turning
     STALL = 20 + GOAL,
     town = null,
@@ -554,6 +554,7 @@ export function Ride(hud) {
         C = [],
         J = [],
         UV = [],
+        lap = v => Math.floor(v / 1000) * 1000, // whole pictures away, the same for this whole piece
         m = OFF.length;
       for (let i = 0; i <= N; i++) {
         const s = s0 + i * DS,
@@ -570,7 +571,7 @@ export function Ride(hud) {
             .lerp(cB, v * 0.35 + 0.25 * (noise((s0 + i * DS) * 0.03 + j * 2 + side * 9) * 0.5 + 0.5))
             .multiplyScalar(1.02 + v * 0.16);
           C.push(cq.r, cq.g, cq.b);
-          UV.push((Q[Q.length - 3] % 1000) / 5, ((Q[Q.length - 1] % 1000) + Q[Q.length - 2] * 0.8) / 5);
+          UV.push((Q[Q.length - 3] - lap(Q[0])) / 5, (Q[Q.length - 1] - lap(Q[2]) + Q[Q.length - 2] * 0.8) / 5);
           if (i < N && j < m - 1) {
             const a = i * m + j,
               t = [a, a + 1, a + m, a + 1, a + m + 1, a + m];
@@ -1296,15 +1297,34 @@ export function Ride(hud) {
     return -wide(s) * (one ? 0.17 : 0.24);
   }
   /* ---- the town: where you start, and the line ahead ---- */
+  const cityOf = () => (R === ROUTES.delhi ? 'delhi' : 'city');
+  /* one city at a time: the other one leaves, with its traffic and its worker */
+  function moveIn() {
+    if (town && town.city !== cityOf()) {
+      town.dispose();
+      town = flow = road = dest = null;
+      pts = [];
+      cars.forEach(c => (c.live = c.g.visible = false));
+      grove([]);
+    }
+    if (!town) {
+      town = createTown({ world, glowM, city: cityOf() });
+      if (roadM) town.pave(roadM);
+    }
+    return town;
+  }
   const spotOf = ([lon, lat]) => {
     const [x, z] = toWorld(lat, lon, town.net.map);
     return { x, z };
   };
   function begin() {
+    moveIn();
     if (!town?.net) return; // the map is still on its way; lay() starts again when it is here
+    const city = CITIES[cityOf()];
+    if (!known(city, way)) way = city.way;
     const [f, t] = way.split('-'),
-      p = here || spotOf(FROM[f].at);
-    dest = t === 'free' ? null : { ...town.places[t], name: TO[t].name, chai: true };
+      p = here || spotOf(city.from[f].at);
+    dest = t === 'free' ? null : { ...town.places[t], name: city.to[t].name, chai: true };
     if (dest) dest.on = dest.road;
     const from = town.net.nearest(p.x, p.z, { reach: 200, fit: r => r.rank < 9 });
     chosen = null;
@@ -1524,11 +1544,14 @@ export function Ride(hud) {
         x = c.s - st.s,
         gap = x - half - 1,
         meet = gap / Math.max(1, v - c.now * c.dir); // seconds until you are beside it
-      if (x > 0 && (c.dir > 0 || across > 0.45) && Math.abs(c.o - st.d) < w + 0.6) lead.push({ gap, v: c.dir > 0 ? c.now * straight : 0 });
+      if (x > 0 && (c.dir > 0 || across > 0.45) && Math.abs(c.o - st.d) < w + 0.6 && !(st.round > 0))
+        lead.push({ gap, v: c.dir > 0 ? c.now * straight : 0 });
       /* you meet oncoming traffic on your own side of the road, whatever you were doing */
-      else if (Math.abs(x) < half + 3 || (x > 0 && meet < 5)) near.push({ d: c.o, r: w + 1, side: c.dir < 0 ? -1 : 0 });
+      else if (Math.abs(x) < half + 3 || (x > 0 && (meet < 5 || (st.round > 0 && gap < 12))))
+        near.push({ d: c.o, r: w + 1, side: c.dir < 0 ? -1 : 0 });
     }
-    return { near, most: pace(at, st.s, v, { mu: (R === ROUTES.trail ? GRIP.trail : GRIP.road) * (wet ? WET : 1), lead }) };
+    const most = pace(at, st.s, v, { mu: (R === ROUTES.trail ? GRIP.trail : GRIP.road) * (wet ? WET : 1), lead });
+    return { near, most: st.round > 0 ? Math.min(most, 2.5) : most };
   }
   const carBlock = c => {
     const q = c.g.userData,
@@ -1899,10 +1922,10 @@ export function Ride(hud) {
     async lay(pause, left) {
       cold = false;
       if (R.city) {
-        town ??= createTown({ world, glowM });
-        const first = !town.net;
-        await Promise.all([town.load(pause), Traffic.load()]);
-        if (left()) return;
+        const mine = moveIn(),
+          first = !mine.net;
+        await Promise.all([mine.load(pause), Traffic.load()]);
+        if (left() || mine !== town) return;
         if (first || !road) reset();
         const until = performance.now() + 20000;
         while (!left() && performance.now() < until) {
@@ -1985,6 +2008,9 @@ export function Ride(hud) {
         B_ = st.done ? 0.8 : on ? Math.max(kB, inp.brk) : 0;
       const ahead = easy && on && !st.done ? watch(M.v) : null;
       if (ahead) {
+        /* it waits for you and you wait for it: after four seconds with the throttle open you creep round */
+        st.held = T_ > 0.3 && M.v < 0.5 ? (st.held || 0) + dt : 0;
+        st.round = st.held > 4 ? 6 : Math.max(0, (st.round || 0) - dt);
         T_ = Math.min(T_, clamp((ahead.most - M.v) * 0.4, 0, 1));
         B_ = Math.max(B_, clamp((M.v - ahead.most) * 0.45 - 0.05, 0, 0.85));
       }

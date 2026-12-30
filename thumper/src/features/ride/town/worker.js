@@ -10,7 +10,13 @@ onmessage = async ({ data }) => {
   const { type } = data;
   if (type === 'net') {
     net = await createNet(readNet(data.bytes));
-    builder = createBuilder({ net, block: (i, j) => blocks.get(i * 100 + j) || null, places: data.places });
+    builder = createBuilder({
+      net,
+      block: (i, j) => blocks.get(i * 100 + j) || null,
+      places: data.places,
+      marks: data.marks,
+      zones: data.zones,
+    });
     postMessage({ type: 'ready' });
   } else if (type === 'block') {
     blocks.set(data.i * 100 + data.j, data.bytes ? readBlock(data.bytes, data.i, data.j, net.map) : null);

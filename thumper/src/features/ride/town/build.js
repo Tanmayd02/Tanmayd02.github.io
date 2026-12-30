@@ -6,6 +6,7 @@
    when a browser allows no worker. In: plain numbers. Out: plain lists for shapes, see index.js. */
 import { LAND } from './data.js';
 import { Flat, Pile, Shade, Solid } from './pile.js';
+import { KINDS, mason } from './monuments.js';
 import { BOARDS, SHOPS } from './names.js';
 
 export const SIZE = 150;
@@ -111,12 +112,56 @@ export function cut(p) {
   return out;
 }
 
-/* places: { key: { x, z, kind, board } } where you can stop for chai. block(i, j): what readBlock gave, or null */
-export function createBuilder({ net, block, places = {} }) {
+/* places: { key: { x, z, kind, board } } where you can stop for chai. marks, zones: see places.js, already in metres.
+   block(i, j): what readBlock gave, or null */
+export function createBuilder({ net, block, places = {}, marks = [], zones = [] }) {
   const { half, blocks } = net.map,
     side = (2 * half) / blocks,
     blockAt = (x, z) => block(Math.floor((x + half) / side), Math.floor((z + half) / side)),
-    landAt = (x, z) => blockAt(x, z)?.land(x, z) ?? 0;
+    landAt = (x, z) => blockAt(x, z)?.land(x, z) ?? 0,
+    kept = [...Object.values(places), ...marks.filter(m => m.clear)], // no house here
+    bare = marks.filter(m => m.bare),
+    /* no trees round a monument, nor in the view it has in front of it: [how far, half as wide] */
+    open = (x, z) =>
+      bare.some(m => {
+        const dx = x - m.x,
+          dz = z - m.z;
+        if (Math.hypot(dx, dz) < m.bare) return true;
+        if (!m.view) return false;
+        const c = Math.cos(m.h),
+          s = Math.sin(m.h),
+          k = dz * c - dx * s;
+        return k > 0 && k < m.view[0] && Math.abs(dx * c + dz * s) < m.view[1];
+      }),
+    /* a wall round a fort, as pieces of about twenty metres */
+    ramparts = marks
+      .filter(m => m.kind === 'rampart')
+      .flatMap(m =>
+        m.p.slice(1).flatMap((b, i) => {
+          const a = m.p[i],
+            L = Math.hypot(b[0] - a[0], b[1] - a[1]),
+            n = Math.max(1, Math.round(L / 20)),
+            h = Math.atan2(b[1] - a[1], b[0] - a[0]);
+          return Array.from({ length: n }, (_, k) => ({
+            x: a[0] + ((b[0] - a[0]) * (k + 0.5)) / n,
+            z: a[1] + ((b[1] - a[1]) * (k + 0.5)) / n,
+            h,
+            L: L / n,
+            high: m.high,
+            tower: k === 0,
+          }));
+        }),
+      ),
+    ring = ramparts.reduce(
+      (b, p) => [Math.min(b[0], p.x), Math.max(b[1], p.x), Math.min(b[2], p.z), Math.max(b[3], p.z)],
+      [Infinity, -Infinity, Infinity, -Infinity],
+    ),
+    /* the map has that wall as houses too */
+    onWall = ({ x, z, hx, hz, c, s }) => {
+      const R = Math.hypot(hx, hz);
+      if (x + R < ring[0] || x - R > ring[1] || z + R < ring[2] || z - R > ring[3]) return false;
+      return ramparts.some(p => Math.abs((p.x - x) * c + (p.z - z) * s) < hx + 5 && Math.abs((p.z - z) * c - (p.x - x) * s) < hz + 5);
+    };
 
   /* ---- buildings by place: which stand in a cell, and is there one here ---- */
   const known = new WeakMap(); // block -> its buildings by square of 30 metres
@@ -208,6 +253,14 @@ export function createBuilder({ net, block, places = {} }) {
     });
     return hit;
   };
+  /* where the map lays a ramp over the edge of the road beside it, that road has to stay free */
+  const over = (x, z, y, not) => {
+    let hit = false;
+    net.each(x, z, (r, i, t, d, h) => {
+      if (r !== not && d < r.w / 2 - 0.5 && h < y && y - h < 4.2) hit = true;
+    });
+    return hit;
+  };
   const roadsIn = (x0, z0, pad = 0) => {
     const out = new Set();
     for (let x = x0 - pad; x <= x0 + SIZE + pad; x += 50)
@@ -276,7 +329,15 @@ export function createBuilder({ net, block, places = {} }) {
       bikes = [],
       props = [],
       hits = [];
-    let high = 12;
+    let high = 12,
+      broad = 0;
+    /* where the pictures of the ground and the road are counted from: whole pictures away, so that cells join up, and one
+       place for the whole cell. Wrapped corner by corner, a kilometre of pictures would be pressed into one strip */
+    const lap = (v, n) => Math.floor(v / n) * n,
+      soilX = lap(X, 1000),
+      soilZ = lap(Z, 1000),
+      tarX = lap(X, 1275),
+      tarZ = lap(Z, 1275);
     const inside = (x, z) => x >= X && z >= Z && x < X + SIZE && z < Z + SIZE,
       /* high and low: where it ends and begins, so that you can ride under a bridge and over a street */
       box = (x, z, h, hx, hz, kind, high, low = -1) => hits.push([x, z, h, hx, hz, high, kind, low]),
@@ -312,7 +373,7 @@ export function createBuilder({ net, block, places = {} }) {
             z = Z + j * w,
             c = GROUND[landAt(Math.min(X + SIZE - 0.1, x + 0.01), Math.min(Z + SIZE - 0.1, z + 0.01))] || GROUND[0],
             k = 0.88 + 0.24 * (Math.abs(Math.sin(x * 0.171 + z * 0.093) * 43.7) % 1);
-          row.push([x - X, -0.05, z - Z, (x % 1000) / 5, (z % 1000) / 5, 0, 0, c[0] * k, c[1] * k, c[2] * k]);
+          row.push([x - X, -0.05, z - Z, (x - soilX) / 5, (z - soilZ) / 5, 0, 0, c[0] * k, c[1] * k, c[2] * k]);
         }
         rows.push(row);
       }
@@ -325,7 +386,8 @@ export function createBuilder({ net, block, places = {} }) {
       const l = rail(r),
         w = r.w / 2,
         up = 0.013 - r.rank * 0.0008;
-      let run = [];
+      let run = [],
+        s0 = 0;
       const flush = () => {
         if (run.length > 1) road.band(run);
         run = [];
@@ -337,7 +399,10 @@ export function createBuilder({ net, block, places = {} }) {
           flush();
           continue;
         }
-        if (!run.length) run.push(across(a));
+        if (!run.length) {
+          s0 = lap(a.s, 960);
+          run.push(across(a));
+        }
         run.push(across(b));
         const y = Math.max(a.y, b.y);
         if (y > 0.3) flyover(r, a, b, w);
@@ -348,7 +413,7 @@ export function createBuilder({ net, block, places = {} }) {
         for (const e of [-1, 1]) {
           const x = q.x + q.nx * w * e,
             z = q.z + q.nz * w * e;
-          row.push([x - X, q.y + up, z - Z, (x % 1300) / 1.7, (z % 1300) / 1.7, e < 0 ? 0 : 1, (q.s % 960) / 24]);
+          row.push([x - X, q.y + up, z - Z, (x - tarX) / 1.7, (z - tarZ) / 1.7, e < 0 ? 0 : 1, (q.s - s0) / 24]);
         }
         return row;
       }
@@ -379,7 +444,7 @@ export function createBuilder({ net, block, places = {} }) {
             S = [P[0], hi(a), P[2]];
           e > 0 ? solid.face(Q, P, S, R, GREY, 4) : solid.face(P, Q, R, S, GREY, 4);
           e > 0 ? solid.face(D, C, R, S, GREY, 4) : solid.face(C, D, S, R, GREY, 4);
-          if (near)
+          if (near && !over(mid[0], mid[1], y, r))
             box(
               mid[0],
               mid[1],
@@ -422,8 +487,8 @@ export function createBuilder({ net, block, places = {} }) {
             z1 = q.z + Math.sin(-a) * w,
             y = q.y + 0.013 - r.rank * 0.0008 - 0.0004;
           rows.push([
-            [x1 - X, y, z1 - Z, (x1 % 1300) / 1.7, (z1 % 1300) / 1.7, 0.4, (q.s % 960) / 24],
-            [x0 - X, y, z0 - Z, (x0 % 1300) / 1.7, (z0 % 1300) / 1.7, 0.6, (q.s % 960) / 24],
+            [x1 - X, y, z1 - Z, (x1 - tarX) / 1.7, (z1 - tarZ) / 1.7, 0.4, (q.s % 960) / 24],
+            [x0 - X, y, z0 - Z, (x0 - tarX) / 1.7, (z0 - tarZ) / 1.7, 0.6, (q.s % 960) / 24],
           ]);
         }
         road.band(rows, true);
@@ -456,7 +521,7 @@ export function createBuilder({ net, block, places = {} }) {
             kind = pick(d, ['neem', 'neem', 'fig', 'ashoka']),
             keep = d(),
             turn = d() * 6;
-          if (keep > (kerb ? 0.72 : 0.4) || q.y > 0.3 || !inside(q.x, q.z) || landAt(q.x, q.z) === LAND.shops) continue;
+          if (keep > (kerb ? 0.72 : 0.4) || q.y > 0.3 || !inside(q.x, q.z) || landAt(q.x, q.z) === LAND.shops || open(q.x, q.z)) continue;
           if (covered(q.x, q.z, q.y, r, 0.5) || covered(q.x, q.z, q.y, r, 1.5, 12) || built(q.x, q.z, 0.9)) continue;
           const y0 = kerb ? KERB : 0;
           trees[kind].push([q.x - X, q.y + y0 - 0.05, q.z - Z, turn, kind === 'fig' && lane ? k * 0.75 : k]);
@@ -558,7 +623,9 @@ export function createBuilder({ net, block, places = {} }) {
           if (q.y > 0.3 || !free(q, 0.5) || !covered(along(l, s, w + 8).x, along(l, s, w + 8).z, q.y, r, 4)) continue;
           if (d() > 0.86 && !covered(other.x, other.z, q.y, r)) trees.ashoka.push([q.x - X, 0.05, q.z - Z, d() * 6, 0.45 + d() * 0.2]);
           else trees.shrub.push([q.x - X, 0.05, q.z - Z, d() * 6, k]);
-          if (Math.round(s / 3.6) % 2) box(along(l, s, w + 0.35).x, along(l, s, w + 0.35).z, q.h, 3.7, 0.3, 'the divider', 0.4);
+          const ends = [-3.7, 3.7].map(v => along(l, s + v, w + 0.35));
+          if (Math.round(s / 3.6) % 2 && !ends.some(v => covered(v.x, v.z, v.y, r, 0.4)))
+            box(along(l, s, w + 0.35).x, along(l, s, w + 0.35).z, q.h, 3.7, 0.3, 'the divider', 0.4);
         }
       /* poles with far too many wires */
       if (lane && r.rank < 7) {
@@ -596,7 +663,10 @@ export function createBuilder({ net, block, places = {} }) {
         });
       }
       /* cars: along the lanes, and in rows where there are shops */
-      const shops = q => landAt(q.x, q.z) === LAND.shops;
+      const shops = q => landAt(q.x, q.z) === LAND.shops,
+        /* on the inside of a sharp bend a car would stand across the lane */
+        bent = (m, s, free) =>
+          [-7.5, -5, -2.5, 2.5, 5, 7.5].some(v => Math.hypot(along(l, s + v, 0).x - m.x, along(l, s + v, 0).z - m.z) < free);
       if (lane || r.rank === 8)
         for (const e of [-1, 1]) {
           let busy = -9;
@@ -609,7 +679,7 @@ export function createBuilder({ net, block, places = {} }) {
                 ok =
                   inside(m.x, m.z) &&
                   [m, f, along(l, s, e * (w + 1))].every(v => !covered(v.x, v.z, v.y, r, 1.1) && !built(v.x, v.z, 1.3) && shops(v));
-              if (!ok) continue;
+              if (!ok || bent(m, s, w + 2.3)) continue;
               for (const t of [-1.35, 1.35]) {
                 const a = along(l, s + t, e * (w + 0.3)),
                   c = along(l, s + t, e * (w + 5)),
@@ -650,6 +720,7 @@ export function createBuilder({ net, block, places = {} }) {
             if (built(m.x, m.z, 1.05)) m = along(l, s, e * (w + 0.35));
             if (!inside(m.x, m.z) || covered(m.x, m.z, m.y, r, 3) || built(m.x, m.z, 1.1)) continue;
             if (trees.neem.concat(trees.fig, trees.ashoka).some(t => Math.hypot(t[0] + X - m.x, t[2] + Z - m.z) < 3)) continue;
+            if (bent(m, s, w + 0.1)) continue;
             busy = s;
             const h = m.h + (e > 0 ? Math.PI : 0) + (d() - 0.5) * 0.08;
             cars.push([m.x - X, 0, m.z - Z, h, d()]);
@@ -692,10 +763,10 @@ export function createBuilder({ net, block, places = {} }) {
           for (const q of standing(x, z)) {
             if (seen.has(q) || !inside(q.box.x, q.box.z)) continue;
             seen.add(q);
-            const spot = Object.values(places).find(
+            const spot = kept.find(
               p => Math.hypot(p.x - q.box.x, p.z - q.box.z) < Math.max(p.clear, Math.hypot(q.box.hx, q.box.hz) * 0.8 + 3),
             );
-            if (spot) {
+            if (spot || onWall(q.box)) {
               q.gone = true;
               continue;
             }
@@ -734,7 +805,8 @@ export function createBuilder({ net, block, places = {} }) {
     function building(q) {
       const { box: o, type } = q,
         r = dice(q.seed),
-        shopZone = landAt(o.x, o.z) === LAND.shops,
+        zone = zones.find(a => Math.hypot(a.x - o.x, a.z - o.z) < a.r && o.area > 150),
+        shopZone = zone?.kind === 'shop' || landAt(o.x, o.z) === LAND.shops,
         f = faceOf(q),
         /* front left corner seen from the road, and the way to the right */
         u = [f.nz, 0, -f.nx],
@@ -744,22 +816,25 @@ export function createBuilder({ net, block, places = {} }) {
         square = o.fill > 0.8;
       let floors = Math.max(1, Math.round(q.h / FLOOR));
       /* heights in the map are guesses. A market of the housing board has three or four floors */
-      if (shopZone && o.area < 1800) floors = Math.min(floors, 3 + Math.round(r()));
+      if (zone) floors = zone.floors;
+      else if (shopZone && o.area < 1800) floors = Math.min(floors, 3 + Math.round(r()));
       const kind =
-        type === 3
-          ? 'shed'
-          : shopZone && floors <= 5
-            ? 'shop'
-            : type === 1
-              ? 'flats'
-              : type === 2
-                ? 'office'
-                : type === 4
-                  ? 'hall'
-                  : o.area < 38
-                    ? 'hut'
-                    : 'house';
-      const tint = pick(r, TINTS).map(c => c * (0.92 + r() * 0.12)),
+        zone?.kind === 'stone'
+          ? 'stone' // a ministry
+          : type === 3
+            ? 'shed'
+            : shopZone && floors <= 5
+              ? 'shop'
+              : type === 1
+                ? 'flats'
+                : type === 2
+                  ? 'office'
+                  : type === 4
+                    ? 'hall'
+                    : o.area < 38
+                      ? 'hut'
+                      : 'house';
+      const tint = zone ? zone.tint : pick(r, TINTS).map(c => c * (0.92 + r() * 0.12)),
         tall = floors * FLOOR + (kind === 'house' && floors > 3 ? 0 : 0.4);
       high = Math.max(high, floors * 3.7 + 4);
       if (!near) return plain(q, kind, tint, floors, r);
@@ -803,6 +878,7 @@ export function createBuilder({ net, block, places = {} }) {
           office: pick(r, ['farE', 'farF']),
           shop: 'farG',
           hall: 'farH',
+          stone: 'farH',
           shed: 'farC',
           hut: 'farC',
         }[kind],
@@ -1048,6 +1124,7 @@ export function createBuilder({ net, block, places = {} }) {
             let tile = win,
               lit = r() < busy ? 0.4 + r() * 0.6 : 0.02;
             if (kind === 'office') tile = g ? (i % 2 ? 'glassA' : 'stone') : glass;
+            else if (kind === 'stone') tile = g || i % 3 === 0 ? 'stone' : 'winA';
             else if (kind === 'flats') tile = g ? 'plasterB' : flat;
             else if (kind === 'shed') tile = g && i % 3 === 1 ? 'shut' : f % 2 ? 'plasterB' : 'concrete';
             else if (kind === 'hut') tile = g && i === 0 && si === 0 ? 'shut' : 'plasterB';
@@ -1172,7 +1249,7 @@ export function createBuilder({ net, block, places = {} }) {
             c = z + (d() - 0.5) * 7,
             k = landAt(a, c),
             want = k === LAND.park ? 0.42 : k === LAND.wood ? 0.6 : k === 0 ? 0.1 : k === LAND.plots ? 0.05 : 0;
-          if (d() > want || !inside(a, c) || covered(a, c, 0, null, 2.2, 12) || built(a, c, 1.6)) continue;
+          if (d() > want || !inside(a, c) || open(a, c) || covered(a, c, 0, null, 2.2, 12) || built(a, c, 1.6)) continue;
           const size = 0.7 + d() * 0.55;
           trees[d() > 0.7 ? 'fig' : d() > 0.25 ? 'neem' : 'ashoka'].push([a - X, -0.1, c - Z, d() * 6, size]);
           if (!near) continue;
@@ -1181,6 +1258,111 @@ export function createBuilder({ net, block, places = {} }) {
         }
       yield;
       if (near) for (const [key, p] of Object.entries(places)) if (inside(p.x, p.z)) stall(key, p);
+      for (const m of marks) if (m.kind !== 'rampart' && inside(m.x, m.z)) mark(m);
+      for (const p of ramparts) if (inside(p.x, p.z)) rampart(p);
+    }
+    function mark(m) {
+      const k = mason({ walls, solid, X, Z, near, r: dice(m.x * 0.7 + m.z) }),
+        f = k.frame(m.x, m.z, m.h),
+        c = Math.cos(m.h),
+        s = Math.sin(m.h);
+      if (m.kind === 'metro' || m.kind === 'board' || m.kind === 'flats') return named(m, k, f);
+      const { solid: hard, what } = KINDS[m.kind]({ ...m, f }, { ...k, near });
+      high = Math.max(high, { minar: 80, mast: 70, gate: 46, jama: 52, bhavan: 62, cupola: 56 }[m.kind] || 44);
+      broad = Math.max(broad, m.broad || 25);
+      for (const [i, j, w, d, h] of hard) box(m.x + c * i - s * j, m.z + s * i + c * j, m.h, w, d, what, h);
+    }
+    /* small things with a name on them: a metro entrance, a sign, a block of flats */
+    function named(m, k, f) {
+      const W = m.wide,
+        D = m.deep,
+        r = dice(m.x + m.z),
+        c = Math.cos(m.h),
+        s = Math.sin(m.h),
+        hit = (i, j, w, d, h, what) => box(m.x + c * i - s * j, m.z + s * i + c * j, m.h, w, d, what, h);
+      if (m.kind === 'metro') {
+        k.block(f, 0, 0, -D / 2, W, 0.35, D, 'concrete', [0.8, 0.79, 0.76], 0.1);
+        for (const i of [-1, 1]) k.block(f, i * (W / 2 - 0.15), 0.35, -D / 2, 0.3, 3, D, 'glassA', [1, 1, 1], 0.6);
+        walls.quad(f.at(-W / 2 + 0.3, 0.35, -D + 0.3), f.u, UP, W - 0.6, 3, 'glassB', [1, 1, 1], { lit: 0.8, gloss: 1 });
+        k.block(f, 0, 3.35, -D / 2 + 0.6, W + 1.2, 0.3, D + 1.6, 'concrete', [1.1, 1.1, 1.08], 0.2);
+        sign(f.at(-W / 2 + 0.6, 3.75, 1.42), f.u, W - 1.2, 1.15, m.board);
+        hit(0, -D / 2, W / 2, D / 2, 4, 'the metro entrance');
+      } else if (m.kind === 'board') {
+        for (const i of [-1, 1]) k.block(f, i * (W / 2 - 0.35), 0, -0.6, 0.7, 3.6, 0.7, 'brick', [1, 0.95, 0.9], 0.2);
+        k.block(f, 0, 2.2, -0.6, W - 0.1, 1.5, 0.3, 'plasterA', [0.8, 0.8, 0.76], 0.2);
+        sign(f.at(-W / 2 + 0.3, 2.3, -0.43), f.u, W - 0.6, 1.3, m.board);
+        hit(0, -0.6, W / 2, 0.4, 3.6, 'the name board');
+      } else {
+        const F = 5,
+          base = 2.7,
+          n = Math.round(W / 3.4),
+          bw = W / n,
+          col = [1.02, 0.86, 0.72];
+        high = Math.max(high, 22);
+        for (let i = 0; i <= n; i++)
+          k.block(f, -W / 2 + 0.2 + (i * (W - 0.4)) / n, 0, -0.2, 0.4, base, 0.4, 'concrete', [0.95, 0.93, 0.9], 0.1);
+        k.block(f, 0, 0, -D / 2 - 2, W, base, D - 4, 'plasterB', [0.5, 0.48, 0.46], 0.1);
+        for (let y = 0; y < F; y++) {
+          const h = base + y * FLOOR;
+          for (let i = 0; i < n; i++)
+            walls.quad(f.at(-W / 2 + i * bw, h, 0), f.u, UP, bw, FLOOR, i % 2 ? 'flatA' : 'flatB', col, { lit: r() > 0.4 ? 0.8 : 0.04 });
+          for (const [p, d] of [
+            [f.at(W / 2, h, 0), f.n.map(v => -v)],
+            [f.at(-W / 2, h, -D), f.n],
+          ])
+            for (let i = 0; i < 4; i++)
+              walls.quad([p[0] + (d[0] * D * i) / 4, h, p[2] + (d[2] * D * i) / 4], d, UP, D / 4, FLOOR, i % 2 ? 'winA' : 'plasterB', col, {
+                lit: i % 2 && r() > 0.5 ? 0.7 : 0.02,
+              });
+          walls.wall(
+            f.at(W / 2, h, -D),
+            f.u.map(v => -v),
+            UP,
+            W,
+            FLOOR,
+            'plasterB',
+            col,
+            r,
+          );
+          walls.box(f.at(-W / 2, h - 0.12, 0.9), f.u, W, 0.14, 0.9, 'concrete', [1.1, 1.08, 1.04], { under: true, back: false });
+        }
+        const H = base + F * FLOOR;
+        k.block(f, 0, H, -D / 2, W, 0.95, D, 'plasterA', col, 0.1);
+        roofTop(...f.at(W * 0.2, 0, -D * 0.6).filter((_, i) => i !== 1), H + 0.95, m.h, r);
+        /* its name over the way in */
+        k.block(f, 0, base + 0.05, 1.05, W * 0.86, 1.3, 0.2, 'plasterA', [0.9, 0.88, 0.8], 0.2);
+        sign(f.at(-W * 0.41, base + 0.12, 1.19), f.u, W * 0.82, 1.16, m.board);
+        hit(0, -D / 2, W / 2, D / 2, H, 'Ashutosh Apartments');
+      }
+    }
+    function rampart(p) {
+      const k = mason({ walls, solid, X, Z, near, r: dice(p.x + p.z * 0.3) }),
+        f = k.frame(p.x, p.z, p.h),
+        red = [1.24, 0.6, 0.44];
+      high = Math.max(high, p.high + 6);
+      broad = Math.max(broad, 14);
+      k.block(f, 0, 0, 0, p.L + 0.4, p.high, 3.4, 'stone', red, 0.55);
+      k.block(f, 0, p.high * 0.62, 0, p.L + 0.4, 0.5, 3.8, 'stone', red, 0.5);
+      if (near)
+        for (let i = -p.L / 2 + 0.9; i < p.L / 2; i += 1.9)
+          for (const e of [-1, 1]) solid.box(...f.at(i, p.high, e * 1.4), p.h, 1.2, 1.3, 0.5, [0.86, 0.44, 0.33]);
+      if (p.tower)
+        k.round(
+          f,
+          -p.L / 2,
+          0,
+          [
+            [5.2, 0],
+            [4.8, p.high + 1.5],
+            [5.3, p.high + 1.8],
+            [5.3, p.high + 2.8],
+            [0.1, p.high + 2.8],
+          ],
+          'stone',
+          red,
+          { sides: 12, lit: 0.6 },
+        );
+      box(p.x, p.z, p.h, p.L / 2 + 0.2, 1.8, 'the wall of the Red Fort', p.high);
     }
     /* where the chai is */
     function stall(key, p) {
@@ -1279,6 +1461,7 @@ export function createBuilder({ net, block, places = {} }) {
       props,
       hits,
       high,
+      broad,
     };
   }
   return { build, built, covered, landAt, lampsOf };

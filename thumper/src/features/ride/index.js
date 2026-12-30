@@ -6,7 +6,7 @@ import { cur, setBike, store } from '../../app/state.js';
 import { expose } from '../../app/debug.js';
 import { Ride, ROUTES, TIMES } from './scene.js';
 import { smooth } from './score.js';
-import { CREDIT, FROM, TO } from '../../data/gurgaon.js';
+import { CITIES, known } from '../../data/cities.js';
 import { createChart, createMini } from './town/chart.js';
 import { toWorld } from './town/data.js';
 import { quality } from '../../app/graphics.js';
@@ -15,26 +15,29 @@ import { NAMES } from '../../core/quality.js';
 let RD;
 expose('RD', () => RD);
 
-/* a start and a goal that make sense together; nobody rides to where they already are */
-const known = way => {
-  const [f, t] = String(way).split('-');
-  return FROM[f] && TO[t] && f !== t;
+const credit = CITIES.city.credit.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(', ');
+/* the way chosen last time in this city, if it still exists */
+const kept = c => {
+  const w = store.get(c.key, c.way);
+  return known(c, w) ? w : c.way;
 };
-const credit = CREDIT.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(', ');
 
 export default {
   id: 'ride',
   nav: 'Ride',
   mount(scope) {
-    const saved = store.get('way', 's32-s31'),
+    const last = store.get('city', 'city'),
+      route = CITIES[last] ? last : 'city',
       o = {
-        route: 'city',
+        route,
         time: 'dawn',
         wet: false,
         goal: true,
-        way: known(saved) ? saved : 's32-s31',
+        way: kept(CITIES[route]),
         easy: store.get('ride-easy', false) === true,
       };
+    /* the city you ride in, or nothing on the other roads */
+    const town = () => CITIES[o.route];
     const pick = (k, list) =>
       Object.entries(list)
         .map(
@@ -45,7 +48,7 @@ export default {
     main.innerHTML = `<section class="stage ride" id="rv"><div class="hud" id="hud" hidden><div class="spd"><b id="h-s">0</b><small>km/h</small></div><div class="gear"><span id="h-g"></span><br><span id="h-d"></span></div><p class="nav" id="h-n" hidden></p><canvas class="mini" id="h-m" aria-hidden="true" hidden></canvas><div class="meters"><div>Revs<span id="h-r"></span><u><i id="m-r"></i></u></div><div>Lean<span id="h-l"></span><u><i id="m-l"></i></u></div><div>Grip used<span id="h-t"></span><u><i id="m-t"></i></u></div><div>Front travel<span id="h-f"></span><u><i id="m-f"></i></u></div><div>Rear travel<span id="h-b"></span><u><i id="m-b"></i></u></div></div><div class="acts"><button id="r-cam">Follow view</button><button id="r-gear">Manual gears</button><button id="r-open" hidden>Map</button><button id="r-end">Stop</button></div>
     <div class="pad"><div class="hands"><div class="shift"><button id="p-dn" hidden>Gear down</button><button id="p-up" hidden>Gear up</button></div><div class="steer" id="r-str" role="slider" aria-label="Steer" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0"><i></i><span>Slide to steer</span></div></div><div><button data-p="brk" data-v="1">Brake</button><button class="go" data-p="thr" data-v="1">Throttle</button></div></div>
     <div class="fallen" id="r-fall" role="alertdialog" aria-labelledby="f-h" aria-describedby="f-p" hidden><h2 id="f-h"></h2><p id="f-p"></p><button class="btn lg" id="f-up">Pick it up</button></div></div>
-    <div class="atlas" id="r-atlas" role="dialog" aria-label="Map of Gurgaon" hidden><canvas id="a-map" tabindex="0" role="img" aria-label="Map of Gurgaon. Arrow keys move it, plus and minus zoom"></canvas><p class="hint" id="a-t">Tap a road to choose a place</p><div class="zoom"><button id="a-in" aria-label="Zoom in">+</button><button id="a-out" aria-label="Zoom out">−</button></div><div class="row"><button class="btn" id="a-go" disabled>Take me there</button><button class="btn ghost" id="a-put" disabled>Put me there</button><button class="btn ghost" id="a-no">Back to the ride</button></div></div>
+    <div class="atlas" id="r-atlas" role="dialog" aria-label="Map" hidden><canvas id="a-map" tabindex="0" role="img" aria-label="Map. Arrow keys move it, plus and minus zoom"></canvas><p class="hint" id="a-t">Tap a road to choose a place</p><div class="zoom"><button id="a-in" aria-label="Zoom in">+</button><button id="a-out" aria-label="Zoom out">−</button></div><div class="row"><button class="btn" id="a-go" disabled>Take me there</button><button class="btn ghost" id="a-put" disabled>Put me there</button><button class="btn ghost" id="a-no">Back to the ride</button></div></div>
     <div class="setup" id="setup"><div><h1 id="r-h">Ride it</h1><p id="r-sum" class="soft" style="margin-top:8px">Each bike uses its own torque, gearing, weight and suspension travel. Best with headphones.</p></div><div class="opts"><fieldset><legend>Bike</legend>${chips(cur)}</fieldset><fieldset><legend>Road</legend><div class="seg">${Object.entries(
       ROUTES,
     )
@@ -55,13 +58,20 @@ export default {
       .map(([k, r]) => `<button data-time="${k}" aria-pressed="${k === o.time}">${r.name}</button>`)
       .join(
         '',
-      )}</div></fieldset><fieldset><legend>Weather</legend><div class="seg"><button data-wet="0" aria-pressed="true">Dry</button><button data-wet="1" aria-pressed="false">Monsoon</button></div></fieldset><fieldset id="r-from"><legend>Start</legend><div class="seg">${pick('from', FROM)}</div></fieldset><fieldset id="r-to"><legend>Ride to</legend><div class="seg">${pick('to', TO)}</div></fieldset><fieldset id="r-goal"><legend>Ride</legend><div class="seg"><button data-goal="1" aria-pressed="true">Chai run, 3 km</button><button data-goal="0" aria-pressed="false">No finish line</button></div></fieldset><fieldset><legend>Riding</legend><div class="seg"><button data-easy="0" aria-pressed="${!o.easy}">Real<small>you do everything</small></button><button data-easy="1" aria-pressed="${o.easy}">Easy<small>steers and slows for bends</small></button></div></fieldset></div><div id="r-map"></div><div id="r-best"></div><div class="row"><button class="btn lg" id="go">Start riding</button><p id="r-keys" class="soft keys" style="font-size:14px;margin-left:8px">Arrows or WASD to ride, E and Q to shift up and down, H horn, C camera, M map, Esc to stop</p><a class="soft" id="r-gfx" href="#graphics" style="font-size:14px">Graphics: ${NAMES[quality.choice]}</a></div></div></section>
-  <section class="band"><div class="wrap split"><h2>What to try</h2><ul class="lines"><li><h3>CB350RS</h3><p class="soft">Leave it in fourth and roll on from 40 km/h. It pulls cleanly because peak torque sits at 3,000 rpm.</p></li><li><h3>Meteor 350</h3><p class="soft">Take the broken trail and watch the rear suspension run out at 90 mm. Then ride the highway at dusk, which suits it better.</p></li><li><h3>Scrambler 400 X</h3><p class="soft">Hold a gear past 7,000 rpm, where the power arrives. Then hit a speed breaker at 40 km/h: 150 mm of travel takes most of it.</p></li><li><h3>How to stay on</h3><p class="soft">Brake before the corner, not in it. Lean and braking share the same grip, and the Grip bar shows how much is left. Wet roads have about 60% of it. Stop within reach of the stall: nobody brakes for you.</p></li><li><h3>What is measured and what is not</h3><p class="soft">Power, gearing, weight and travel are published figures. Spring rates and vibration are my own tuning.</p></li><li><h3>How real is Gurgaon</h3><p class="soft">Every road, flyover and building outline comes from open map data, at full size and in its real place: 21,000 roads and 135,000 buildings. Heights are mostly estimates. What a house looks like, the shop signs, parked cars and trees are made up. Underpasses are drawn at street level. Map data: ${credit}.</p></li></ul></div></section>`;
+      )}</div></fieldset><fieldset><legend>Weather</legend><div class="seg"><button data-wet="0" aria-pressed="true">Dry</button><button data-wet="1" aria-pressed="false">Monsoon</button></div></fieldset><fieldset id="r-from"><legend>Start</legend><div class="seg">${pick('from', town().from)}</div></fieldset><fieldset id="r-to"><legend>Ride to</legend><div class="seg">${pick('to', town().to)}</div></fieldset><fieldset id="r-goal"><legend>Ride</legend><div class="seg"><button data-goal="1" aria-pressed="true">Chai run, 3 km</button><button data-goal="0" aria-pressed="false">No finish line</button></div></fieldset><fieldset><legend>Riding</legend><div class="seg"><button data-easy="0" aria-pressed="${!o.easy}">Real<small>you do everything</small></button><button data-easy="1" aria-pressed="${o.easy}">Easy<small>steers and slows for bends</small></button></div></fieldset></div><div id="r-map"></div><div id="r-best"></div><div class="row"><button class="btn lg" id="go">Start riding</button><p id="r-keys" class="soft keys" style="font-size:14px;margin-left:8px">Arrows or WASD to ride, E and Q to shift up and down, H horn, C camera, M map, Esc to stop</p><a class="soft" id="r-gfx" href="#graphics" style="font-size:14px">Graphics: ${NAMES[quality.choice]}</a></div></div></section>
+  <section class="band"><div class="wrap split"><h2>What to try</h2><ul class="lines"><li><h3>CB350RS</h3><p class="soft">Leave it in fourth and roll on from 40 km/h. It pulls cleanly because peak torque sits at 3,000 rpm.</p></li><li><h3>Meteor 350</h3><p class="soft">Take the broken trail and watch the rear suspension run out at 90 mm. Then ride the highway at dusk, which suits it better.</p></li><li><h3>Scrambler 400 X</h3><p class="soft">Hold a gear past 7,000 rpm, where the power arrives. Then hit a speed breaker at 40 km/h: 150 mm of travel takes most of it.</p></li><li><h3>How to stay on</h3><p class="soft">Brake before the corner, not in it. Lean and braking share the same grip, and the Grip bar shows how much is left. Wet roads have about 60% of it. Stop within reach of the stall: nobody brakes for you.</p></li><li><h3>What is measured and what is not</h3><p class="soft">Power, gearing, weight and travel are published figures. Spring rates and vibration are my own tuning.</p></li>${Object.values(
+    CITIES,
+  )
+    .map(
+      c =>
+        `<li><h3>How real is ${c.name}</h3><p class="soft">${c.real} What a house looks like, the shop signs, parked cars and trees are made up. Underpasses are drawn at street level. Map data: ${credit}.</p></li>`,
+    )
+    .join('')}</ul></div></section>`;
     const q = {};
     ['h-s', 'h-g', 'h-r', 'h-l', 'h-t', 'h-f', 'h-b', 'm-r', 'm-l', 'm-t', 'm-f', 'm-b'].forEach(i => (q[i] = $('#' + i)));
     let n = 0;
     const W = (e, v) => (e.style.transform = `scaleX(${Math.max(0, Math.min(1, v / 100))})`);
-    const bk = () => o.route + (o.route === 'city' ? '-' + o.way : '') + (o.wet ? '-wet' : ''),
+    const bk = () => o.route + (town() ? '-' + o.way : '') + (o.wet ? '-wet' : ''),
       clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`,
       bests = () => {
         const b = store.get('best-' + bk(), {}),
@@ -80,15 +90,15 @@ export default {
       mini = null,
       here = null; // the start picked on the map
     const net = () => RD?.town?.net,
-      free = () => o.route === 'city' && o.way.endsWith('-free'),
+      free = () => !!town() && o.way.endsWith('-free'),
       spot = id => {
-        const [lon, lat] = FROM[id].at,
+        const [lon, lat] = town().from[id].at,
           [x, z] = toWorld(lat, lon, net().map);
         return { x, z };
       };
     /* the map in the set-up: the way to the chai, or where a free ride starts */
     const chartIt = () => {
-      if (o.route !== 'city' || !net()) return;
+      if (!town() || !net() || RD.town.city !== o.route) return;
       const cv = $('#r-map canvas');
       if (!cv) return;
       chart ??= createChart(cv, net(), {
@@ -103,11 +113,11 @@ export default {
         from = here || spot(f),
         l = RD.line;
       if (free()) {
-        chart.set({ route: null, to: null, from: { ...from, name: here ? 'Start here' : FROM[f].name } });
+        chart.set({ route: null, to: null, from: { ...from, name: here ? 'Start here' : town().from[f].name } });
         if (!here) chart.look([from], 0.22);
       } else {
         const d = RD.dest;
-        chart.set({ route: l?.pts, from: { ...from, name: FROM[f].name }, to: d && { ...d.on, name: d.name } });
+        chart.set({ route: l?.pts, from: { ...from, name: town().from[f].name }, to: d && { ...d.on, name: d.name } });
         if (l) chart.look(l.pts);
       }
       $('#r-map p').innerHTML =
@@ -115,11 +125,11 @@ export default {
     };
     const km = () => (((RD?.line?.length || 0) - (RD?.line?.start || 0)) / 1000).toFixed(1);
     const place = () => {
-      const city = o.route === 'city';
+      const city = !!town();
       $('#r-from').hidden = $('#r-to').hidden = !city;
       $('#r-goal').hidden = city;
       chart?.rest();
-      chart = null;
+      chart = mini = null;
       $('#r-map').innerHTML = city
         ? `<canvas tabindex="0" role="img" aria-label="Map of the ride. Arrow keys move it, plus and minus zoom"></canvas><p>Getting the map</p>`
         : '';
@@ -277,7 +287,7 @@ export default {
     };
     /* after a choice that moves you to another part of town */
     const again = async () => {
-      if (o.route !== 'city') return;
+      if (!town()) return;
       label('');
       await S.painted();
       await S.ready();
@@ -299,7 +309,7 @@ export default {
         $('#r-fall').hidden = true;
         $('#hud').classList.remove('falling');
         RD.reset();
-        far = o.route === 'city' ? km() : '';
+        far = town() ? km() : '';
         RD.set({ chase: false, easy: o.easy });
         gears(!o.easy);
         hud.sync();
@@ -320,7 +330,7 @@ export default {
         $('#setup').hidden = false;
         $('#r-h').textContent = fin && fin.t ? `Chai in ${clock(fin.t)}` : 'Ride it';
         $('#r-sum').textContent =
-          `${fin && fin.t ? `${o.route === 'city' ? `${FROM[o.way.split('-')[0]].name} to ${TO[o.way.split('-')[1]].name}, ${far} km. ` : ''}Smoothness ${fin.sc} of 100${fin.hits ? `, ${fin.hits} close call${fin.hits > 1 ? 's' : ''}` : ', no close calls'}${fin.rec ? '. A new best for this bike' : ''}. ` : `${d} km on the ${BIKES[cur].name}. `}Top speed ${Math.round(s.top)} km/h, furthest lean ${Math.round(s.maxLean * 57.3)}°, suspension bottomed out ${s.bott} time${s.bott === 1 ? '' : 's'}${s.falls ? `, went down ${s.falls === 1 ? 'once' : `${s.falls} times`}` : ''}.`;
+          `${fin && fin.t ? `${town() ? `${town().from[o.way.split('-')[0]].name} to ${town().to[o.way.split('-')[1]].name}, ${far} km. ` : ''}Smoothness ${fin.sc} of 100${fin.hits ? `, ${fin.hits} close call${fin.hits > 1 ? 's' : ''}` : ', no close calls'}${fin.rec ? '. A new best for this bike' : ''}. ` : `${d} km on the ${BIKES[cur].name}. `}Top speed ${Math.round(s.top)} km/h, furthest lean ${Math.round(s.maxLean * 57.3)}°, suspension bottomed out ${s.bott} time${s.bott === 1 ? '' : 's'}${s.falls ? `, went down ${s.falls === 1 ? 'once' : `${s.falls} times`}` : ''}.`;
         bests();
         $('#go').textContent = 'Ride again';
       };
@@ -349,7 +359,15 @@ export default {
         if (b.dataset[k]) {
           o[k] = b.dataset[k];
           press1($('#setup'), k, o[k]);
-          set({ [k]: o[k] });
+          if (k === 'route' && town()) {
+            /* another city: its own places, and the way you chose there last time */
+            store.set('city', o.route);
+            o.way = kept(town());
+            here = null;
+            $('#r-from .seg').innerHTML = pick('from', town().from);
+            $('#r-to .seg').innerHTML = pick('to', town().to);
+            set({ route: o.route, way: o.way, here });
+          } else set({ [k]: o[k] });
         }
       for (const k of ['wet', 'goal', 'easy'])
         if (b.dataset[k]) {
@@ -363,10 +381,10 @@ export default {
         f = b.dataset.from || f;
         t = b.dataset.to || t;
         /* already there: ride somewhere else, or come from somewhere else */
-        if (f === t) b.dataset.to ? (f = 's32') : (t = 'free');
+        if (f === t) b.dataset.to ? (f = Object.keys(town().from).find(k => k !== t)) : (t = 'free');
         o.way = `${f}-${t}`;
         if (b.dataset.from || t !== 'free' || b.id) here = null;
-        store.set('way', o.way);
+        store.set(town().key, o.way);
         press1($('#setup'), 'from', f);
         press1($('#setup'), 'to', t);
         set({ way: o.way, here });
@@ -472,7 +490,7 @@ export default {
     }
     const k = e => {
       if (e.key === 'Escape') $('#r-atlas').hidden ? end() : atlas(false);
-      if (e.key.toLowerCase() === 'm' && RD?.on && o.route === 'city') atlas($('#r-atlas').hidden);
+      if (e.key.toLowerCase() === 'm' && RD?.on && town()) atlas($('#r-atlas').hidden);
     };
     scope.listen(window, 'keydown', k);
     /* A call, a swipe to another app or a turned phone takes the finger away without telling the button */

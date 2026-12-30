@@ -1,5 +1,5 @@
 /* Reads the packed map (tools/ride/town.py). No page and no graphics in here: the page, the builder and the tests share it.
-   Metres; x is east, z is south, and 0, 0 is latitude 28.46, longitude 77.0675. */
+   Metres; x is east, z is south, and 0, 0 is what the map says in `origin`. */
 export const LAND = { plots: 1, shops: 2, park: 3, wood: 4, golf: 5, water: 6, pitch: 7, works: 8, site: 9 };
 
 const reader = bytes => {

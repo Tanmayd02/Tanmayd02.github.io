@@ -245,3 +245,24 @@ features/ride/matte.js   the material of walls, ground, leaves and dry road
 - **Matte things do not look up a picture of the sky.** Walls, ground, leaves and dry road get one soft light from above and one from below, worked out from the colours of the sky. The wet road keeps the mirror.
 - **Traffic gives way.** Whoever comes from the side, or turns across you, waits until you are through. In real Gurgaon they would not.
 - **A unit test looks at every way** and fails if anything solid stands in your lane, if a bend is tighter than a bike can turn, or if a plan goes the wrong way down a one-way road.
+
+## 2.3.0: Delhi
+
+The town code no longer knows which city it builds. A city is three things: a folder of packed files, a list of starts and goals in `src/data/cities.js`, and a list of what stands there in `places.js`.
+
+```text
+src/assets/delhi/        the map, packed the same way, nine by nine blocks. Its README says what is real
+tools/ride/delhi.py      open data -> the city pack that town.py reads
+src/data/cities.js       both cities: starts, goals, first choice, where the choice is kept, what the page says is real
+features/ride/town/
+  places.js     SPOTS: chai, monuments, name boards, metro entrances and zones of each city; layOut() puts them on the roads
+  monuments.js  India Gate, Qutub Minar and the others, from blocks, arches, domes and turned shapes
+```
+
+- **One city at a time.** Choosing the other one ends the worker and frees the memory. A browser test goes there and back twice and compares.
+- **Monuments belong to the squares they stand in.** They are built by the same worker, near and far, and need no download. All of them together are 16 KB of source.
+- **The view stays open.** A monument can keep trees out of a circle round it and out of a strip in front of it.
+- **Pictures are counted from one place for a whole square.** They used to wrap corner by corner at every kilometre, which pressed 200 pictures of ground into one strip. A unit test measures it now.
+- **Traffic may not turn off across you while you pass it,** and vehicles that meet squeeze past each other after three seconds. In Easy you creep round something that is waiting for you after four.
+- **What it costs:** at Quality the seven starts draw 517,000 to 812,000 triangles in 222 to 313 calls. Gurgaon's draw 477,000 to 867,000 in 267 to 294.
+

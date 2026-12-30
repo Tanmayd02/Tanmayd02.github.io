@@ -57,6 +57,12 @@
   - CB350RS: a deep maroon instead of a bright red, and a light silver panel with grey stripes on the tank, matched by eye to a daylight photo under the garage lamps. The photo also shows that the front mudguard is black.
   - Meteor 350: Stellar Matt Grey on tank, mudguards and side panels, black lettering, no red lines. Not modelled yet: the metal badge on the tank and the backrest of that version.
   - The photos are not in the repository.
+- **2.3.0, Delhi (live since 30 December 2026):** how it works is in [ARCHITECTURE.md](ARCHITECTURE.md).
+  - A second real city in the ride: 1,199 km of roads and 85,399 buildings. Seven starts: Paryavaran Complex, Ashutosh Apartments, Saket, Hauz Khas, India Gate, Connaught Place, Red Fort. Free roam, or chai at India Gate or in Saket.
+  - India Gate, Qutub Minar, Red Fort with its wall, Jama Masjid, Safdarjung's Tomb, Rashtrapati Bhavan, the domes of the two ministries and the flag at Connaught Place, modelled for this site.
+  - Each city keeps its own last start and goal.
+  - Fixed in both cities: a strip of smeared ground at every full kilometre and of smeared road at every 1,300 metres; two lorries that met near you stood there for ever; dividers, ramp walls and parked cars that reached into a lane; Easy waited for ever behind something that was waiting for you; traffic turned off across you while you were passing it.
+  - All thirteen ways in Delhi were ridden end to end in Easy with the throttle held open: 117 km, all arrived, one fall, against a scooter.
 
 ## Next
 - **Speed test on a laptop.** The iPhone is done: 60 at every level, and the computer effects stay off on phones by default, see [PERFORMANCE.md](PERFORMANCE.md).
@@ -80,14 +86,18 @@
 - Side panels and mudguards share the tank's finish. Only their colour can differ.
 - A `.glb` you load yourself can be pulled apart, but not painted, hidden part by part or turned to glass.
 - Real frame rate is known only from one iPhone recording: 43 to 55 in the ride, about 50 in the garage, 30 while bikes change. No laptop yet. Test machines here have no graphics card.
-- Easy is not a guarantee. Hold the throttle open and push the bars about, and you can still hit something: once in 27 minutes in the last test.
+- Easy is not a guarantee. Hold the throttle open and you can still hit something: once in 117 km in the last test.
 - All eight bikes are detailed models, measured from pictures and published figures. None is scanned. How close each is: [MODELS.md](MODELS.md).
 - The detailed CB350RS stands about 25 mm taller at the seat than published. See [MODELS.md](MODELS.md).
 - Seventy-three parts can be chosen on the CB350RS. The milestone's goal was 80 to 140: bolts, brackets and hoses are modelled but belong to the part they hold.
 - The five extra bikes use maker figures from general knowledge. The gear ratios of the H'ness, Classic, Bullet and Hunter are taken from the CB350RS and the Meteor, which share their engines. Values do not carry source labels yet (Milestone 7).
 - No maker prints how many plates its clutch has, how long the rod is or how the gears sit along their shafts. Those are drawn, and the page says so.
 - Honda's and Royal Enfield's gearbox teeth are worked out from the printed ratios. Only one set of teeth fits, and a test checks that. The first step from crank to clutch is drawn for both.
-- Gurgaon is flat, and underpasses are drawn at street level. The data has no ground heights.
+- Saket and Paryavaran Complex have no building outlines in open data that could be reached from here, so 69,991 of Delhi's 85,399 buildings are made up. Their streets are real.
+- Ashutosh Apartments stands in Block E beside the addresses of its neighbours in open data. Its own outline is not mapped, so the spot may be a few houses off.
+- Kartavya Path is closed to traffic in real life. In the ride it is open.
+- Where the map lays a flyover ramp over the edge of the road beside it, you can ride through the wall of the ramp instead of into it.
+- Both cities are flat, and underpasses are drawn at street level. The data has no ground heights.
 - Most building heights are estimates, and so are many road widths. Houses, shop signs, trees, lamps, parked cars and people are made up.
 - The exact spot of the two stalls is a guess: Shri Ram Dhaba stands on the service road beside Sohna Road, nearest to its place on the map with room for it.
 - Nobody checks one-way streets or red lights. Traffic waits for you, which it would not do in real life.

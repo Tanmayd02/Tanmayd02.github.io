@@ -224,6 +224,28 @@ describe('what stands along the streets', () => {
     expect(far.cars.length + far.bikes.length + far.hits.length).toBe(0);
     expect(far.walls.index.length).toBeLessThan(near.walls.index.length / 2);
   });
+  it('the picture on the ground and the road is nowhere squeezed or stretched, also where a kilometre ends', () => {
+    for (const [cx, cz] of [
+      [-7, 3],
+      [6, -7],
+      [8, 8],
+      [0, 0],
+    ])
+      for (const [part, size] of [
+        ['earth', 5],
+        ['road', 1.7],
+      ]) {
+        const c = run(cx, cz)[part];
+        if (!c) continue;
+        const { position: p, uv, index } = c;
+        let worst = 0;
+        for (let i = 0; i < index.length; i += 3) {
+          const [a, b] = [index[i], index[i + 1]];
+          worst = Math.max(worst, Math.abs((uv[a * 2] - uv[b * 2]) * size - (p[a * 3] - p[b * 3])));
+        }
+        expect(worst, `${part} ${cx},${cz}`).toBeLessThan(0.05);
+      }
+  });
   it('a roof covers its whole footprint, whatever the shape', () => {
     const L = [0, 0, 10, 0, 10, 4, 4, 4, 4, 9, 0, 9],
       t = cut(L);
@@ -255,6 +277,78 @@ describe('traffic', () => {
       rotation: { set() {} },
       userData: { half: kind === 'bus' ? 5 : 2, wide: 0.9 },
     },
+  });
+  it('two trucks that meet do not stand there for ever, also when you are watching', () => {
+    const flow = createTraffic(net),
+      { line } = ways[0],
+      p = line.pts[60],
+      two = [1, -1].map(lane => car('truck', lane)),
+      me = { x: p.x, z: p.z, y: 0, h: p.h, v: 0, w: 8, first: false };
+    for (const c of two) {
+      c.g.userData = { half: 3.6, wide: 1.25 };
+      expect(flow.spawn(c, me, 35, 90)).toBe(true);
+    }
+    /* put them nose to nose, both on the middle of the same road */
+    const [a, b] = two,
+      here = JSON.parse(JSON.stringify(a.line, (k, v) => (k === 'road' ? undefined : v))).map((q, i) => ({ ...q, road: a.line[i].road })),
+      L = here.at(-1).s;
+    b.line = here
+      .slice()
+      .reverse()
+      .map(q => ({ ...q, s: L - q.s }));
+    b.edge = { to: b.edge.to, a: 0, b: 1, road: { p: [here[1].x, here[1].z, here[0].x, here[0].z] } };
+    a.at = L / 2 - 5;
+    b.at = L / 2 - 5;
+    a.v = b.v = 0;
+    const from = two.map(c => c.at);
+    let gone = [0, 0];
+    for (let i = 0; i < 1500; i++) {
+      const was = two.map(c => ({ ...c.g.position }));
+      flow.step(1 / 30, two, { ...me, x: a.g.position.x + 25, z: a.g.position.z });
+      if (i) two.forEach((c, k) => (gone[k] += Math.hypot(c.g.position.x - was[k].x, c.g.position.z - was[k].z)));
+    }
+    expect(from.length).toBe(2);
+    expect(Math.min(...gone), 'metres each has gone in 50 seconds').toBeGreaterThan(25);
+  });
+  it('whoever turns off across you as you pass waits until you are by', () => {
+    /* a junction with a way off to the right */
+    let c = null;
+    const flow = createTraffic(net);
+    for (let n = 0; n < 400 && !c; n++) {
+      const v = car('hatch', n % 2 ? 1 : -1),
+        q = ways[n % ways.length].line.pts[60 + n * 3] || ways[0].line.pts[80];
+      if (!flow.spawn(v, { x: q.x, z: q.z, y: 0, h: q.h, v: 0, w: 8 }, 20, 90)) continue;
+      const far = { x: q.x + 9000, z: q.z, y: 0, h: 0, v: 0, w: 8, first: false };
+      v.wait = 0;
+      flow.step(1e-4, [v], { ...far, x: v.g.position.x + 60, z: v.g.position.z });
+      const i = v.line.findIndex(p => p.node && p.s > v.at),
+        [a, b, d] = [v.line[i - 1], v.line[i], v.line[i + 1]];
+      if (!a || !b || !d || b.s - a.s < 25) continue;
+      const turn = Math.atan2(d.z - b.z, d.x - b.x) - Math.atan2(b.z - a.z, b.x - a.x);
+      if (Math.sin(turn) > 0.8) {
+        v.at = b.s - 9;
+        c = { v, h: Math.atan2(b.z - a.z, b.x - a.x) };
+      }
+    }
+    expect(c).toBeTruthy();
+    const { v, h } = c,
+      run = side => {
+        const start = v.at;
+        v.v = 4;
+        flow.step(1e-4, [v], { x: v.g.position.x + 60, z: v.g.position.z, y: 0, h, v: 0, w: 8 });
+        const x = v.g.position.x - Math.cos(h) * 12 - Math.sin(h) * 2 * side,
+          z = v.g.position.z - Math.sin(h) * 12 + Math.cos(h) * 2 * side;
+        for (let i = 0; i < 20; i++)
+          flow.step(1 / 30, [v], { x: x + (Math.cos(h) * 14 * i) / 30, z: z + (Math.sin(h) * 14 * i) / 30, y: 0, h, v: 14, w: 8 });
+        const gone = v.at - start;
+        v.at = start;
+        v.slim = v.push = v.still = 0;
+        return gone;
+      };
+    const passed = run(1),
+      other = run(-1);
+    expect(other).toBeGreaterThan(1.5);
+    expect(passed, 'it brakes when you pass on the side it turns to').toBeLessThan(other - 0.3);
   });
   it('keeps to the roads, moves on, and turns up again when you have left it behind', () => {
     const flow = createTraffic(net),
