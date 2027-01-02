@@ -1,0 +1,57 @@
+/* Dela Gothic One and Instrument Sans, both under the SIL Open Font License */
+@font-face{font-family:"Dela Gothic One";src:url(fonts/dela.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/sans-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/sans-600.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{--cobalt:#1b33c4;--ink:#0b1352;--lemon:#ffe24a;--white:#fff;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--cobalt)}
+body{color:var(--white);font:400 17px/1.5 "Instrument Sans",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+button{font:600 16px/1.2 "Instrument Sans",system-ui,sans-serif;color:inherit;background:none;border:0;border-radius:8px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--white);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+
+#welcome{position:fixed;left:max(6vw,24px);bottom:max(9vh,28px);max-width:min(440px,calc(100vw - 48px));pointer-events:none}
+#welcome button{pointer-events:auto}
+h1{font:400 clamp(84px,11.5vw,164px)/.9 "Dela Gothic One",Impact,serif;margin:0 0 .22em -.03em}
+#welcome p{font-size:21px;line-height:1.4;margin:0 0 24px;max-width:22em;text-wrap:balance}
+#welcome #note{font-size:15px;margin:16px 0 0;min-height:3em}
+.go{display:flex;flex-wrap:wrap;gap:12px}
+.go button{padding:14px 22px;font-size:18px;min-height:54px;box-shadow:inset 0 0 0 2px var(--white)}
+.go .main{background:var(--lemon);color:var(--ink);box-shadow:none}
+.playing #welcome,.start #bar,.start #say{display:none}
+
+#say{position:fixed;top:max(14px,env(safe-area-inset-top));left:0;right:0;margin:0 auto;width:fit-content;max-width:min(620px,calc(100vw - 32px));padding:7px 16px;border-radius:8px;background:#0b1352e0;text-align:center;line-height:1.35;pointer-events:none}
+#say:empty{display:none}
+
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:var(--ink)}
+#bar button{flex:0 1 104px;min-width:0;padding:7px 2px 5px;font-size:14px;display:grid;justify-items:center;gap:3px;white-space:nowrap}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#bar [aria-pressed=true],#bar [aria-expanded=true]{background:var(--lemon);color:var(--ink)}
+#bar .live{background:#e8324a;color:#fff}
+
+.panel{position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));left:50%;translate:-50%;width:min(420px,calc(100vw - 16px));max-height:calc(100dvh - 160px);overflow-y:auto;padding:18px;border-radius:14px;background:var(--white);color:var(--ink)}
+.panel h2{font:400 19px/1.1 "Dela Gothic One",Impact,serif;margin:20px 0 8px}
+.panel h2:first-child{margin-top:2px}
+.panel [hidden]+h2{margin-top:2px}
+.rows button{display:flex;align-items:baseline;gap:10px;width:100%;padding:11px 12px;text-align:start}
+.rows small{font-weight:400;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button,.plain{padding:9px 14px;box-shadow:inset 0 0 0 2px #0b135240}
+.plain{width:100%;margin-top:10px}
+.panel [aria-pressed=true]{background:var(--lemon);box-shadow:none}
+.panel button:focus-visible{outline-color:var(--ink)}
+summary{font-weight:600;padding:10px 14px;min-height:44px;border-radius:8px;box-shadow:inset 0 0 0 2px #0b135240;cursor:pointer}
+summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#my-list{margin-bottom:8px}
+form{display:grid;gap:6px;margin-top:10px}
+label{font-weight:600;font-size:15px}
+input,textarea{font:400 16px/1.4 "Instrument Sans",system-ui,sans-serif;color:var(--ink);background:#eef0fb;border:0;border-radius:8px;padding:11px 12px;width:100%;min-height:44px;resize:vertical;-webkit-user-select:text;user-select:text}
+input:focus-visible,textarea:focus-visible{outline:3px solid var(--cobalt)}
+textarea::placeholder{color:#5b6290}
+#my-error{margin:0;font-size:15px;color:#b3200a}
+#my-error:empty{display:none}
+.panel .main{background:var(--lemon);box-shadow:none}
+@media(max-width:560px){.go{gap:10px}.go button{padding:14px 15px;font-size:16px}h1{font-size:min(84px,23vw)}#bar{gap:0}#bar button{font-size:12.5px;padding-inline:0}#welcome p{font-size:19px}}
+@media(max-height:480px){#bar button{grid-auto-flow:column;align-items:center;gap:6px}h1{font-size:72px}.panel{bottom:66px;max-height:calc(100dvh - 76px)}}

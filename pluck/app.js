@@ -1,4 +1,4 @@
-import { SCALES, SONGS, noteName } from './music.js';
+import { BEATS, LOOPS, SCALES, SONGS, noteName, readNotes } from './music.js';
 import { Strings } from './strings.js';
 import { Hands } from './hands.js';
 import { Sound, VOICES } from './sound.js';
@@ -24,6 +24,7 @@ function say(text, ms = 2600) {
 function hint() {
   if (mode === 'start') return '';
   const song = strings.song;
+  if (song?.loop) return strings.led ? `${song.name}: strum the lit chord, solo on the right` : `${song.name}: strum the lit chord. Tap Beat for drums`;
   if (song) return song.at === 0 ? `${song.name}: play the string that lights up` : `${song.name}, note ${song.at + 1} of ${song.notes.length}`;
   if (mode === 'camera') return performance.now() - lastHands > 4000 ? 'Hold both hands up where the camera can see them'
     : strings.list.length ? 'Sweep your fingers across the strings. To add one, pinch with both hands, hold, then pull apart'
@@ -34,13 +35,15 @@ function hint() {
 
 /* Playing */
 function play(hit, t) {
-  sound.pluck(hit.s.id, hit.s.midi, hit.strength, (hit.s.a.u + hit.s.b.u) - 1);
+  const pan = hit.s.a.u + hit.s.b.u - 1;
+  if (hit.s.chord) sound.strum(hit.s.id, hit.s.chord, hit.strength, pan);
+  else sound.pluck(hit.s.id, hit.s.midi, hit.strength, pan);
   stage.pluck(hit, t);
   if (hit.finished) say(`That was ${strings.song.name}. Play it again, or pick another song`, 5000);
-  else if (strings.song) say(hint(), 0);
+  else if (strings.song && !strings.song.loop) say(hint(), 0);
 }
-const warm = () => sound.warm(strings.list.map(s => s.midi));
-const named = s => noteName(s.midi, stage.sargam);
+const warm = () => sound.warm(strings.list.flatMap(s => s.chord ?? s.midi));
+const named = s => noteName(s.midi, stage.names);
 function changed(s) { sound.pluck(s.id, s.midi, 0.3, s.a.u + s.b.u - 1); stage.pluck({ s, along: 0.5, strength: 0.25 }, performance.now()); }
 
 function heard(events, t) {
@@ -125,7 +128,7 @@ function stopCamera() {
 }
 
 /* Getting going */
-const HARP = { start: () => (innerWidth > innerHeight ? [0.52, 0.12, 0.94, 0.86] : [0.12, 0.09, 0.88, 0.5]), play: () => (innerWidth > innerHeight ? [0.2, 0.17, 0.8, 0.76] : [0.1, 0.18, 0.9, 0.7]) };
+const HARP = { start: () => (innerWidth > innerHeight ? [0.52, 0.12, 0.94, 0.86] : [0.12, 0.08, 0.88, 0.43]), play: () => (innerWidth > innerHeight ? [0.2, 0.17, 0.8, 0.76] : [0.1, 0.18, 0.9, 0.7]) };
 function enter(next) {
   const first = mode === 'start';
   mode = next;
@@ -187,15 +190,15 @@ canvas.addEventListener('pointerleave', e => { if (touches.get(e.pointerId)?.hov
 /* Buttons */
 function refresh() {
   const set = (id, on) => $(id).setAttribute('aria-pressed', on);
-  set('add', adding); set('drone', sound.droning); set('camera', !!camera); set('sargam', stage.sargam); set('picture', stage.showVideo);
+  set('add', adding); set('beat', sound.playing); set('camera', !!camera); set('picture', stage.showVideo);
   $('add').hidden = mode === 'camera';
   $('add').disabled = !!strings.song;
   $('undo').disabled = !strings.list.length || !!strings.song;
   $('picture').hidden = !camera;
-  for (const b of document.querySelectorAll('[data-song]')) b.setAttribute('aria-pressed', strings.song?.id === b.dataset.song);
-  for (const b of document.querySelectorAll('[data-scale]')) b.setAttribute('aria-pressed', strings.scale === b.dataset.scale);
-  for (const b of document.querySelectorAll('[data-voice]')) b.setAttribute('aria-pressed', sound.voice === b.dataset.voice);
+  const now = { song: strings.song?.id, scale: strings.scale, voice: sound.voice, names: stage.names, groove: sound.groove };
+  for (const [key, value] of Object.entries(now)) for (const b of document.querySelectorAll(`[data-${key}]`)) b.setAttribute('aria-pressed', b.dataset[key] === value);
   $('leave').hidden = !strings.song;
+  $('forget').hidden = !strings.song?.id.startsWith('my-');
 }
 function close() { for (const [b, p] of [['songs', 'songs-panel'], ['tune', 'tune-panel']]) { $(p).hidden = true; $(b).setAttribute('aria-expanded', false); } }
 function toggle(b, p) { const open = $(p).hidden; close(); $(p).hidden = !open; $(b).setAttribute('aria-expanded', open); }
@@ -207,20 +210,69 @@ const fill = (id, list, key) => $(id).append(...list.map(o => {
   if (o.hint) b.append(Object.assign(document.createElement('small'), { textContent: o.hint }));
   return b;
 }));
-fill('song-list', SONGS, 'song'); fill('scale-list', SCALES, 'scale'); fill('voice-list', VOICES, 'voice');
+fill('loop-list', LOOPS, 'song'); fill('song-list', SONGS, 'song'); fill('scale-list', SCALES, 'scale'); fill('voice-list', VOICES, 'voice'); fill('beat-list', BEATS, 'groove');
+fill('name-list', [{ id: 'letters', name: 'C D E' }, { id: 'solfege', name: 'Do Re Mi' }, { id: 'sargam', name: 'Sa Re Ga' }], 'names');
 
-const freshHarp = () => { strings.harp(HARP.play()); warm(); };
+/* Drums */
+function beat(on) { sound.beat(on); strings.led = on; }
+sound.onbar = bar => { const { song } = strings; if (song?.loop) song.at = bar % song.chords.length; };
+function plain() { if (sound.roots) { beat(false); sound.roots = null; } } // leaving a jam takes its band along
+
+/* Songs people type in, kept in this browser only */
+let mine = [];
+try { mine = JSON.parse(localStorage.getItem('pluck-songs')) ?? []; } catch {}
+const keep = () => { try { localStorage.setItem('pluck-songs', JSON.stringify(mine)); } catch {} };
+function listMine() {
+  $('my-list').replaceChildren();
+  fill('my-list', mine, 'song');
+  $('my-list').hidden = !mine.length;
+}
+function typed() {
+  const { notes, bad } = readNotes($('my-notes').value), kinds = new Set(notes).size;
+  const wrong = bad ? `“${bad}” isn’t a note. Write notes like C4, F#4 or Bb3` : !notes.length ? 'Type a few notes first' : kinds > strings.max ? `That uses ${kinds} different notes. ${strings.max} is the most that fits` : '';
+  $('my-error').textContent = wrong;
+  return wrong ? null : notes;
+}
+let preview = [];
+function hear() {
+  preview.forEach(clearTimeout);
+  preview = (typed() ?? []).slice(0, 64).map((m, i) => setTimeout(() => sound.pluck('preview', m, 0.6), i * 330));
+}
+$('my-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const notes = typed();
+  if (!notes) return;
+  preview.forEach(clearTimeout);
+  const song = { id: `my-${Date.now()}`, name: $('my-name').value.trim() || 'My song', notes };
+  mine.push(song); keep(); listMine();
+  e.target.reset();
+  $('my-new').open = false;
+  start(song);
+});
+listMine();
+
+function start(song) {
+  plain();
+  beat(false);
+  strings.load(song);
+  adding = false;
+  if (song.chords) { sound.voice = song.voice; sound.groove = song.beat; sound.bpm = song.bpm; sound.roots = song.chords.map(c => c.root); beat(true); }
+  close(); warm(); say(hint(), 0); refresh();
+}
+
+const freshHarp = () => { plain(); strings.harp(HARP.play()); warm(); };
 const act = {
   add() { adding = !adding; say(hint(), 0); },
   undo() { const s = strings.undo(); if (s) say(`Removed ${named(s)}`); },
-  drone() { sound.drone(!sound.droning); },
+  beat() { beat(!sound.playing); if (strings.song?.loop) say(hint(), 0); },
   camera() { if (camera) { stopCamera(); say(hint(), 0); } else useCamera(); },
   songs() { toggle('songs', 'songs-panel'); },
   tune() { toggle('tune', 'tune-panel'); },
   leave() { freshHarp(); close(); say(hint(), 0); },
   harp() { freshHarp(); close(); say(hint(), 0); },
-  clear() { strings.clear(); adding = mode === 'touch'; close(); say(hint(), 0); },
-  sargam() { stage.sargam = !stage.sargam; },
+  clear() { plain(); strings.clear(); adding = mode === 'touch'; close(); say(hint(), 0); },
+  hear,
+  forget() { const id = strings.song?.id; mine = mine.filter(s => s.id !== id); keep(); listMine(); freshHarp(); close(); say('Song deleted'); },
   picture() { stage.showVideo = !stage.showVideo; },
   record,
 };
@@ -228,14 +280,16 @@ for (const [id, fn] of Object.entries(act)) $(id).addEventListener('click', () =
 $('go-camera').addEventListener('click', useCamera);
 $('go-touch').addEventListener('click', useTouch);
 document.addEventListener('click', e => {
-  const { song, scale, voice } = e.target.closest('button')?.dataset ?? {};
-  if (song) { strings.load(SONGS.find(s => s.id === song)); adding = false; close(); warm(); say(hint(), 0); }
+  const { song, scale, voice, names, groove } = e.target.closest('button')?.dataset ?? {};
+  if (song) start([...LOOPS, ...SONGS, ...mine].find(s => s.id === song));
+  if (names) stage.names = names;
+  if (groove) { sound.groove = groove; if (!strings.song?.loop) sound.bpm = BEATS.find(b => b.id === groove).bpm; beat(true); }
   if (scale) { strings.setScale(scale); if (strings.song) freshHarp(); warm(); say(SCALES.find(s => s.id === scale).name); }
   if (voice) { sound.voice = voice; warm(); const s = strings.next ?? strings.list[0]; if (s) sound.pluck('try', s.midi, 0.6); }
   refresh();
 });
 addEventListener('keydown', e => {
-  if (mode === 'start' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  if (mode === 'start' || e.target.matches('input, textarea') || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
   if (e.key === 'Escape') return close();
   const s = strings.list[+e.key - 1];
   if (/^[1-9]$/.test(e.key) && s) { const hit = strings.strike(s, 0.3, 0.7); if (hit) play(hit, performance.now()); }
@@ -257,7 +311,7 @@ function record() {
     recorder = null;
     $('record').lastElementChild.textContent = 'Record';
     $('record').classList.remove('live');
-    const url = URL.createObjectURL(new Blob(parts, { type })), a = Object.assign(document.createElement('a'), { href: url, download: `taar-clip.${type.includes('mp4') ? 'mp4' : 'webm'}` });
+    const url = URL.createObjectURL(new Blob(parts, { type })), a = Object.assign(document.createElement('a'), { href: url, download: `pluck-clip.${type.includes('mp4') ? 'mp4' : 'webm'}` });
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
     say('Clip saved to your downloads');
@@ -281,8 +335,8 @@ function loop(t) {
 }
 resize();
 refresh();
-document.fonts?.load('600 15px Mukta').catch(() => {});
+document.fonts?.load('600 15px "Instrument Sans"').catch(() => {});
 requestAnimationFrame(loop);
 
 // For the tests, and for anyone curious in the console.
-window.taar = { strings, hands, sound, stage, seen, get mode() { return mode; } };
+window.pluck = { strings, hands, sound, stage, seen, get mode() { return mode; } };

@@ -1,10 +1,10 @@
 // Run in this folder with: node --test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SONGS, SCALES, freq, scaleNotes } from '../music.js';
+import { BEATS, LOOPS, SONGS, SCALES, freq, readNotes, scaleNotes } from '../music.js';
 import { Strings } from '../strings.js';
 import { Hands } from '../hands.js';
-import { render } from '../sound.js';
+import { render, renderDrum } from '../sound.js';
 
 // A flat, open hand with its index fingertip at (x, y). `gap` is thumb to index, in palm sizes.
 function hand(x, y, gap = 1.2) {
@@ -17,7 +17,7 @@ function rig() { const s = new Strings(); s.resize(1280, 720); const h = new Han
 
 test('every voice is in tune', () => {
   const rate = 48000;
-  for (const voice of ['sitar', 'harp', 'santoor']) for (const midi of [48, 60, 67, 76, 84]) {
+  for (const voice of ['piano', 'guitar', 'synth', 'harp', 'sitar']) for (const midi of [48, 60, 67, 76, 84]) {
     const d = render(voice, midi, rate), f = freq(midi), from = rate * 0.3, n = rate;
     const power = hz => { let a = 0, b = 0; for (let i = 0; i < n; i++) { const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n), x = (2 * Math.PI * hz * i) / rate; a += w * d[from + i] * Math.cos(x); b += w * d[from + i] * Math.sin(x); } return a * a + b * b; };
     let best = 0, cents = 0;
@@ -92,4 +92,26 @@ test('strings keep their place when the screen turns', () => {
   s.resize(390, 844);
   assert.deepEqual(s.list.map(k => k.midi), notes);
   assert.ok(s.list.every(k => s.px(k.b).x <= 390));
+});
+
+test('jam loops: every string sounds, chords lead on, and drums can take the lead', () => {
+  for (const loop of LOOPS) {
+    const { s } = rig(); s.load(loop);
+    assert.equal(s.list.length, new Set(loop.chords.map(c => c.name)).size + loop.solo.length);
+    for (const c of loop.chords) { assert.ok(c.root); assert.equal(s.next.label, c.name); assert.ok(s.strike(s.next, 0.5, 1)); }
+    assert.equal(s.song.at, 0);
+    assert.ok(s.strike(s.list.at(-1), 0.5, 1), 'solo notes sound');
+    s.led = true; s.strike(s.next, 0.5, 1); assert.equal(s.song.at, 0);
+    assert.ok(BEATS.some(b => b.id === loop.beat));
+  }
+});
+
+test('typed notes are read, and mistakes are named', () => {
+  assert.deepEqual(readNotes('C4 f#4, Bb3 | b e').notes, [60, 66, 58, 71, 64]);
+  assert.equal(readNotes('C4 H4').bad, 'H4');
+});
+
+test('drum patterns are one bar long, and drums do not clip', () => {
+  for (const b of BEATS) for (const k of ['kick', 'snare', 'clap', 'hat', 'bass']) if (b[k]) assert.match(b[k], /^[x.]{16}$/);
+  for (const k of ['kick', 'snare', 'clap', 'hat']) assert.ok(renderDrum(k, 48000).every(v => Math.abs(v) <= 0.91));
 });

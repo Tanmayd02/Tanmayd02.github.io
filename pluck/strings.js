@@ -25,8 +25,9 @@ export function cut(p, q, a, b) {
 
 export class Strings {
   list = [];
-  scale = 'bhoopali';
-  song = null;      // { name, notes, at } while a song is being played
+  scale = 'penta';
+  led = false;      // true while the drums decide which chord is next
+  song = null;      // the tune or jam loop being played, and how far along it is
   stretching = null; // { a, b } in pixels while a new string is being pulled
   max = 14;
   #id = 1;
@@ -82,19 +83,32 @@ export class Strings {
     this.list.forEach(s => { s.height = this.height(dist(this.px(s.a), this.px(s.b))); this.#tune(s); });
   }
 
-  // One string per note of the song, low ones under the left hand and high ones under the right.
+  // A tune gets one string per note. A jam loop gets chords on the left and solo notes on the right.
   load(song) {
     this.clear();
-    const notes = [...new Set(song.notes)].sort((a, b) => a - b), half = Math.ceil(notes.length / 2);
-    notes.forEach((midi, i) => {
-      const left = i < half, n = left ? half : notes.length - half, row = left ? i : i - half;
-      const v = n === 1 ? 0.45 : 0.7 - (0.48 * row) / (n - 1), long = 0.34 - 0.05 * (row / n);
+    const row = (items, side) => items.forEach((item, i) => {
+      const n = items.length, left = side === 'left';
+      const v = n === 1 ? 0.45 : 0.71 - (0.53 * i) / (n - 1), long = 0.34 - 0.05 * (i / n);
       const [u0, u1] = left ? [0.05, 0.05 + long] : [0.95 - long, 0.95];
-      this.add({ u: u0, v: v + (left ? 0 : 0.015) }, { u: u1, v: v + (left ? 0.015 : 0) }, { midi, fixed: true });
+      this.add({ u: u0, v: v + (left ? 0 : 0.015) }, { u: u1, v: v + (left ? 0.015 : 0) }, { ...item, fixed: true });
     });
+    if (song.chords) {
+      const seen = new Set(), chords = song.chords.filter(c => !seen.has(c.name) && seen.add(c.name));
+      row(chords.map(c => ({ midi: c.notes[0], chord: c.notes, label: c.name })).reverse(), 'left'); // first chord on top
+      row(song.solo.map(midi => ({ midi })), 'right');
+      this.song = { id: song.id, name: song.name, loop: true, chords: song.chords, at: 0 };
+      return;
+    }
+    const notes = [...new Set(song.notes)].sort((x, y) => x - y).map(midi => ({ midi })), half = Math.ceil(notes.length / 2);
+    row(notes.slice(0, half), 'left');
+    row(notes.slice(half), 'right');
     this.song = { id: song.id, name: song.name, notes: song.notes, at: 0 };
   }
-  get next() { return this.song ? this.list.find(s => s.midi === this.song.notes[this.song.at]) : null; }
+  get next() {
+    const { song } = this;
+    if (!song) return null;
+    return this.list.find(s => (song.loop ? s.label === song.chords[song.at].name : s.midi === song.notes[song.at])) ?? null;
+  }
 
   endNear(p, reach = 0.065) {
     if (this.song) return null;
@@ -123,11 +137,14 @@ export class Strings {
   }
 
   strike(s, along, strength) {
-    const guided = this.song;
-    if (guided) {
-      if (s !== this.next) return null; // in a song, only the next string answers
-      guided.at++;
-      if (guided.at === guided.notes.length) { guided.at = 0; return { s, along, strength, finished: true }; }
+    const { song } = this;
+    if (song?.loop) {
+      // Everything sounds in a jam. Without drums to lead, playing a chord calls up the next one.
+      if (s === this.next && !this.led) song.at = (song.at + 1) % song.chords.length;
+    } else if (song) {
+      if (s !== this.next) return null; // in a tune, only the next string answers
+      song.at++;
+      if (song.at === song.notes.length) { song.at = 0; return { s, along, strength, finished: true }; }
     }
     return { s, along, strength };
   }
